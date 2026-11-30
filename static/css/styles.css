@@ -4933,9 +4933,57 @@ textarea {
   gap: 8px;
 }
 
+.wishlist-spotlight-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.wishlist-action-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  box-shadow: var(--md-elev-1);
+}
+
+.wishlist-action-panel.is-add {
+  background: var(--md-sys-color-primary-container);
+  border: 1px solid var(--ui-outlined-border);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.wishlist-action-panel.is-pdf {
+  background: var(--md-sys-color-wish-tint);
+  border: 1px solid var(--md-sys-color-wish-border);
+  color: var(--md-sys-color-wish-text);
+}
+
+.wishlist-action-panel > button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.wishlist-action-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.wishlist-action-copy .muted-text {
+  margin: 0;
+  font-size: 0.82rem;
+  color: inherit;
+  opacity: 0.85;
+}
+
 .wishlist-summary-strip {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 16px;
 }
@@ -4996,16 +5044,40 @@ textarea {
 
 .wishlist-selects-row {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: end;
   gap: 10px;
+}
+
+.wishlist-clear-wrap {
+  justify-content: flex-end;
+}
+
+#wishlist-clear-filters-btn {
+  min-height: 38px;
+  height: 38px;
+  padding: 0 14px;
+  white-space: nowrap;
+}
+
+#wishlist-clear-filters-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+  box-shadow: none;
+}
+
+#wishlist-clear-filters-btn.has-active-filters {
+  background: var(--ui-control-active-bg);
+  color: var(--ui-control-active-fg);
+  border-color: var(--ui-control-active-bg);
+  box-shadow: var(--ui-control-active-glow);
 }
 
 .wishlist-chips-bar {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
 }
 
 .wishlist-empty-card {
@@ -5275,8 +5347,8 @@ textarea {
 /* Wishlist Quick-Add Modal */
 .wadd-controls-bar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 180px;
-  align-items: end;
+  grid-template-columns: 1fr;
+  align-items: center;
   gap: 10px;
   margin-bottom: 10px;
 }
@@ -5371,9 +5443,14 @@ textarea {
 /* Responsive Breakpoints */
 @media (max-width: 1120px) {
   .kpi-grid,
-  .trading-summary-strip,
-  .wishlist-summary-strip {
+  .trading-summary-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .wishlist-summary-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .wishlist-spotlight-grid {
+    grid-template-columns: 1fr;
   }
   .analytics-grid {
     grid-template-columns: 1fr;
@@ -5965,9 +6042,30 @@ textarea {
     justify-content: center;
   }
 
+  .wishlist-spotlight-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .wishlist-action-panel {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 12px 14px;
+    gap: 10px;
+  }
+
+  .wishlist-action-panel > button {
+    width: 100%;
+    justify-content: center;
+  }
+
   .wishlist-summary-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
+  }
+
+  .wishlist-summary-strip > :first-child {
+    grid-column: 1 / -1;
   }
 
   .wishlist-balance-card {
@@ -6005,8 +6103,15 @@ textarea {
     gap: 8px;
   }
 
-  .wishlist-sort-group {
+  .wishlist-sort-group,
+  .wishlist-clear-wrap {
     grid-column: 1 / -1;
+  }
+
+  #wishlist-clear-filters-btn {
+    width: 100%;
+    height: 40px;
+    min-height: 40px;
   }
 
   .wishlist-cards-grid {

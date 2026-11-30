@@ -74,7 +74,7 @@ export const state = {
     category: "all",
     group_id: "",
     rarity: "",
-    sort: "priority",
+    sort: "price_desc",
     viewMode: localStorage.getItem("hocg-wishlist-view") === "list" ? "list" : "grid",
     visibleLimit: 48,
     isLoading: false,

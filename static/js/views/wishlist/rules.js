@@ -23,8 +23,6 @@ export function getWishlistProgress(card) {
   const isFulfilled = pending === 0;
   const pct = Math.min(100, Math.round((covered / target) * 100));
   const unitUsd = getCardUnitMarketUsd(card);
-  const remainingCostUsd = pending * unitUsd;
-  const targetCostUsd = target * unitUsd;
 
   return {
     owned,
@@ -34,9 +32,69 @@ export function getWishlistProgress(card) {
     isFulfilled,
     pct,
     unitUsd,
-    remainingCostUsd,
-    targetCostUsd,
   };
+}
+
+function cardMatchesFilters(
+  card,
+  filters = {},
+  { ignoreStatus = false, ignoreCategory = false } = {}
+) {
+  const status = ignoreStatus ? "all" : filters.status || "all";
+  const category = ignoreCategory ? "all" : filters.category || "all";
+  const groupId = String(filters.group_id || "").trim();
+  const rarity = String(filters.rarity || "").trim().toUpperCase();
+  const q = String(filters.q || "").trim().toLowerCase();
+
+  const prog = getWishlistProgress(card);
+  if (status === "pending" && prog.isFulfilled) return false;
+  if (status === "fulfilled" && !prog.isFulfilled) return false;
+  if (category !== "all" && classifyWishlistCategory(card) !== category) return false;
+  if (groupId && String(card?.groupId ?? "") !== groupId) return false;
+  if (rarity && String(card?.rarity || "").toUpperCase() !== rarity) return false;
+
+  if (q) {
+    const hay = [
+      card?.name,
+      card?.cardNumber,
+      card?.editionName,
+      card?.editionAbbr,
+      card?.cardType,
+      card?.subtype,
+      card?.color,
+      card?.tags,
+      card?.notes,
+      card?.rarity,
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+    if (!hay.includes(q)) return false;
+  }
+
+  return true;
+}
+
+export function computeWishlistFilterCounts(items, filters = {}) {
+  const list = Array.isArray(items) ? items : [];
+  const statusCounts = { all: 0, pending: 0, fulfilled: 0 };
+  const categoryCounts = { all: 0, oshi: 0, main: 0, cheer: 0, sealed: 0 };
+
+  for (const card of list) {
+    if (cardMatchesFilters(card, filters, { ignoreStatus: true })) {
+      statusCounts.all += 1;
+      if (getWishlistProgress(card).isFulfilled) statusCounts.fulfilled += 1;
+      else statusCounts.pending += 1;
+    }
+
+    if (cardMatchesFilters(card, filters, { ignoreCategory: true })) {
+      categoryCounts.all += 1;
+      const cat = classifyWishlistCategory(card);
+      if (cat in categoryCounts) categoryCounts[cat] += 1;
+    }
+  }
+
+  return { statusCounts, categoryCounts };
 }
 
 export function computeWishlistSummary(items) {
@@ -46,10 +104,7 @@ export function computeWishlistSummary(items) {
   let totalTargetCopies = 0;
   let totalCoveredCopies = 0;
   let totalPendingCopies = 0;
-  let remainingBudgetUsd = 0;
-  let fullTargetBudgetUsd = 0;
-  let topPendingCard = null;
-  let topPendingCost = -1;
+  const editionIds = new Set();
 
   const categoryCounts = {
     all: list.length,
@@ -60,6 +115,9 @@ export function computeWishlistSummary(items) {
   };
 
   for (const card of list) {
+    if (card?.groupId !== undefined && card?.groupId !== null && card.groupId !== "") {
+      editionIds.add(String(card.groupId));
+    }
     const cat = classifyWishlistCategory(card);
     if (cat in categoryCounts) categoryCounts[cat] += 1;
 
@@ -67,23 +125,18 @@ export function computeWishlistSummary(items) {
     totalTargetCopies += prog.target;
     totalCoveredCopies += prog.covered;
     totalPendingCopies += prog.pending;
-    remainingBudgetUsd += prog.remainingCostUsd;
-    fullTargetBudgetUsd += prog.targetCostUsd;
 
     if (prog.isFulfilled) {
       fulfilledCards += 1;
     } else {
       pendingCards += 1;
-      const compareVal = prog.remainingCostUsd > 0 ? prog.remainingCostUsd : prog.unitUsd;
-      if (!topPendingCard || compareVal > topPendingCost) {
-        topPendingCard = card;
-        topPendingCost = compareVal;
-      }
     }
   }
 
   const completionPct =
-    totalTargetCopies > 0 ? Math.min(100, Math.round((totalCoveredCopies / totalTargetCopies) * 100)) : 0;
+    totalTargetCopies > 0
+      ? Math.min(100, Math.round((totalCoveredCopies / totalTargetCopies) * 100))
+      : 0;
 
   return {
     totalCards: list.length,
@@ -93,71 +146,24 @@ export function computeWishlistSummary(items) {
     totalCoveredCopies,
     totalPendingCopies,
     completionPct,
-    remainingBudgetUsd,
-    fullTargetBudgetUsd,
+    editionCount: editionIds.size,
     categoryCounts,
-    topPendingCard,
   };
 }
 
 export function filterAndSortWishlistItems(items, filters = {}) {
   const list = Array.isArray(items) ? items : [];
-  const status = filters.status || "all";
-  const category = filters.category || "all";
-  const groupId = String(filters.group_id || "").trim();
-  const rarity = String(filters.rarity || "").trim().toUpperCase();
-  const q = String(filters.q || "").trim().toLowerCase();
-  const sort = filters.sort || "priority";
-
-  const filtered = list.filter((card) => {
-    const prog = getWishlistProgress(card);
-    if (status === "pending" && prog.isFulfilled) return false;
-    if (status === "fulfilled" && !prog.isFulfilled) return false;
-    if (category !== "all" && classifyWishlistCategory(card) !== category) return false;
-    if (groupId && String(card.groupId) !== groupId) return false;
-    if (rarity && String(card.rarity || "").toUpperCase() !== rarity) return false;
-
-    if (q) {
-      const hay = [
-        card.name,
-        card.cardNumber,
-        card.editionName,
-        card.editionAbbr,
-        card.cardType,
-        card.subtype,
-        card.color,
-        card.tags,
-        card.notes,
-        card.rarity,
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
-      if (!hay.includes(q)) return false;
-    }
-    return true;
-  });
+  const sort = filters.sort || "price_desc";
+  const filtered = list.filter((card) => cardMatchesFilters(card, filters));
 
   return filtered.slice().sort((a, b) => {
-    const pa = getWishlistProgress(a);
-    const pb = getWishlistProgress(b);
+    const unitA = getCardUnitMarketUsd(a);
+    const unitB = getCardUnitMarketUsd(b);
 
     switch (sort) {
-      case "remaining_cost_desc":
-        return (
-          pb.remainingCostUsd - pa.remainingCostUsd ||
-          pb.unitUsd - pa.unitUsd ||
-          String(a.name || "").localeCompare(String(b.name || ""))
-        );
-      case "price_desc":
-        return (
-          pb.unitUsd - pa.unitUsd ||
-          pb.remainingCostUsd - pa.remainingCostUsd ||
-          String(a.name || "").localeCompare(String(b.name || ""))
-        );
       case "price_asc":
         return (
-          pa.unitUsd - pb.unitUsd ||
+          unitA - unitB ||
           String(a.name || "").localeCompare(String(b.name || ""))
         );
       case "number_asc":
@@ -176,12 +182,10 @@ export function filterAndSortWishlistItems(items, filters = {}) {
           String(a.name || "").localeCompare(String(b.name || "")) ||
           String(a.cardNumber || "").localeCompare(String(b.cardNumber || ""))
         );
-      case "priority":
+      case "price_desc":
       default:
         return (
-          Number(pa.isFulfilled) - Number(pb.isFulfilled) ||
-          pb.remainingCostUsd - pa.remainingCostUsd ||
-          pb.unitUsd - pa.unitUsd ||
+          unitB - unitA ||
           String(a.cardNumber || "").localeCompare(String(b.cardNumber || "")) ||
           String(a.name || "").localeCompare(String(b.name || ""))
         );
@@ -227,9 +231,14 @@ export function buildWishlistShareText(items) {
       totalNeeded += qty;
       const codePart = card.cardNumber ? `[${card.cardNumber}] ` : "";
       const rarityPart = card.rarity ? ` (${card.rarity})` : "";
-      const setPart = card.editionAbbr || card.editionName ? ` · ${card.editionAbbr || card.editionName}` : "";
+      const setPart =
+        card.editionAbbr || card.editionName
+          ? ` · ${card.editionAbbr || card.editionName}`
+          : "";
       const statusSuffix = prog.isFulfilled ? " ✓ Completa" : "";
-      secLines.push(`• ${qty}x ${codePart}${card.name}${rarityPart}${setPart}${statusSuffix}`);
+      secLines.push(
+        `• ${qty}x ${codePart}${card.name}${rarityPart}${setPart}${statusSuffix}`
+      );
     }
     sectionBlocks.push(secLines.join("\n"));
   }
@@ -249,9 +258,9 @@ export function buildWishlistExportPayload(items) {
     totalCards: summary.totalCards,
     pendingCards: summary.pendingCards,
     fulfilledCards: summary.fulfilledCards,
+    totalTargetCopies: summary.totalTargetCopies,
+    totalCoveredCopies: summary.totalCoveredCopies,
     totalPendingCopies: summary.totalPendingCopies,
-    remainingBudgetUsd: Number(summary.remainingBudgetUsd.toFixed(2)),
-    fullTargetBudgetUsd: Number(summary.fullTargetBudgetUsd.toFixed(2)),
     entries: list.map((card) => {
       const prog = getWishlistProgress(card);
       return {
@@ -268,7 +277,6 @@ export function buildWishlistExportPayload(items) {
         pendingQty: prog.pending,
         isFulfilled: prog.isFulfilled,
         marketPriceUsd: Number(prog.unitUsd.toFixed(2)),
-        remainingCostUsd: Number(prog.remainingCostUsd.toFixed(2)),
         notes: card.notes || "",
       };
     }),

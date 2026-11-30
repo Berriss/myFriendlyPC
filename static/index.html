@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Hololive OCG Tracker — Colección &amp; Catálogo</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <link rel="stylesheet" href="/css/styles.css?v=20261130-3" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261130-4" />
 </head>
 <body>
   <div class="app-shell">
@@ -418,16 +418,31 @@
       <main id="view-wishlist" class="view-section">
         <div class="section-header-card wishlist-header-card">
           <div>
-            <h2>Wishlist — Metas, Presupuesto y Compras</h2>
-            <p class="muted-text">Centraliza las cartas que buscas, controla cuántas copias te faltan, estima el presupuesto pendiente y exporta tu lista para grupos.</p>
+            <h2>Mi Wishlist</h2>
+            <p class="muted-text">Centraliza las cartas que buscas, controla cuántas copias te faltan y comparte tu lista en grupos.</p>
           </div>
           <div class="action-row wishlist-header-actions">
-            <button id="wishlist-open-add-btn" class="filled-btn" type="button">+ Agregar cartas</button>
-            <button id="wishlist-open-pdf-btn" class="tonal-btn" type="button">📄 Exportar PDF</button>
             <button id="wishlist-copy-text-btn" class="outlined-btn" type="button">📋 Copiar lista</button>
             <button id="wishlist-export-json-btn" class="outlined-btn" type="button">Exportar JSON</button>
           </div>
         </div>
+
+        <section id="wishlist-spotlight-actions" class="wishlist-spotlight-grid" aria-label="Acciones principales de Wishlist">
+          <div class="wishlist-action-panel is-add">
+            <div class="wishlist-action-copy">
+              <strong>¿Buscas nuevas cartas para tu colección o mazo?</strong>
+              <span class="muted-text">Busca en el catálogo y agrega la cantidad exacta de copias que necesitas.</span>
+            </div>
+            <button id="wishlist-open-add-btn" class="filled-btn" type="button">+ Agregar cartas</button>
+          </div>
+          <div class="wishlist-action-panel is-pdf">
+            <div class="wishlist-action-copy">
+              <strong>¿Buscando comprar o intercambiar en grupos?</strong>
+              <span class="muted-text">Genera tu PDF visual sin precios (Oshi · Cartas · Cheer) eligiendo cartas y cantidades.</span>
+            </div>
+            <button id="wishlist-open-pdf-btn" class="filled-btn" type="button">📄 Exportar PDF</button>
+          </div>
+        </section>
 
         <section id="wishlist-summary-strip" class="wishlist-summary-strip" aria-label="Resumen de Wishlist"></section>
 
@@ -466,33 +481,20 @@
               <label for="wishlist-filter-rarity">Rareza</label>
               <select id="wishlist-filter-rarity">
                 <option value="">Todas</option>
-                <option value="SEC">SEC — Secret Rare</option>
-                <option value="OUR">OUR — Oshi Ultra Rare</option>
-                <option value="OSR">OSR — Oshi Super Rare</option>
-                <option value="UR">UR — Ultra Rare</option>
-                <option value="SR">SR — Super Rare</option>
-                <option value="RR">RR — Double Rare</option>
-                <option value="S">S — Special</option>
-                <option value="SY">SY — Special Yell</option>
-                <option value="HR">HR — Holomem Rare</option>
-                <option value="R">R — Rare</option>
-                <option value="U">U — Uncommon</option>
-                <option value="C">C — Common</option>
-                <option value="OC">OC — Oshi Common</option>
-                <option value="P">P — Promo</option>
               </select>
             </div>
             <div class="field-group wishlist-sort-group">
               <label for="wishlist-filter-sort">Ordenar por</label>
               <select id="wishlist-filter-sort">
-                <option value="priority">Prioridad (Pendientes primero)</option>
-                <option value="remaining_cost_desc">Mayor costo pendiente</option>
-                <option value="price_desc">Precio unitario: Mayor a Menor</option>
-                <option value="price_asc">Precio unitario: Menor a Mayor</option>
+                <option value="price_desc">Precio: Mayor a Menor</option>
+                <option value="price_asc">Precio: Menor a Mayor</option>
                 <option value="number_asc">N° de Carta (Asc)</option>
                 <option value="edition_asc">Edición / Set (A-Z)</option>
                 <option value="name_asc">Nombre (A-Z)</option>
               </select>
+            </div>
+            <div class="field-group wishlist-clear-wrap">
+              <button id="wishlist-clear-filters-btn" class="text-btn" type="button" disabled>Limpiar filtros</button>
             </div>
           </div>
 
@@ -509,7 +511,6 @@
               <button class="filter-chip" data-wish-cat="cheer" type="button">Cheer <span class="chip-count">0</span></button>
               <button class="filter-chip" data-wish-cat="sealed" type="button">Sellados <span class="chip-count">0</span></button>
             </div>
-            <button id="wishlist-clear-filters-btn" class="text-btn compact-action-btn hidden" type="button">Limpiar filtros</button>
           </div>
         </section>
 
@@ -1369,15 +1370,6 @@
             <input id="wishlist-add-search" type="search" placeholder="Buscar carta, código (hBP01-001), tag o set..." autocomplete="off" />
             <button id="wishlist-add-search-clear" class="search-clear-btn hidden" type="button" aria-label="Limpiar búsqueda">✕</button>
           </div>
-          <div class="field-group wadd-default-qty-wrap">
-            <label for="wishlist-add-default-qty">Meta al agregar</label>
-            <select id="wishlist-add-default-qty">
-              <option value="1">1 copia</option>
-              <option value="2">2 copias</option>
-              <option value="3">3 copias</option>
-              <option value="4" selected>4 copias (playset)</option>
-            </select>
-          </div>
         </div>
 
         <div class="chip-row" id="wishlist-add-scope-chips" style="margin-bottom:10px;">
@@ -1411,6 +1403,6 @@
 
   <script src="/js/firebase-config.js?v=20261121-2"></script>
   <script src="/js/firebase-cloud.js?v=20261127-1"></script>
-  <script type="module" src="/js/main.js?v=20261130-3"></script>
+  <script type="module" src="/js/main.js?v=20261130-4"></script>
 </body>
 </html>

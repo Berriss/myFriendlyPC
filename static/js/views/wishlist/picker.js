@@ -14,9 +14,9 @@ const pickerState = {
   cardMap: new Map(),
   isLoading: false,
   requestSeq: 0,
-  lastQueryKey: null,
 };
 
+const draftQtyMap = new Map();
 const pendingIds = new Set();
 let searchTimer = null;
 let pickerEventsBound = false;
@@ -27,15 +27,13 @@ function getEls() {
     modal: document.getElementById("wishlist-add-modal"),
     searchInput: document.getElementById("wishlist-add-search"),
     clearBtn: document.getElementById("wishlist-add-search-clear"),
-    defaultQtySelect: document.getElementById("wishlist-add-default-qty"),
     countEl: document.getElementById("wishlist-add-count"),
     resultsEl: document.getElementById("wishlist-add-results"),
   };
 }
 
-function getDefaultAddQty() {
-  const { defaultQtySelect } = getEls();
-  const n = Math.trunc(Number(defaultQtySelect?.value || 1));
+function getDraftQty(pid) {
+  const n = Math.trunc(Number(draftQtyMap.get(pid) || 1));
   return Math.max(1, Math.min(99, Number.isFinite(n) ? n : 1));
 }
 
@@ -45,7 +43,7 @@ function renderPickerRowHtml(card) {
   const inWish = Boolean(card.isWishlist);
   const targetQty = Math.max(1, Number(card.wishlistTargetQty || 1));
   const ownedQty = Math.max(0, Number(card.totalOwned || 0));
-  const defaultQty = getDefaultAddQty();
+  const draftQty = getDraftQty(pid);
   const busy = pendingIds.has(pid);
 
   return `
@@ -69,12 +67,17 @@ function renderPickerRowHtml(card) {
               <div class="wadd-inline-target" aria-label="Meta de copias">
                 <button class="step-btn" data-wadd-target-delta="${pid}:-1" type="button" ${busy || targetQty <= 1 ? "disabled" : ""} aria-label="Restar meta">−</button>
                 <span class="wadd-target-val" title="Meta en Wishlist">Meta ${targetQty}</span>
-                <button class="step-btn plus" data-wadd-target-delta="${pid}:1" type="button" ${busy ? "disabled" : ""} aria-label="Sumar meta">+</button>
+                <button class="step-btn plus" data-wadd-target-delta="${pid}:1" type="button" ${busy || targetQty >= 99 ? "disabled" : ""} aria-label="Sumar meta">+</button>
               </div>
               <button class="wish-toggle-btn is-wishlisted wadd-row-btn" data-wadd-remove="${pid}" type="button" ${busy ? "disabled" : ""} title="Quitar de Wishlist">♥ En Wishlist</button>
             `
             : `
-              <button class="filled-btn compact-action-btn wadd-row-btn" data-wadd-add="${pid}" type="button" ${busy ? "disabled" : ""}>+ Wishlist (×${defaultQty})</button>
+              <div class="wadd-inline-target wadd-inline-draft" aria-label="Cantidad a agregar">
+                <button class="step-btn" data-wadd-draft-delta="${pid}:-1" type="button" ${busy || draftQty <= 1 ? "disabled" : ""} aria-label="Restar cantidad">−</button>
+                <span class="wadd-target-val" title="Cantidad a agregar">×${draftQty}</span>
+                <button class="step-btn plus" data-wadd-draft-delta="${pid}:1" type="button" ${busy || draftQty >= 99 ? "disabled" : ""} aria-label="Sumar cantidad">+</button>
+              </div>
+              <button class="filled-btn compact-action-btn wadd-row-btn" data-wadd-add="${pid}" type="button" ${busy ? "disabled" : ""}>+ Agregar</button>
             `
         }
       </div>
@@ -134,7 +137,6 @@ async function fetchPickerPage(page, { reset = false } = {}) {
   const { searchInput } = getEls();
   const q = (searchInput?.value || "").trim();
   const scope = pickerState.scope;
-  const queryKey = `${scope}|${q.toLowerCase()}`;
 
   if (reset) {
     pickerState.page = 0;
@@ -142,7 +144,6 @@ async function fetchPickerPage(page, { reset = false } = {}) {
     pickerState.total = 0;
     pickerState.items = [];
     pickerState.cardMap.clear();
-    pickerState.lastQueryKey = queryKey;
   }
 
   if (pickerState.isLoading && !reset) return;
@@ -211,7 +212,7 @@ async function updateCardWishlistState(pid, payload) {
       await changeHandler?.(updated);
       showSnackbar(
         updated.isWishlist
-          ? `♥ ${updated.name} en Wishlist (Meta ${updated.wishlistTargetQty})`
+          ? `♥ ${updated.name} en Wishlist (×${updated.wishlistTargetQty})`
           : `${updated.name} quitada de Wishlist`
       );
     }
@@ -238,6 +239,7 @@ export async function openWishlistAddModal() {
   const { modal, searchInput, clearBtn } = getEls();
   if (!modal) return;
 
+  draftQtyMap.clear();
   pickerState.scope = "all";
   if (searchInput) searchInput.value = "";
   clearBtn?.classList.add("hidden");
@@ -259,7 +261,7 @@ export function bindWishlistPickerEvents({ onWishlistChanged } = {}) {
   if (pickerEventsBound) return;
   pickerEventsBound = true;
 
-  const { modal, searchInput, clearBtn, defaultQtySelect, resultsEl } = getEls();
+  const { modal, searchInput, clearBtn, resultsEl } = getEls();
 
   document.getElementById("wishlist-add-close")?.addEventListener("click", closeWishlistAddModal);
   document.getElementById("wishlist-add-done-btn")?.addEventListener("click", closeWishlistAddModal);
@@ -276,17 +278,12 @@ export function bindWishlistPickerEvents({ onWishlistChanged } = {}) {
   });
 
   clearBtn?.addEventListener("click", () => {
+    clearTimeout(searchTimer);
     if (!searchInput) return;
     searchInput.value = "";
     clearBtn.classList.add("hidden");
     fetchPickerPage(1, { reset: true });
     searchInput.focus();
-  });
-
-  defaultQtySelect?.addEventListener("change", () => {
-    if (!modal?.classList.contains("hidden") && pickerState.items.length) {
-      renderPickerResultsList();
-    }
   });
 
   document.querySelectorAll("#wishlist-add-scope-chips [data-wadd-scope]").forEach((btn) => {
@@ -315,11 +312,21 @@ export function bindWishlistPickerEvents({ onWishlistChanged } = {}) {
       return;
     }
 
+    const draftDeltaBtn = e.target.closest("[data-wadd-draft-delta]");
+    if (draftDeltaBtn) {
+      const [pidStr, deltaStr] = draftDeltaBtn.getAttribute("data-wadd-draft-delta").split(":");
+      const pid = Number(pidStr);
+      const delta = Number(deltaStr);
+      const next = Math.max(1, Math.min(99, getDraftQty(pid) + delta));
+      draftQtyMap.set(pid, next);
+      updateSinglePickerRowDom(pid);
+      return;
+    }
+
     const addBtn = e.target.closest("[data-wadd-add]");
     if (addBtn) {
       const pid = Number(addBtn.getAttribute("data-wadd-add"));
-      const existing = pickerState.cardMap.get(pid);
-      const qty = Math.max(getDefaultAddQty(), Number(existing?.wishlistTargetQty || 1));
+      const qty = getDraftQty(pid);
       updateCardWishlistState(pid, { isWishlist: true, wishlistTargetQty: qty });
       return;
     }

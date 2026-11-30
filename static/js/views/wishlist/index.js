@@ -4,9 +4,7 @@ import { HIGH_RARITIES } from "../../core/constants.js";
 import {
   downloadJsonFile,
   escapeHtml,
-  fmtClp,
   fmtMoney,
-  fmtUsd,
   isCardFoil,
 } from "../../core/formatters.js";
 import { runtime, state } from "../../core/state.js";
@@ -14,12 +12,14 @@ import { bindWishlistPickerEvents, openWishlistAddModal } from "./picker.js";
 import {
   buildWishlistExportPayload,
   buildWishlistShareText,
+  computeWishlistFilterCounts,
   computeWishlistSummary,
   filterAndSortWishlistItems,
   getWishlistProgress,
 } from "./rules.js";
 
 const PAGE_STEP = 48;
+const RARITY_ORDER = ["SEC", "OUR", "OSR", "UR", "SR", "RR", "S", "SY", "HR", "R", "U", "C", "OC", "P"];
 const pendingActionIds = new Set();
 
 let searchTimer = null;
@@ -47,7 +47,7 @@ function populateWishlistEditionSelect(items) {
 
   const editionMap = new Map();
   for (const card of items || []) {
-    if (!card.groupId) continue;
+    if (card?.groupId === undefined || card?.groupId === null || card.groupId === "") continue;
     const key = String(card.groupId);
     const existing = editionMap.get(key) || {
       groupId: key,
@@ -81,6 +81,47 @@ function populateWishlistEditionSelect(items) {
   }
 }
 
+function populateWishlistRaritySelect(items) {
+  const select = document.getElementById("wishlist-filter-rarity");
+  if (!select) return;
+
+  const rarityCounts = new Map();
+  for (const card of items || []) {
+    const rar = String(card?.rarity || "").trim().toUpperCase();
+    if (!rar) continue;
+    rarityCounts.set(rar, (rarityCounts.get(rar) || 0) + 1);
+  }
+
+  const rarities = Array.from(rarityCounts.keys()).sort((a, b) => {
+    const ia = RARITY_ORDER.indexOf(a);
+    const ib = RARITY_ORDER.indexOf(b);
+    const ra = ia >= 0 ? ia : 99;
+    const rb = ib >= 0 ? ib : 99;
+    return ra - rb || a.localeCompare(b);
+  });
+
+  const currentVal = String(state.wishlist.rarity || "").toUpperCase();
+  select.innerHTML = `<option value="">Todas</option>`;
+  for (const rar of rarities) {
+    const opt = document.createElement("option");
+    opt.value = rar;
+    opt.textContent = `${rar} (${rarityCounts.get(rar)})`;
+    select.appendChild(opt);
+  }
+
+  if (currentVal && rarityCounts.has(currentVal)) {
+    select.value = currentVal;
+  } else if (currentVal) {
+    state.wishlist.rarity = "";
+    select.value = "";
+  }
+}
+
+function populateWishlistFilterSelects(items) {
+  populateWishlistEditionSelect(items);
+  populateWishlistRaritySelect(items);
+}
+
 function hasActiveWishlistFilters() {
   const w = state.wishlist;
   return Boolean(
@@ -89,7 +130,7 @@ function hasActiveWishlistFilters() {
       (w.category && w.category !== "all") ||
       w.group_id ||
       w.rarity ||
-      (w.sort && w.sort !== "priority")
+      (w.sort && w.sort !== "price_desc")
   );
 }
 
@@ -109,7 +150,7 @@ function syncWishlistControls() {
   if (rarEl) rarEl.value = w.rarity || "";
 
   const sortEl = document.getElementById("wishlist-filter-sort");
-  if (sortEl) sortEl.value = w.sort || "priority";
+  if (sortEl) sortEl.value = w.sort || "price_desc";
 
   document.querySelectorAll("#wishlist-status-chips [data-wish-status]").forEach((btn) => {
     btn.classList.toggle("active", btn.getAttribute("data-wish-status") === w.status);
@@ -128,30 +169,19 @@ function syncWishlistControls() {
   listBtn?.setAttribute("aria-pressed", String(isList));
 
   const clearBtn = document.getElementById("wishlist-clear-filters-btn");
-  const active = hasActiveWishlistFilters();
-  clearBtn?.classList.toggle("hidden", !active);
+  if (clearBtn) {
+    const active = hasActiveWishlistFilters();
+    clearBtn.disabled = !active;
+    clearBtn.classList.toggle("has-active-filters", active);
+  }
 }
 
 function renderWishlistSummary(summary) {
   const strip = document.getElementById("wishlist-summary-strip");
   if (!strip) return;
 
-  const isClp = state.currency === "CLP";
-  const equivText = isClp
-    ? `≈ ${fmtUsd(summary.remainingBudgetUsd)} USD`
-    : `≈ ${fmtClp(summary.remainingBudgetUsd)}`;
-  const top = summary.topPendingCard;
-  const topCost = top ? getWishlistProgress(top).remainingCostUsd : 0;
-
   strip.innerHTML = `
     <article class="wishlist-balance-card is-wish-primary">
-      <div class="kpi-label">Presupuesto Pendiente (${escapeHtml(state.currency)})</div>
-      <div class="kpi-value">${fmtMoney(summary.remainingBudgetUsd)}</div>
-      <div class="kpi-sub">${equivText}</div>
-      <div class="kpi-sub">Meta total: ${fmtMoney(summary.fullTargetBudgetUsd)}</div>
-    </article>
-
-    <article class="collection-balance-card">
       <div class="kpi-label">Cartas en Wishlist</div>
       <div class="kpi-value">${summary.totalCards.toLocaleString()}</div>
       <div class="kpi-sub">${summary.pendingCards} pendientes · ${summary.fulfilledCards} completadas</div>
@@ -167,31 +197,26 @@ function renderWishlistSummary(summary) {
     </article>
 
     <article class="collection-balance-card">
-      <div class="kpi-label">Desglose &amp; Prioridad</div>
-      <div class="kpi-value">${summary.categoryCounts.main + summary.categoryCounts.oshi} <span style="font-size:0.86rem;font-weight:600;">cartas</span></div>
+      <div class="kpi-label">Desglose por Tipo</div>
+      <div class="kpi-value">${summary.editionCount} <span style="font-size:0.86rem;font-weight:600;">${summary.editionCount === 1 ? "set" : "sets"}</span></div>
       <div class="kpi-sub">Oshi ${summary.categoryCounts.oshi} · Main ${summary.categoryCounts.main} · Cheer ${summary.categoryCounts.cheer} · Sellados ${summary.categoryCounts.sealed}</div>
-      <div class="kpi-sub truncate">${top ? `Top pendiente: ${escapeHtml(top.name)} (${fmtMoney(topCost)})` : "Sin pendientes por adquirir"}</div>
     </article>
   `;
 }
 
-function updateChipBadges(summary) {
-  const statusMap = {
-    all: summary.totalCards,
-    pending: summary.pendingCards,
-    fulfilled: summary.fulfilledCards,
-  };
+function updateChipBadges(counts, summary) {
+  const { statusCounts, categoryCounts } = counts;
   document.querySelectorAll("#wishlist-status-chips [data-wish-status]").forEach((btn) => {
     const key = btn.getAttribute("data-wish-status");
     const countEl = btn.querySelector(".chip-count");
-    if (countEl && key in statusMap) countEl.textContent = String(statusMap[key]);
+    if (countEl && key in statusCounts) countEl.textContent = String(statusCounts[key]);
   });
 
   document.querySelectorAll("#wishlist-category-chips [data-wish-cat]").forEach((btn) => {
     const key = btn.getAttribute("data-wish-cat");
     const countEl = btn.querySelector(".chip-count");
-    if (countEl && key in summary.categoryCounts) {
-      countEl.textContent = String(summary.categoryCounts[key]);
+    if (countEl && key in categoryCounts) {
+      countEl.textContent = String(categoryCounts[key]);
     }
   });
 
@@ -249,7 +274,7 @@ function renderWishlistCardTile(card) {
             <span class="muted-text" style="font-size:0.74rem;display:inline;margin-left:4px;">c/u</span>
           </div>
           <span class="wishlist-remaining-cost ${prog.isFulfilled ? "is-done" : ""}">
-            ${prog.isFulfilled ? "Meta cubierta" : `Pendiente: ${fmtMoney(prog.remainingCostUsd)}`}
+            ${prog.isFulfilled ? "Meta cubierta" : `${prog.pending} por conseguir`}
           </span>
         </div>
 
@@ -334,7 +359,7 @@ function renderWishlistListRow(card) {
         <div class="wishlist-list-progress">
           <span class="wishlist-list-ratio">Tienes <strong>${prog.owned}</strong> / ${prog.target}</span>
           <span class="wishlist-remaining-cost ${prog.isFulfilled ? "is-done" : ""}">
-            ${prog.isFulfilled ? "Meta cubierta" : fmtMoney(prog.remainingCostUsd)}
+            ${prog.isFulfilled ? "Meta cubierta" : `Faltan ${prog.pending}`}
           </span>
         </div>
 
@@ -354,12 +379,13 @@ function renderWishlistListRow(card) {
 }
 
 function resetWishlistFilters() {
+  clearTimeout(searchTimer);
   state.wishlist.q = "";
   state.wishlist.status = "all";
   state.wishlist.category = "all";
   state.wishlist.group_id = "";
   state.wishlist.rarity = "";
-  state.wishlist.sort = "priority";
+  state.wishlist.sort = "price_desc";
   state.wishlist.visibleLimit = PAGE_STEP;
   renderWishlistView();
 }
@@ -367,8 +393,9 @@ function resetWishlistFilters() {
 export function renderWishlistView() {
   const items = state.wishlist.items || [];
   const summary = computeWishlistSummary(items);
+  const filterCounts = computeWishlistFilterCounts(items, state.wishlist);
   renderWishlistSummary(summary);
-  updateChipBadges(summary);
+  updateChipBadges(filterCounts, summary);
   syncWishlistControls();
 
   const fulfilledBanner = document.getElementById("wishlist-fulfilled-banner");
@@ -403,7 +430,7 @@ export function renderWishlistView() {
     container.innerHTML = `
       <div class="panel-card wishlist-empty-card">
         <h3>Tu Wishlist está vacía</h3>
-        <p class="muted-text">Centraliza aquí las cartas que buscas comprar o intercambiar, controla cuántas copias te faltan y estima tu presupuesto.</p>
+        <p class="muted-text">Centraliza aquí las cartas que buscas comprar o intercambiar y controla cuántas copias te faltan.</p>
         <div class="action-row" style="justify-content:center;margin-top:16px;">
           <button id="wishlist-empty-add-btn" class="filled-btn" type="button">+ Agregar cartas a mi Wishlist</button>
           <button id="wishlist-empty-catalog-btn" class="outlined-btn" type="button">Explorar Catálogo</button>
@@ -422,8 +449,11 @@ export function renderWishlistView() {
   const slice = filtered.slice(0, visibleCount);
 
   if (metaEl) {
-    const filteredBudget = filtered.reduce((sum, c) => sum + getWishlistProgress(c).remainingCostUsd, 0);
-    metaEl.textContent = `Mostrando ${slice.length} de ${filtered.length} carta(s) · Pendiente filtrado: ${fmtMoney(filteredBudget)}`;
+    const filteredPendingCopies = filtered.reduce(
+      (sum, c) => sum + getWishlistProgress(c).pending,
+      0
+    );
+    metaEl.textContent = `Mostrando ${slice.length} de ${filtered.length} carta(s) · ${filteredPendingCopies} copia(s) pendientes`;
   }
 
   if (!filtered.length) {
@@ -472,7 +502,7 @@ function upsertWishlistStateItem(updatedCard) {
   const next = (state.wishlist.items || []).filter((c) => Number(c.productId) !== pid);
   if (updatedCard.isWishlist) next.push(updatedCard);
   state.wishlist.items = next;
-  populateWishlistEditionSelect(next);
+  populateWishlistFilterSelects(next);
   renderWishlistView();
 }
 
@@ -590,7 +620,7 @@ export async function loadWishlist() {
     const items = await fetchAllWishlistItems();
     state.wishlist.items = items;
     state.wishlist.isLoading = false;
-    populateWishlistEditionSelect(items);
+    populateWishlistFilterSelects(items);
     renderWishlistView();
   } catch (err) {
     state.wishlist.isLoading = false;
@@ -626,6 +656,7 @@ export function bindWishlistEvents() {
   });
 
   document.getElementById("wishlist-filter-q-clear")?.addEventListener("click", () => {
+    clearTimeout(searchTimer);
     const inp = document.getElementById("wishlist-filter-q");
     if (inp) {
       inp.value = "";
@@ -649,7 +680,7 @@ export function bindWishlistEvents() {
   });
 
   document.getElementById("wishlist-filter-sort")?.addEventListener("change", (e) => {
-    state.wishlist.sort = e.target.value || "priority";
+    state.wishlist.sort = e.target.value || "price_desc";
     state.wishlist.visibleLimit = PAGE_STEP;
     renderWishlistView();
   });
