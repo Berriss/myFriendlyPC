@@ -86,6 +86,14 @@ export function renderKpis(k) {
     wPdfBtn.textContent = k.wishlistCount > 0 ? `📄 Wishlist PDF (${k.wishlistCount})` : "📄 Wishlist PDF";
   }
 
+  const badgeText = k.wishlistCount > 99 ? "99+" : String(k.wishlistCount);
+  ["rail-wish-badge", "bottom-wish-badge"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = badgeText;
+    el.classList.toggle("hidden", k.wishlistCount <= 0);
+  });
+
   document.getElementById("kpi-editions-badge").textContent = `${k.totalEditions} sets`;
   document.getElementById("kpi-high-rarity").textContent = k.highRarityOwnedCopies.toLocaleString();
 

@@ -393,6 +393,9 @@ export function bindCollectionEvents() {
   document.getElementById("open-wishlist-pdf-btn")?.addEventListener("click", () => {
     actions.openWishlistPdfModal?.();
   });
+  document.getElementById("collection-open-wishlist-view-btn")?.addEventListener("click", () => {
+    actions.switchView?.("wishlist");
+  });
   document.getElementById("collection-inline-wishlist-pdf-btn")?.addEventListener("click", () => {
     actions.openWishlistPdfModal?.();
   });

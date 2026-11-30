@@ -129,15 +129,26 @@ export function renderPagination(targetId, page, totalPages, onPageChange) {
     el.innerHTML = "";
     return;
   }
+  const showEdges = totalPages > 2;
   el.innerHTML = `
+    ${
+      showEdges
+        ? `<button class="page-btn page-btn-icon" ${page <= 1 ? "disabled" : ""} data-page="1" type="button" aria-label="Primera página" title="Primera página">«</button>`
+        : ""
+    }
     <button class="page-btn" ${page <= 1 ? "disabled" : ""} data-page="${page - 1}" type="button">← Anterior</button>
-    <span class="page-info">Página ${page} / ${totalPages}</span>
+    <span class="page-info"><span class="page-label-prefix">Página </span><strong>${page}</strong> / ${totalPages}</span>
     <button class="page-btn" ${page >= totalPages ? "disabled" : ""} data-page="${page + 1}" type="button">Siguiente →</button>
+    ${
+      showEdges
+        ? `<button class="page-btn page-btn-icon" ${page >= totalPages ? "disabled" : ""} data-page="${totalPages}" type="button" aria-label="Última página" title="Última página">»</button>`
+        : ""
+    }
   `;
   el.querySelectorAll("[data-page]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const nextPage = Number(btn.getAttribute("data-page"));
-      if (nextPage >= 1 && nextPage <= totalPages) {
+      if (nextPage !== page && nextPage >= 1 && nextPage <= totalPages) {
         if (onPageChange) {
           onPageChange(nextPage);
         } else {
@@ -231,6 +242,9 @@ export async function quickAdjustCard(productId, payload) {
     }
 
     await Promise.all([actions.loadKpis?.(), actions.loadEditions?.()]);
+    if (state.activeView === "wishlist") {
+      await actions.loadWishlist?.();
+    }
     actions.syncEditingDeckOwnedCount?.(productId, updated.totalOwned);
     if (payload.toggleWishlist) {
       showSnackbar(

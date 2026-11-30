@@ -12,6 +12,7 @@ export const ADMIN_EMAILS = Object.freeze(["sebastianberr@gmail.com"]);
 export const VIEW_PERMISSIONS = Object.freeze({
   catalog: null,
   collection: null,
+  wishlist: null,
   decks: null,
   trading: null,
   audit: "audit:access",

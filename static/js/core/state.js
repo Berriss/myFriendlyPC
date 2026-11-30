@@ -1,3 +1,5 @@
+const savedScrollMode = localStorage.getItem("hocg-scroll-mode");
+
 export const state = {
   auth: {
     user: null,
@@ -6,7 +8,7 @@ export const state = {
   },
   activeView: "catalog",
   viewMode: "grid",
-  scrollMode: localStorage.getItem("hocg-scroll-mode") || "paged",
+  scrollMode: savedScrollMode === "paged" || savedScrollMode === "infinite" ? savedScrollMode : "infinite",
   currency: localStorage.getItem("hocg-currency") || "USD",
   hideCollectionValue: localStorage.getItem("hocg-hide-collection-value") === "true",
   exchangeRate: {
@@ -64,6 +66,18 @@ export const state = {
     sort: "date_desc",
     editor: null,
     deleteTargetId: null,
+  },
+  wishlist: {
+    items: [],
+    q: "",
+    status: "all",
+    category: "all",
+    group_id: "",
+    rarity: "",
+    sort: "priority",
+    viewMode: localStorage.getItem("hocg-wishlist-view") === "list" ? "list" : "grid",
+    visibleLimit: 48,
+    isLoading: false,
   },
   wishlistPdf: {
     items: [],

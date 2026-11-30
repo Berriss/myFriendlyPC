@@ -25,24 +25,62 @@ export function buildCardsQueryString() {
 
 export function updateScrollModeUI() {
   const isInfinite = state.scrollMode === "infinite";
-  document.getElementById("scroll-mode-paged").classList.toggle("active", !isInfinite);
-  document.getElementById("scroll-mode-infinite").classList.toggle("active", isInfinite);
-  document.getElementById("pagination-top").classList.toggle("hidden", isInfinite);
-  document.getElementById("pagination-bottom").classList.toggle("hidden", isInfinite);
+  const pagedBtn = document.getElementById("scroll-mode-paged");
+  const infBtn = document.getElementById("scroll-mode-infinite");
+  pagedBtn?.classList.toggle("active", !isInfinite);
+  pagedBtn?.setAttribute("aria-pressed", String(!isInfinite));
+  infBtn?.classList.toggle("active", isInfinite);
+  infBtn?.setAttribute("aria-pressed", String(isInfinite));
+  document.getElementById("pagination-top")?.classList.toggle("hidden", isInfinite);
+  document.getElementById("pagination-bottom")?.classList.toggle("hidden", isInfinite);
 
   const sentinel = document.getElementById("infinite-scroll-sentinel");
+  if (!sentinel) return;
   if (!isInfinite || !state.cardsPage || !state.cardsPage.items.length) {
     sentinel.classList.add("hidden");
   } else {
     sentinel.classList.remove("hidden");
     if (state.isLoadingMore) {
-      sentinel.textContent = "Cargando más cartas...";
+      sentinel.innerHTML = `<span class="sentinel-status">Cargando más cartas...</span>`;
     } else if (state.cardsPage.page < state.cardsPage.totalPages) {
-      sentinel.textContent = `Desliza para cargar más (${state.cardsPage.items.length} de ${state.cardsPage.total.toLocaleString()})`;
+      const remaining = Math.max(0, state.cardsPage.total - state.cardsPage.items.length);
+      sentinel.innerHTML = `
+        <span class="sentinel-status">Mostrando ${state.cardsPage.items.length.toLocaleString()} de ${state.cardsPage.total.toLocaleString()} cartas</span>
+        <button class="sentinel-load-more-btn" type="button">+ Cargar más (${remaining.toLocaleString()} restantes)</button>
+      `;
+      sentinel.querySelector(".sentinel-load-more-btn")?.addEventListener("click", () => {
+        loadMoreCards();
+      });
     } else {
-      sentinel.textContent = `Has llegado al final del listado (${state.cardsPage.total.toLocaleString()} resultados)`;
+      sentinel.innerHTML = `<span class="sentinel-status is-end">✓ Has llegado al final del listado (${state.cardsPage.total.toLocaleString()} resultados)</span>`;
     }
   }
+}
+
+export function updateCatalogFilterIndicators() {
+  const f = state.filters;
+  let advCount = 0;
+  if (f.group_id) advCount += 1;
+  if (f.card_type) advCount += 1;
+  if (f.rarity) advCount += 1;
+  if (f.bloom_level) advCount += 1;
+  if (f.item_category && f.item_category !== "card") advCount += 1;
+  if (f.min_price !== "" && f.min_price !== null && f.min_price !== undefined) advCount += 1;
+  if (f.max_price !== "" && f.max_price !== null && f.max_price !== undefined) advCount += 1;
+
+  let totalActive = advCount;
+  if (String(f.q || "").trim()) totalActive += 1;
+  if (f.color) totalActive += 1;
+  if (f.ownership && f.ownership !== "all") totalActive += 1;
+  if (f.sort && f.sort !== "price_desc") totalActive += 1;
+
+  const badge = document.getElementById("mobile-filters-count");
+  if (badge) {
+    badge.textContent = String(advCount);
+    badge.classList.toggle("hidden", advCount === 0);
+  }
+  document.getElementById("toggle-filters-btn")?.classList.toggle("has-active-filters", advCount > 0);
+  document.getElementById("clear-filters-btn")?.classList.toggle("has-active-filters", totalActive > 0);
 }
 
 export function setupInfiniteObserver() {
@@ -154,6 +192,7 @@ export function appendCardsToDom(newItems) {
 export function renderCards(data) {
   const container = document.getElementById("cards-container");
   updateResultsCountLabel();
+  updateCatalogFilterIndicators();
 
   document
     .getElementById("catalog-wishlist-pdf-btn")
@@ -236,12 +275,17 @@ export function resetFilters() {
   document.querySelectorAll("#color-chips .filter-chip").forEach((c) => {
     c.classList.toggle("active", c.getAttribute("data-color") === "");
   });
+  updateCatalogFilterIndicators();
   loadCards();
 }
 
 export function bindCatalogEvents() {
   document.getElementById("toggle-filters-btn")?.addEventListener("click", () => {
-    document.getElementById("advanced-filters")?.classList.toggle("open");
+    const advEl = document.getElementById("advanced-filters");
+    const toggleBtn = document.getElementById("toggle-filters-btn");
+    const isOpen = advEl ? advEl.classList.toggle("open") : false;
+    toggleBtn?.classList.toggle("is-open", isOpen);
+    toggleBtn?.setAttribute("aria-expanded", String(isOpen));
   });
 
   document.getElementById("scroll-mode-paged")?.addEventListener("click", () => {
@@ -264,15 +308,23 @@ export function bindCatalogEvents() {
 
   document.getElementById("view-mode-grid")?.addEventListener("click", () => {
     state.viewMode = "grid";
-    document.getElementById("view-mode-grid").classList.add("active");
-    document.getElementById("view-mode-table").classList.remove("active");
+    const gridBtn = document.getElementById("view-mode-grid");
+    const tableBtn = document.getElementById("view-mode-table");
+    gridBtn?.classList.add("active");
+    gridBtn?.setAttribute("aria-pressed", "true");
+    tableBtn?.classList.remove("active");
+    tableBtn?.setAttribute("aria-pressed", "false");
     if (state.cardsPage) renderCards(state.cardsPage);
   });
 
   document.getElementById("view-mode-table")?.addEventListener("click", () => {
     state.viewMode = "table";
-    document.getElementById("view-mode-table").classList.add("active");
-    document.getElementById("view-mode-grid").classList.remove("active");
+    const gridBtn = document.getElementById("view-mode-grid");
+    const tableBtn = document.getElementById("view-mode-table");
+    tableBtn?.classList.add("active");
+    tableBtn?.setAttribute("aria-pressed", "true");
+    gridBtn?.classList.remove("active");
+    gridBtn?.setAttribute("aria-pressed", "false");
     if (state.cardsPage) renderCards(state.cardsPage);
   });
 
@@ -338,4 +390,5 @@ export function bindCatalogEvents() {
   document.getElementById("catalog-wishlist-pdf-btn")?.addEventListener("click", () => {
     actions.openWishlistPdfModal?.();
   });
+  updateCatalogFilterIndicators();
 }

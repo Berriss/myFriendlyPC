@@ -50,6 +50,7 @@ import {
 } from "./views/decks/studio.js";
 import { loadKpis, renderKpis } from "./views/kpis.js";
 import { bindTradingEvents, loadTrades, openTradeEditor, renderTradeEditorLiveVerdict, renderTradeEditorSideItems, renderTradesList, renderTradesSummary } from "./views/trading/index.js";
+import { bindWishlistEvents, loadWishlist, renderWishlistView } from "./views/wishlist/index.js";
 import { bindWishlistPdfEvents, openWishlistPdfModal } from "./views/wishlist-pdf.js";
 
 function switchView(viewName) {
@@ -70,6 +71,8 @@ function switchView(viewName) {
 
   if (viewName === "collection") {
     loadEditionsAndCollection();
+  } else if (viewName === "wishlist") {
+    loadWishlist();
   } else if (viewName === "decks") {
     loadDecks();
   } else if (viewName === "trading") {
@@ -100,6 +103,9 @@ function rerenderCurrencyViews({ skipKpis = false } = {}) {
   if (state.activeView === "trading") {
     renderTradesSummary(state.trading.summary);
     renderTradesList();
+  }
+  if (state.activeView === "wishlist") {
+    renderWishlistView();
   }
   if (!document.getElementById("trade-editor-modal")?.classList.contains("hidden")) {
     renderTradeEditorSideItems("out");
@@ -134,6 +140,8 @@ registerActions({
   jumpToCatalogForAdding,
   openCardModal,
   openWishlistPdfModal,
+  loadWishlist,
+  renderWishlistView,
   openTradeEditor,
   syncEditingDeckOwnedCount,
   loadDecks,
@@ -151,6 +159,7 @@ function bindGlobalEvents() {
   bindCardModalEvents();
   bindCatalogEvents();
   bindCollectionEvents();
+  bindWishlistEvents();
   bindWishlistPdfEvents();
   bindDecksEvents();
   bindTradingEvents();
@@ -172,6 +181,7 @@ function bindGlobalEvents() {
       "trade-editor-modal",
       "trade-delete-modal",
       "wishlist-pdf-modal",
+      "wishlist-add-modal",
     ].forEach((id) => {
       document.getElementById(id)?.classList.add("hidden");
     });
@@ -215,6 +225,9 @@ async function init() {
       if (state.activeView === "catalog" && Date.now() >= runtime.suppressCloudCardsReloadUntil) loadCards();
       if (state.activeView === "collection" && Date.now() >= runtime.suppressCloudCardsReloadUntil) {
         loadCollectionCards();
+      }
+      if (state.activeView === "wishlist" && Date.now() >= runtime.suppressCloudCardsReloadUntil) {
+        loadWishlist();
       }
       if (state.activeView === "decks") {
         loadDecks();

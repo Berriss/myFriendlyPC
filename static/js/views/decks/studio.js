@@ -1,3 +1,4 @@
+import { renderPagination } from "../../components/card-ui.js";
 import { actions } from "../../core/actions.js";
 import { apiFetch, showSnackbar } from "../../core/api.js";
 import { escapeHtml, fmtMoney } from "../../core/formatters.js";
@@ -404,28 +405,11 @@ export function renderDeckBrowserGrid(pageData) {
     if (actionsEl) bindDeckPickerActionEvents(actionsEl, card);
   });
 
-  if (pageData.totalPages <= 1) {
-    pagHost.innerHTML = "";
-  } else {
-    pagHost.innerHTML = `
-      <span class="page-info">Página ${pageData.page} de ${pageData.totalPages}</span>
-      <div class="pagination-controls">
-        <button class="page-btn" id="deck-page-prev" type="button" ${pageData.page <= 1 ? "disabled" : ""}>Anterior</button>
-        <button class="page-btn" id="deck-page-next" type="button" ${pageData.page >= pageData.totalPages ? "disabled" : ""}>Siguiente</button>
-      </div>`;
-    document.getElementById("deck-page-prev")?.addEventListener("click", () => {
-      if (state.deckBuilder.filters.page > 1) {
-        state.deckBuilder.filters.page -= 1;
-        loadDeckBrowserCards();
-      }
-    });
-    document.getElementById("deck-page-next")?.addEventListener("click", () => {
-      if (state.deckBuilder.filters.page < pageData.totalPages) {
-        state.deckBuilder.filters.page += 1;
-        loadDeckBrowserCards();
-      }
-    });
-  }
+  renderPagination("deck-browser-pagination", pageData.page, pageData.totalPages, (nextPage) => {
+    state.deckBuilder.filters.page = nextPage;
+    loadDeckBrowserCards();
+    document.getElementById("deck-browser-pane")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
 }
 
 export function selectOshiForDeck(card) {

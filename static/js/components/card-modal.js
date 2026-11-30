@@ -212,6 +212,7 @@ export async function openCardModal(productId) {
         actions.syncEditingDeckOwnedCount?.(productId, savedCol?.totalOwned);
         const tasks = [actions.loadCards?.(), actions.loadKpis?.(), actions.loadEditions?.()];
         if (state.activeView === "collection") tasks.push(actions.loadCollectionCards?.());
+        if (state.activeView === "wishlist") tasks.push(actions.loadWishlist?.());
         await Promise.all(tasks);
         showSnackbar(`Colección guardada para ${c.name}`);
       } catch (err) {

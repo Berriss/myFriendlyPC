@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Hololive OCG Tracker — Colección &amp; Catálogo</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <link rel="stylesheet" href="/css/styles.css?v=20261127-6" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261130-3" />
 </head>
 <body>
   <div class="app-shell">
@@ -26,6 +26,13 @@
             <svg viewBox="0 0 24 24" class="icon"><path d="M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 12H4V8h16v10z"/></svg>
           </span>
           <span class="rail-label">Colección</span>
+        </button>
+        <button class="rail-btn" data-view="wishlist" aria-label="Wishlist">
+          <span class="rail-pill">
+            <svg viewBox="0 0 24 24" class="icon"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            <span id="rail-wish-badge" class="nav-wish-badge hidden">0</span>
+          </span>
+          <span class="rail-label">Wishlist</span>
         </button>
         <button class="rail-btn" data-view="decks" aria-label="Mazos">
           <span class="rail-pill">
@@ -156,17 +163,30 @@
               <input id="filter-q" type="search" placeholder="Buscar carta, código (hBP01-001), tag (#Promise) o efecto..." autocomplete="off" />
             </div>
             <div class="toolbar-right-controls">
-              <button id="toggle-filters-btn" class="outlined-btn mobile-only-flex" type="button">
+              <button id="toggle-filters-btn" class="outlined-btn mobile-only-flex" type="button" aria-expanded="false">
                 <svg viewBox="0 0 24 24" class="icon-sm"><path d="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z"/></svg>
                 <span>Filtros</span>
+                <span id="mobile-filters-count" class="btn-count-badge hidden">0</span>
               </button>
-              <div class="segmented-view" role="group" aria-label="Modo de carga">
-                <button id="scroll-mode-paged" class="seg-btn active" title="Navegar por páginas" type="button">Paginado</button>
-                <button id="scroll-mode-infinite" class="seg-btn" title="Carga continua al bajar" type="button">Infinito</button>
+              <div class="segmented-view mode-switch" role="group" aria-label="Modo de carga">
+                <button id="scroll-mode-infinite" class="seg-btn active" aria-pressed="true" title="Carga continua al bajar" type="button">
+                  <svg viewBox="0 0 24 24" class="icon-xs" aria-hidden="true"><path d="M18.6 6.62c-1.44 0-2.8.56-3.77 1.53L12 10.66 9.17 8.15C8.2 7.18 6.84 6.62 5.4 6.62 2.42 6.62 0 9.04 0 12s2.42 5.38 5.4 5.38c1.44 0 2.8-.56 3.77-1.53L12 13.34l2.83 2.51c.97.97 2.33 1.53 3.77 1.53 2.98 0 5.4-2.42 5.4-5.38s-2.42-5.38-5.4-5.38zm-13.2 8.76c-1.87 0-3.4-1.52-3.4-3.38s1.53-3.38 3.4-3.38c.91 0 1.77.36 2.41 1l2.63 2.38-2.63 2.38c-.64.64-1.5 1-2.41 1zm13.2 0c-.91 0-1.77-.36-2.41-1L13.56 12l2.63-2.38c.64-.64 1.5-1 2.41-1 1.87 0 3.4 1.52 3.4 3.38s-1.53 3.38-3.4 3.38z"/></svg>
+                  <span>Infinito</span>
+                </button>
+                <button id="scroll-mode-paged" class="seg-btn" aria-pressed="false" title="Navegar por páginas" type="button">
+                  <svg viewBox="0 0 24 24" class="icon-xs" aria-hidden="true"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+                  <span>Paginado</span>
+                </button>
               </div>
-              <div class="segmented-view" role="group" aria-label="Modo de vista">
-                <button id="view-mode-grid" class="seg-btn active" title="Vista cuadrícula" type="button">Grid</button>
-                <button id="view-mode-table" class="seg-btn" title="Vista tabla compacta" type="button">Lista</button>
+              <div class="segmented-view mode-switch" role="group" aria-label="Modo de vista">
+                <button id="view-mode-grid" class="seg-btn active" aria-pressed="true" title="Vista cuadrícula" type="button">
+                  <svg viewBox="0 0 24 24" class="icon-xs" aria-hidden="true"><path d="M3 3h8v8H3V3zm10 0h8v8h-8V3zM3 13h8v8H3v-8zm10 0h8v8h-8v-8z"/></svg>
+                  <span>Grid</span>
+                </button>
+                <button id="view-mode-table" class="seg-btn" aria-pressed="false" title="Vista tabla compacta" type="button">
+                  <svg viewBox="0 0 24 24" class="icon-xs" aria-hidden="true"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>
+                  <span>Lista</span>
+                </button>
               </div>
             </div>
           </div>
@@ -277,9 +297,9 @@
         <div class="results-meta-bar">
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
             <span id="results-count-label">Cargando catálogo...</span>
-            <button id="catalog-wishlist-pdf-btn" class="tonal-btn hidden" style="height:34px;padding:0 12px;font-size:0.8rem;" type="button">📄 Exportar Wishlist PDF</button>
+            <button id="catalog-wishlist-pdf-btn" class="tonal-btn compact-action-btn hidden" type="button">📄 Exportar Wishlist PDF</button>
           </div>
-          <div class="pagination-controls" id="pagination-top"></div>
+          <div class="pagination-controls hidden" id="pagination-top"></div>
         </div>
 
         <!-- Card Results Container (Grid or Table) -->
@@ -289,7 +309,7 @@
         <div id="infinite-scroll-sentinel" class="infinite-sentinel hidden" aria-live="polite"></div>
 
         <!-- Bottom Pagination -->
-        <div class="pagination-footer" id="pagination-bottom"></div>
+        <div class="pagination-footer hidden" id="pagination-bottom"></div>
       </main>
 
       <!-- VIEW 2: MY COLLECTION & RELEASED SETS -->
@@ -367,9 +387,12 @@
           <div id="collection-wishlist-pdf-bar" class="wpdf-context-bar hidden">
             <div>
               <strong>¿Buscando comprar o intercambiar en grupos?</strong>
-              <span class="muted-text" style="display:block;font-size:0.82rem;">Elige exactamente qué cartas y cuántas copias quieres incluir en tu PDF (sin precios, formato Oshi · Cartas · Cheer).</span>
+              <span class="muted-text" style="display:block;font-size:0.82rem;">Abre tu módulo dedicado de Wishlist para gestionar metas, presupuesto y PDF para grupos.</span>
             </div>
-            <button id="collection-inline-wishlist-pdf-btn" class="filled-btn" type="button">📄 Armar PDF para grupos</button>
+            <div class="action-row">
+              <button id="collection-open-wishlist-view-btn" class="outlined-btn" type="button">♥ Ir al módulo Wishlist</button>
+              <button id="collection-inline-wishlist-pdf-btn" class="filled-btn" type="button">📄 Armar PDF para grupos</button>
+            </div>
           </div>
 
           <div id="collection-cards-container" class="cards-grid" aria-live="polite"></div>
@@ -391,7 +414,114 @@
         </section>
       </main>
 
-      <!-- VIEW 3: DECK BUILDER STUDIO -->
+      <!-- VIEW 3: DEDICATED WISHLIST MANAGER -->
+      <main id="view-wishlist" class="view-section">
+        <div class="section-header-card wishlist-header-card">
+          <div>
+            <h2>Wishlist — Metas, Presupuesto y Compras</h2>
+            <p class="muted-text">Centraliza las cartas que buscas, controla cuántas copias te faltan, estima el presupuesto pendiente y exporta tu lista para grupos.</p>
+          </div>
+          <div class="action-row wishlist-header-actions">
+            <button id="wishlist-open-add-btn" class="filled-btn" type="button">+ Agregar cartas</button>
+            <button id="wishlist-open-pdf-btn" class="tonal-btn" type="button">📄 Exportar PDF</button>
+            <button id="wishlist-copy-text-btn" class="outlined-btn" type="button">📋 Copiar lista</button>
+            <button id="wishlist-export-json-btn" class="outlined-btn" type="button">Exportar JSON</button>
+          </div>
+        </div>
+
+        <section id="wishlist-summary-strip" class="wishlist-summary-strip" aria-label="Resumen de Wishlist"></section>
+
+        <div id="wishlist-fulfilled-banner" class="wishlist-fulfilled-banner hidden">
+          <div id="wishlist-fulfilled-text"></div>
+          <button id="wishlist-clean-fulfilled-btn" class="tonal-btn compact-action-btn" type="button">✓ Limpiar completadas</button>
+        </div>
+
+        <section class="toolbar-card wishlist-toolbar-card">
+          <div class="wishlist-search-row">
+            <div class="search-field has-clear">
+              <svg viewBox="0 0 24 24" class="search-icon"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+              <input id="wishlist-filter-q" type="search" placeholder="Buscar carta, código (hBP01-001), set o nota..." autocomplete="off" />
+              <button id="wishlist-filter-q-clear" class="search-clear-btn hidden" type="button" aria-label="Limpiar búsqueda">✕</button>
+            </div>
+            <div class="segmented-view mode-switch" role="group" aria-label="Vista de Wishlist">
+              <button id="wishlist-view-grid" class="seg-btn active" aria-pressed="true" type="button">
+                <svg viewBox="0 0 24 24" class="icon-xs" aria-hidden="true"><path d="M3 3h8v8H3V3zm10 0h8v8h-8V3zM3 13h8v8H3v-8zm10 0h8v8h-8v-8z"/></svg>
+                <span>Grid</span>
+              </button>
+              <button id="wishlist-view-list" class="seg-btn" aria-pressed="false" type="button">
+                <svg viewBox="0 0 24 24" class="icon-xs" aria-hidden="true"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>
+                <span>Lista</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="wishlist-selects-row">
+            <div class="field-group">
+              <label for="wishlist-filter-edition">Edición / Set</label>
+              <select id="wishlist-filter-edition">
+                <option value="">Todas</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="wishlist-filter-rarity">Rareza</label>
+              <select id="wishlist-filter-rarity">
+                <option value="">Todas</option>
+                <option value="SEC">SEC — Secret Rare</option>
+                <option value="OUR">OUR — Oshi Ultra Rare</option>
+                <option value="OSR">OSR — Oshi Super Rare</option>
+                <option value="UR">UR — Ultra Rare</option>
+                <option value="SR">SR — Super Rare</option>
+                <option value="RR">RR — Double Rare</option>
+                <option value="S">S — Special</option>
+                <option value="SY">SY — Special Yell</option>
+                <option value="HR">HR — Holomem Rare</option>
+                <option value="R">R — Rare</option>
+                <option value="U">U — Uncommon</option>
+                <option value="C">C — Common</option>
+                <option value="OC">OC — Oshi Common</option>
+                <option value="P">P — Promo</option>
+              </select>
+            </div>
+            <div class="field-group wishlist-sort-group">
+              <label for="wishlist-filter-sort">Ordenar por</label>
+              <select id="wishlist-filter-sort">
+                <option value="priority">Prioridad (Pendientes primero)</option>
+                <option value="remaining_cost_desc">Mayor costo pendiente</option>
+                <option value="price_desc">Precio unitario: Mayor a Menor</option>
+                <option value="price_asc">Precio unitario: Menor a Mayor</option>
+                <option value="number_asc">N° de Carta (Asc)</option>
+                <option value="edition_asc">Edición / Set (A-Z)</option>
+                <option value="name_asc">Nombre (A-Z)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="wishlist-chips-bar">
+            <div class="chip-row" id="wishlist-status-chips" role="group" aria-label="Estado de meta">
+              <button class="filter-chip active" data-wish-status="all" type="button">Todas <span class="chip-count">0</span></button>
+              <button class="filter-chip" data-wish-status="pending" type="button">Pendientes <span class="chip-count">0</span></button>
+              <button class="filter-chip" data-wish-status="fulfilled" type="button">Completadas <span class="chip-count">0</span></button>
+            </div>
+            <div class="chip-row" id="wishlist-category-chips" role="group" aria-label="Categoría en Wishlist">
+              <button class="filter-chip active" data-wish-cat="all" type="button">Todo tipo <span class="chip-count">0</span></button>
+              <button class="filter-chip" data-wish-cat="oshi" type="button">Oshi <span class="chip-count">0</span></button>
+              <button class="filter-chip" data-wish-cat="main" type="button">Holomem &amp; Support <span class="chip-count">0</span></button>
+              <button class="filter-chip" data-wish-cat="cheer" type="button">Cheer <span class="chip-count">0</span></button>
+              <button class="filter-chip" data-wish-cat="sealed" type="button">Sellados <span class="chip-count">0</span></button>
+            </div>
+            <button id="wishlist-clear-filters-btn" class="text-btn compact-action-btn hidden" type="button">Limpiar filtros</button>
+          </div>
+        </section>
+
+        <div class="results-meta-bar">
+          <span id="wishlist-results-meta">0 cartas en Wishlist</span>
+        </div>
+
+        <section id="wishlist-items-container" class="wishlist-cards-grid" aria-live="polite"></section>
+        <div id="wishlist-load-more-wrap" class="wishlist-load-more-wrap"></div>
+      </main>
+
+      <!-- VIEW 4: DECK BUILDER STUDIO -->
       <main id="view-decks" class="view-section">
         <!-- Gallery Sub-view -->
         <div id="decks-gallery-view">
@@ -774,6 +904,13 @@
           <svg viewBox="0 0 24 24" class="icon"><path d="M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 12H4V8h16v10z"/></svg>
         </span>
         <span>Colección</span>
+      </button>
+      <button class="bottom-nav-btn" data-view="wishlist" type="button">
+        <span class="bottom-pill">
+          <svg viewBox="0 0 24 24" class="icon"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            <span id="bottom-wish-badge" class="nav-wish-badge hidden">0</span>
+        </span>
+        <span>Wishlist</span>
       </button>
       <button class="bottom-nav-btn" data-view="decks" type="button">
         <span class="bottom-pill">
@@ -1213,6 +1350,54 @@
     </div>
   </div>
 
+  <!-- Wishlist Quick-Add Search Modal -->
+  <div id="wishlist-add-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="wishlist-add-modal-title">
+    <div class="modal-sheet modal-sheet-wide wadd-modal-sheet">
+      <div class="modal-header">
+        <div>
+          <span class="modal-kicker">Wishlist · Buscador rápido</span>
+          <h2 id="wishlist-add-modal-title">Agregar Cartas a Wishlist</h2>
+        </div>
+        <button id="wishlist-add-close" class="icon-btn" aria-label="Cerrar buscador de Wishlist" type="button">
+          <svg viewBox="0 0 24 24" class="icon"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="wadd-controls-bar">
+          <div class="search-field has-clear">
+            <svg viewBox="0 0 24 24" class="search-icon"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+            <input id="wishlist-add-search" type="search" placeholder="Buscar carta, código (hBP01-001), tag o set..." autocomplete="off" />
+            <button id="wishlist-add-search-clear" class="search-clear-btn hidden" type="button" aria-label="Limpiar búsqueda">✕</button>
+          </div>
+          <div class="field-group wadd-default-qty-wrap">
+            <label for="wishlist-add-default-qty">Meta al agregar</label>
+            <select id="wishlist-add-default-qty">
+              <option value="1">1 copia</option>
+              <option value="2">2 copias</option>
+              <option value="3">3 copias</option>
+              <option value="4" selected>4 copias (playset)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="chip-row" id="wishlist-add-scope-chips" style="margin-bottom:10px;">
+          <button class="filter-chip active" data-wadd-scope="all" type="button">Todo</button>
+          <button class="filter-chip" data-wadd-scope="cards" type="button">Solo Cartas</button>
+          <button class="filter-chip" data-wadd-scope="sealed" type="button">Sellados</button>
+          <button class="filter-chip" data-wadd-scope="missing" type="button">Faltantes (0 copias)</button>
+        </div>
+
+        <div class="wadd-results-header">
+          <span id="wishlist-add-count" class="muted-text">Buscando cartas...</span>
+        </div>
+        <div id="wishlist-add-results" class="wadd-picker-results"></div>
+      </div>
+      <div class="modal-footer-bar">
+        <button id="wishlist-add-done-btn" class="filled-btn" type="button">✓ Listo</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MD3 Floating Action Button: Scroll to Top -->
   <button id="scroll-top-btn" class="fab-scroll-top hidden" type="button" title="Ir al tope de la página" aria-label="Ir al tope de la página">
     <svg viewBox="0 0 24 24" class="icon"><path d="M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z"/></svg>
@@ -1226,6 +1411,6 @@
 
   <script src="/js/firebase-config.js?v=20261121-2"></script>
   <script src="/js/firebase-cloud.js?v=20261127-1"></script>
-  <script type="module" src="/js/main.js?v=20261127-5"></script>
+  <script type="module" src="/js/main.js?v=20261130-3"></script>
 </body>
 </html>
