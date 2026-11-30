@@ -64,10 +64,10 @@ function renderPickerRowHtml(card) {
         ${
           inWish
             ? `
-              <div class="wadd-inline-target" aria-label="Meta de copias">
-                <button class="step-btn" data-wadd-target-delta="${pid}:-1" type="button" ${busy || targetQty <= 1 ? "disabled" : ""} aria-label="Restar meta">−</button>
-                <span class="wadd-target-val" title="Meta en Wishlist">Meta ${targetQty}</span>
-                <button class="step-btn plus" data-wadd-target-delta="${pid}:1" type="button" ${busy || targetQty >= 99 ? "disabled" : ""} aria-label="Sumar meta">+</button>
+              <div class="wadd-inline-target is-in-wishlist" aria-label="Cantidad en Wishlist">
+                <button class="step-btn ${targetQty <= 1 ? "is-remove-step" : ""}" data-wadd-target-delta="${pid}:-1" type="button" ${busy ? "disabled" : ""} title="${targetQty <= 1 ? "Quitar de Wishlist" : "Restar cantidad"}" aria-label="${targetQty <= 1 ? "Quitar de Wishlist" : "Restar cantidad"}">−</button>
+                <span class="wadd-target-val" title="Cantidad en Wishlist">×${targetQty}</span>
+                <button class="step-btn plus" data-wadd-target-delta="${pid}:1" type="button" ${busy || targetQty >= 99 ? "disabled" : ""} aria-label="Sumar cantidad">+</button>
               </div>
               <button class="wish-toggle-btn is-wishlisted wadd-row-btn" data-wadd-remove="${pid}" type="button" ${busy ? "disabled" : ""} title="Quitar de Wishlist">♥ En Wishlist</button>
             `
@@ -334,7 +334,8 @@ export function bindWishlistPickerEvents({ onWishlistChanged } = {}) {
     const removeBtn = e.target.closest("[data-wadd-remove]");
     if (removeBtn) {
       const pid = Number(removeBtn.getAttribute("data-wadd-remove"));
-      updateCardWishlistState(pid, { isWishlist: false });
+      draftQtyMap.delete(pid);
+      updateCardWishlistState(pid, { isWishlist: false, wishlistTargetQty: 1 });
       return;
     }
 
@@ -345,8 +346,17 @@ export function bindWishlistPickerEvents({ onWishlistChanged } = {}) {
       const delta = Number(deltaStr);
       const card = pickerState.cardMap.get(pid);
       if (!card) return;
-      const nextQty = Math.max(1, Math.min(99, Number(card.wishlistTargetQty || 1) + delta));
-      updateCardWishlistState(pid, { isWishlist: true, wishlistTargetQty: nextQty });
+      const currentQty = Math.max(1, Number(card.wishlistTargetQty || 1));
+      const nextQty = currentQty + delta;
+      if (nextQty <= 0) {
+        draftQtyMap.delete(pid);
+        updateCardWishlistState(pid, { isWishlist: false, wishlistTargetQty: 1 });
+      } else {
+        updateCardWishlistState(pid, {
+          isWishlist: true,
+          wishlistTargetQty: Math.min(99, nextQty),
+        });
+      }
     }
   });
 }

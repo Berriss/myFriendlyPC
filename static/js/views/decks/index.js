@@ -484,12 +484,14 @@ export async function addMissingCardsToWishlistForDeck(deck, btnId) {
         method: "POST",
         body: JSON.stringify({
           isWishlist: true,
-          wishlistTargetQty: Math.max(1, m.missingQty),
+          wishlistTargetQty: Math.max(1, m.requiredQty || m.missingQty),
         }),
       });
       updatedCount += 1;
     }
-    await Promise.all([actions.loadKpis?.(), actions.loadEditions?.()]);
+    const tasks = [actions.loadKpis?.(), actions.loadEditions?.(), actions.loadCards?.()];
+    if (state.activeView === "wishlist") tasks.push(actions.loadWishlist?.());
+    await Promise.all(tasks);
     showSnackbar(`♥ ${updatedCount} carta(s) faltantes marcadas en tu Wishlist`);
   } catch (err) {
     showSnackbar(`Error al actualizar Wishlist: ${err.message}`);

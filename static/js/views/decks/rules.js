@@ -66,6 +66,7 @@ export function evaluateDeckRules(deck) {
         productId: deck.oshiProductId,
         name: oshi?.name || `Oshi #${deck.oshiProductId}`,
         missingQty: 1,
+        requiredQty: 1,
       });
     }
   }
@@ -131,6 +132,7 @@ export function evaluateDeckRules(deck) {
         productId: item.productId,
         name: item.name,
         missingQty: shortfall,
+        requiredQty: qty,
       });
     }
   }

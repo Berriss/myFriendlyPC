@@ -297,8 +297,8 @@ function renderWishlistCardTile(card) {
         <div class="wishlist-target-row">
           <span class="stepper-label">Meta buscada</span>
           <div class="stepper-controls">
-            <button class="step-btn" data-wish-target-delta="${pid}:-1" type="button" ${busy || prog.target <= 1 ? "disabled" : ""} aria-label="Reducir meta">−</button>
-            <span class="step-qty">${prog.target}</span>
+            <button class="step-btn ${prog.target <= 1 ? "is-remove-step" : ""}" data-wish-target-delta="${pid}:-1" type="button" ${busy ? "disabled" : ""} title="${prog.target <= 1 ? "Quitar de Wishlist" : "Reducir meta"}" aria-label="${prog.target <= 1 ? "Quitar de Wishlist" : "Reducir meta"}">−</button>
+            <span class="step-qty">×${prog.target}</span>
             <button class="step-btn plus" data-wish-target-delta="${pid}:1" type="button" ${busy || prog.target >= 99 ? "disabled" : ""} aria-label="Aumentar meta">+</button>
           </div>
         </div>
@@ -364,8 +364,8 @@ function renderWishlistListRow(card) {
         </div>
 
         <div class="stepper-controls" title="Meta buscada">
-          <button class="step-btn" data-wish-target-delta="${pid}:-1" type="button" ${busy || prog.target <= 1 ? "disabled" : ""} aria-label="Reducir meta">−</button>
-          <span class="step-qty" title="Meta buscada">M:${prog.target}</span>
+          <button class="step-btn ${prog.target <= 1 ? "is-remove-step" : ""}" data-wish-target-delta="${pid}:-1" type="button" ${busy ? "disabled" : ""} title="${prog.target <= 1 ? "Quitar de Wishlist" : "Reducir meta"}" aria-label="${prog.target <= 1 ? "Quitar de Wishlist" : "Reducir meta"}">−</button>
+          <span class="step-qty" title="Meta buscada">×${prog.target}</span>
           <button class="step-btn plus" data-wish-target-delta="${pid}:1" type="button" ${busy || prog.target >= 99 ? "disabled" : ""} aria-label="Aumentar meta">+</button>
         </div>
 
@@ -726,13 +726,29 @@ export function bindWishlistEvents() {
       const delta = Number(deltaStr);
       const card = (state.wishlist.items || []).find((c) => Number(c.productId) === pid);
       if (!card) return;
-      const nextTarget = Math.max(1, Math.min(99, Number(card.wishlistTargetQty || 1) + delta));
-      handleWishlistItemMutation(pid, () =>
-        apiFetch(`/api/collection/${pid}`, {
+      const currentTarget = Math.max(1, Number(card.wishlistTargetQty || 1));
+      const rawNext = currentTarget + delta;
+      if (rawNext <= 0) {
+        handleWishlistItemMutation(pid, async () => {
+          const updated = await apiFetch(`/api/collection/${pid}`, {
+            method: "POST",
+            body: JSON.stringify({ isWishlist: false, wishlistTargetQty: 1 }),
+          });
+          if (updated) showSnackbar(`${updated.name} quitada de Wishlist`);
+          return updated;
+        });
+        return;
+      }
+      const nextTarget = Math.min(99, rawNext);
+      if (nextTarget === currentTarget) return;
+      handleWishlistItemMutation(pid, async () => {
+        const updated = await apiFetch(`/api/collection/${pid}`, {
           method: "POST",
           body: JSON.stringify({ isWishlist: true, wishlistTargetQty: nextTarget }),
-        })
-      );
+        });
+        if (updated) showSnackbar(`♥ ${updated.name} en Wishlist (×${nextTarget})`);
+        return updated;
+      });
       return;
     }
 

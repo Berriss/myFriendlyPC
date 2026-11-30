@@ -10,7 +10,7 @@ import {
   wishHeartSvg,
 } from "../core/formatters.js";
 import { state } from "../core/state.js";
-import { quickAdjustCard } from "./card-ui.js";
+import { quickAdjustCard, updateCardWishlist } from "./card-ui.js";
 
 export async function openCardModal(productId) {
   const backdrop = document.getElementById("card-modal-backdrop");
@@ -86,10 +86,7 @@ export async function openCardModal(productId) {
           }
 
           <div class="modal-quick-actions">
-            <button id="modal-wish-toggle-btn" class="wish-toggle-btn modal-action-pill ${c.isWishlist ? "is-wishlisted" : ""}" type="button" aria-pressed="${c.isWishlist ? "true" : "false"}">
-              ${wishHeartSvg(c.isWishlist)}
-              <span>${c.isWishlist ? "En Wishlist" : "Agregar a Wishlist"}</span>
-            </button>
+            <div id="modal-wish-control" class="modal-wish-control"></div>
             <button id="modal-fav-toggle-btn" class="fav-toggle-btn modal-action-pill ${c.isFavorite ? "is-favorited" : ""}" type="button" aria-pressed="${c.isFavorite ? "true" : "false"}">
               <span>★</span>
               <span>${c.isFavorite ? "En Favoritas" : "Agregar a Favoritas"}</span>
@@ -128,7 +125,7 @@ export async function openCardModal(productId) {
               </div>
               <div class="field-group ${c.isWishlist ? "" : "hidden"}" id="m-wish-target-group">
                 <label for="m-wish-target">Meta Wishlist</label>
-                <input id="m-wish-target" type="number" min="1" value="${c.wishlistTargetQty}" />
+                <input id="m-wish-target" type="number" min="1" max="99" value="${Math.max(1, Math.min(99, Number(c.wishlistTargetQty || 1)))}" />
               </div>
             </div>
             <div class="field-group" style="margin-top:10px;">
@@ -143,33 +140,88 @@ export async function openCardModal(productId) {
       </div>`;
 
     let modalIsWishlist = Boolean(c.isWishlist);
+    let modalWishTarget = Math.max(1, Math.min(99, Number(c.wishlistTargetQty || 1)));
+    let modalWishBusy = false;
     let modalIsFavorite = Boolean(c.isFavorite);
 
-    const modalWishBtn = document.getElementById("modal-wish-toggle-btn");
+    const modalWishControl = document.getElementById("modal-wish-control");
     const modalFavBtn = document.getElementById("modal-fav-toggle-btn");
     const modalTradeBtn = document.getElementById("modal-trade-shortcut-btn");
     const wishTargetGroup = document.getElementById("m-wish-target-group");
+    const wishTargetInput = document.getElementById("m-wish-target");
+
+    async function applyModalWishUpdate(nextIsWishlist, nextTarget) {
+      if (modalWishBusy) return;
+      modalWishBusy = true;
+      renderModalWishControl();
+      try {
+        const updated = await updateCardWishlist(productId, {
+          isWishlist: nextIsWishlist,
+          wishlistTargetQty: nextTarget,
+        });
+        if (updated) {
+          modalIsWishlist = Boolean(updated.isWishlist);
+          modalWishTarget = Math.max(1, Math.min(99, Number(updated.wishlistTargetQty || 1)));
+          wishTargetGroup?.classList.toggle("hidden", !modalIsWishlist);
+          if (wishTargetInput) wishTargetInput.value = String(modalWishTarget);
+        }
+      } finally {
+        modalWishBusy = false;
+        renderModalWishControl();
+      }
+    }
+
+    function renderModalWishControl() {
+      if (!modalWishControl) return;
+      if (!modalIsWishlist) {
+        modalWishControl.innerHTML = `
+          <button id="modal-wish-add-btn" class="wish-toggle-btn modal-action-pill" type="button" ${modalWishBusy ? "disabled" : ""} title="Agregar a Wishlist">
+            ${wishHeartSvg(false)}
+            <span>+ Wishlist</span>
+          </button>`;
+        document.getElementById("modal-wish-add-btn")?.addEventListener("click", () => {
+          applyModalWishUpdate(true, 1);
+        });
+        return;
+      }
+
+      const isRemoveStep = modalWishTarget <= 1;
+      const decLabel = isRemoveStep ? "Quitar de Wishlist" : "Restar de Wishlist";
+      modalWishControl.innerHTML = `
+        <div class="modal-wish-stepper modal-action-pill" aria-label="Cantidad en Wishlist">
+          <span class="modal-wish-label">${wishHeartSvg(true)}<span>Wishlist</span></span>
+          <div class="stepper-controls">
+            <button id="modal-wish-dec-btn" class="step-btn ${isRemoveStep ? "is-remove-step" : ""}" type="button" ${modalWishBusy ? "disabled" : ""} title="${decLabel}" aria-label="${decLabel}">−</button>
+            <span class="step-qty" id="modal-wish-qty-val">×${modalWishTarget}</span>
+            <button id="modal-wish-inc-btn" class="step-btn plus" type="button" ${modalWishBusy || modalWishTarget >= 99 ? "disabled" : ""} aria-label="Sumar a Wishlist">+</button>
+          </div>
+        </div>`;
+
+      document.getElementById("modal-wish-dec-btn")?.addEventListener("click", () => {
+        if (modalWishTarget <= 1) {
+          applyModalWishUpdate(false, 1);
+        } else {
+          applyModalWishUpdate(true, modalWishTarget - 1);
+        }
+      });
+      document.getElementById("modal-wish-inc-btn")?.addEventListener("click", () => {
+        applyModalWishUpdate(true, Math.min(99, modalWishTarget + 1));
+      });
+    }
+
+    renderModalWishControl();
+
+    wishTargetInput?.addEventListener("change", () => {
+      const clamped = Math.max(1, Math.min(99, Number(wishTargetInput.value || 1)));
+      wishTargetInput.value = String(clamped);
+      modalWishTarget = clamped;
+      renderModalWishControl();
+    });
 
     modalTradeBtn?.addEventListener("click", () => {
       backdrop.classList.add("hidden");
       const defaultType = c.totalOwned === 0 || modalIsWishlist ? "buy" : "sell";
       actions.openTradeEditor?.(null, defaultType, { ...c, isWishlist: modalIsWishlist });
-    });
-
-    modalWishBtn?.addEventListener("click", async () => {
-      modalWishBtn.disabled = true;
-      try {
-        const updated = await quickAdjustCard(productId, { toggleWishlist: true });
-        if (updated) {
-          modalIsWishlist = Boolean(updated.isWishlist);
-          modalWishBtn.classList.toggle("is-wishlisted", modalIsWishlist);
-          modalWishBtn.setAttribute("aria-pressed", modalIsWishlist ? "true" : "false");
-          modalWishBtn.innerHTML = `${wishHeartSvg(modalIsWishlist)}<span>${modalIsWishlist ? "En Wishlist" : "Agregar a Wishlist"}</span>`;
-          wishTargetGroup?.classList.toggle("hidden", !modalIsWishlist);
-        }
-      } finally {
-        modalWishBtn.disabled = false;
-      }
     });
 
     modalFavBtn?.addEventListener("click", async () => {
@@ -197,7 +249,7 @@ export async function openCardModal(productId) {
         language: document.getElementById("m-language").value,
         wishlistTargetQty: Math.max(
           1,
-          Number(document.getElementById("m-wish-target")?.value || c.wishlistTargetQty || 1)
+          Math.min(99, Number(document.getElementById("m-wish-target")?.value || modalWishTarget || 1))
         ),
         isFavorite: modalIsFavorite,
         isWishlist: modalIsWishlist,

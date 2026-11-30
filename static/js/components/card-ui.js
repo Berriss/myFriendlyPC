@@ -10,10 +10,48 @@ import {
 } from "../core/formatters.js";
 import { runtime, state } from "../core/state.js";
 
+export function renderCardWishControlHtml(c, { compact = false } = {}) {
+  const wishQty = Math.max(1, Math.min(99, Number(c.wishlistTargetQty || 1)));
+  if (!c.isWishlist) {
+    return compact
+      ? `<button class="wish-toggle-btn wish-toggle-compact" data-wish-add="${c.productId}" type="button" title="Agregar a Wishlist">
+           ${wishHeartSvg(false)}
+           <span>+ Wishlist</span>
+         </button>`
+      : `<button class="wish-toggle-btn" data-wish-add="${c.productId}" type="button" title="Agregar a Wishlist">
+           ${wishHeartSvg(false)}
+           <span>+ Wishlist</span>
+         </button>`;
+  }
+
+  const isRemoveStep = wishQty <= 1;
+  const decLabel = isRemoveStep ? "Quitar de Wishlist" : "Restar de Wishlist";
+
+  if (compact) {
+    return `
+      <div class="wish-stepper-compact" aria-label="Cantidad en Wishlist">
+        <button class="step-btn ${isRemoveStep ? "is-remove-step" : ""}" data-wish-delta="${c.productId}:-1" data-wish-current="${wishQty}" type="button" title="${decLabel}" aria-label="${decLabel}">−</button>
+        <span class="wish-compact-val" title="Cantidad en Wishlist">♥ ×${wishQty}</span>
+        <button class="step-btn plus" data-wish-delta="${c.productId}:1" data-wish-current="${wishQty}" type="button" ${wishQty >= 99 ? "disabled" : ""} aria-label="Sumar a Wishlist">+</button>
+      </div>`;
+  }
+
+  return `
+    <div class="stepper-box wish-stepper-box is-wishlisted" aria-label="Cantidad en Wishlist">
+      <span class="stepper-label wish-stepper-label">${wishHeartSvg(true)}<span>Wishlist</span></span>
+      <div class="stepper-controls">
+        <button class="step-btn ${isRemoveStep ? "is-remove-step" : ""}" data-wish-delta="${c.productId}:-1" data-wish-current="${wishQty}" type="button" title="${decLabel}" aria-label="${decLabel}">−</button>
+        <span class="step-qty" data-wish-qty="${c.productId}">×${wishQty}</span>
+        <button class="step-btn plus" data-wish-delta="${c.productId}:1" data-wish-current="${wishQty}" type="button" ${wishQty >= 99 ? "disabled" : ""} aria-label="Sumar a Wishlist">+</button>
+      </div>
+    </div>`;
+}
+
 export function renderCardTile(c) {
   const isOwned = c.totalOwned > 0;
   const isHigh = HIGH_RARITIES.has(c.rarity);
   const isFoil = isCardFoil(c);
+  const wishQty = Math.max(1, Math.min(99, Number(c.wishlistTargetQty || 1)));
   const displayPrice = c.marketPrice ?? c.foilMarketPrice;
   const subPrice = c.lowPrice !== null && c.lowPrice !== undefined ? `Low ${fmtMoney(c.lowPrice)}` : "";
   const statTag = c.hp ? `HP ${c.hp}` : c.life ? `Life ${c.life}` : "";
@@ -31,7 +69,7 @@ export function renderCardTile(c) {
           ${c.rarity ? `<span class="pill-tag ${isHigh ? "rarity-high" : ""}">${escapeHtml(c.rarity)}</span>` : ""}
           ${isFoil ? `<span class="pill-tag foil-tier" title="Rareza con acabado Foil">✦ Foil</span>` : ""}
           ${isOwned ? `<span class="pill-tag owned-pill">x${c.totalOwned}</span>` : ""}
-          ${c.isWishlist ? `<span class="pill-tag wish-pill" title="En Wishlist">♥ Wish</span>` : ""}
+          ${c.isWishlist ? `<span class="pill-tag wish-pill" title="En Wishlist (×${wishQty})">♥ ×${wishQty}</span>` : ""}
         </div>
         <div class="badge-top-right">
           <button class="mini-icon-btn ${c.isFavorite ? "fav-active" : ""}" data-toggle-fav="${c.productId}" title="${c.isFavorite ? "Quitar de favoritas" : "Marcar como favorita"}" aria-label="Favorita" type="button">★</button>
@@ -62,10 +100,7 @@ export function renderCardTile(c) {
               <button class="step-btn plus" data-adjust="${c.productId}" data-delta="1" type="button" aria-label="Sumar copia">+</button>
             </div>
           </div>
-          <button class="wish-toggle-btn ${c.isWishlist ? "is-wishlisted" : ""}" data-toggle-wish="${c.productId}" type="button" aria-pressed="${c.isWishlist ? "true" : "false"}" title="${c.isWishlist ? "Quitar de Wishlist" : "Agregar a Wishlist"}">
-            ${wishHeartSvg(c.isWishlist)}
-            <span>${c.isWishlist ? "En Wishlist" : "+ Wishlist"}</span>
-          </button>
+          ${renderCardWishControlHtml(c, { compact: false })}
         </div>
       </div>
     </article>`;
@@ -91,12 +126,7 @@ export function renderCardTableRow(c) {
           <button class="step-btn plus" data-adjust="${c.productId}" data-delta="1" type="button">+</button>
         </div>
       </td>
-      <td>
-        <button class="wish-toggle-btn wish-toggle-compact ${c.isWishlist ? "is-wishlisted" : ""}" data-toggle-wish="${c.productId}" type="button" aria-pressed="${c.isWishlist ? "true" : "false"}" title="${c.isWishlist ? "Quitar de Wishlist" : "Agregar a Wishlist"}">
-          ${wishHeartSvg(c.isWishlist)}
-          <span>${c.isWishlist ? "En Wishlist" : "+ Wishlist"}</span>
-        </button>
-      </td>
+      <td>${renderCardWishControlHtml(c, { compact: true })}</td>
     </tr>`;
 }
 
@@ -185,13 +215,105 @@ export function bindCardInteractions(container) {
     });
   });
 
-  container.querySelectorAll("[data-toggle-wish]").forEach((btn) => {
+  container.querySelectorAll("[data-wish-add]").forEach((btn) => {
     btn.addEventListener("click", async (e) => {
       e.stopPropagation();
-      const pid = Number(btn.getAttribute("data-toggle-wish"));
-      await quickAdjustCard(pid, { toggleWishlist: true });
+      const pid = Number(btn.getAttribute("data-wish-add"));
+      await updateCardWishlist(pid, { isWishlist: true, wishlistTargetQty: 1 });
     });
   });
+
+  container.querySelectorAll("[data-wish-delta]").forEach((btn) => {
+    btn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const [pidStr, deltaStr] = (btn.getAttribute("data-wish-delta") || "").split(":");
+      const pid = Number(pidStr);
+      const delta = Number(deltaStr);
+      const currentQty = Math.max(1, Number(btn.getAttribute("data-wish-current") || 1));
+      const nextQty = currentQty + delta;
+      if (nextQty <= 0) {
+        await updateCardWishlist(pid, { isWishlist: false, wishlistTargetQty: 1 });
+      } else {
+        await updateCardWishlist(pid, { isWishlist: true, wishlistTargetQty: Math.min(99, nextQty) });
+      }
+    });
+  });
+}
+
+async function syncUpdatedCardAcrossViews(productId, updated) {
+  if (state.cardsPage && state.cardsPage.items) {
+    const idx = state.cardsPage.items.findIndex((x) => x.productId === productId);
+    const stillMatches = cardMatchesOwnershipFilter(updated, state.filters.ownership);
+    if (stillMatches) {
+      if (idx >= 0) {
+        state.cardsPage.items[idx] = updated;
+      }
+      actions.replaceSingleCardInDom?.(updated);
+    } else if (state.scrollMode === "infinite") {
+      if (idx >= 0) {
+        state.cardsPage.items.splice(idx, 1);
+      }
+      state.cardsPage.total = Math.max(0, (state.cardsPage.total || 0) - 1);
+      document.querySelector(`#cards-container [data-pid="${productId}"]`)?.remove();
+      if (!state.cardsPage.items.length) {
+        actions.renderCards?.(state.cardsPage);
+      } else {
+        actions.updateResultsCountLabel?.();
+        actions.updateScrollModeUI?.();
+      }
+    } else {
+      await actions.loadCards?.();
+    }
+  }
+
+  if (state.activeView === "collection") {
+    const cvItems = state.collectionView.pageData?.items || [];
+    const cIdx = cvItems.findIndex((x) => x.productId === productId);
+    const stillMatchesCol = cardMatchesOwnershipFilter(updated, state.collectionView.scope);
+    if (cIdx >= 0 && stillMatchesCol) {
+      cvItems[cIdx] = updated;
+      actions.replaceSingleCardInCollectionDom?.(updated);
+    } else {
+      await actions.loadCollectionCards?.();
+    }
+  }
+
+  await Promise.all([actions.loadKpis?.(), actions.loadEditions?.()]);
+  if (state.activeView === "wishlist") {
+    await actions.loadWishlist?.();
+  }
+  actions.syncEditingDeckOwnedCount?.(productId, updated.totalOwned);
+}
+
+export async function updateCardWishlist(productId, { isWishlist, wishlistTargetQty = 1 }) {
+  if (runtime.pendingAdjustments.has(productId)) return null;
+  runtime.pendingAdjustments.add(productId);
+  runtime.suppressCloudCardsReloadUntil = Date.now() + 700;
+  try {
+    const nextIsWishlist = Boolean(isWishlist);
+    const nextQty = Math.max(1, Math.min(99, Number(wishlistTargetQty || 1)));
+    const updated = await apiFetch(`/api/collection/${productId}`, {
+      method: "POST",
+      body: JSON.stringify({
+        isWishlist: nextIsWishlist,
+        wishlistTargetQty: nextQty,
+      }),
+    });
+
+    await syncUpdatedCardAcrossViews(productId, updated);
+    if (!updated.isWishlist) {
+      showSnackbar(`${updated.name} quitada de Wishlist`);
+    } else {
+      const savedQty = Math.max(1, Number(updated.wishlistTargetQty || 1));
+      showSnackbar(`♥ ${updated.name} en Wishlist (×${savedQty})`);
+    }
+    return updated;
+  } catch (err) {
+    showSnackbar(`Error al actualizar Wishlist: ${err.message}`);
+    return null;
+  } finally {
+    runtime.pendingAdjustments.delete(productId);
+  }
 }
 
 export async function quickAdjustCard(productId, payload) {
@@ -204,48 +326,7 @@ export async function quickAdjustCard(productId, payload) {
       body: JSON.stringify(payload),
     });
 
-    if (state.cardsPage && state.cardsPage.items) {
-      const idx = state.cardsPage.items.findIndex((x) => x.productId === productId);
-      const stillMatches = cardMatchesOwnershipFilter(updated, state.filters.ownership);
-      if (stillMatches) {
-        if (idx >= 0) {
-          state.cardsPage.items[idx] = updated;
-        }
-        actions.replaceSingleCardInDom?.(updated);
-      } else if (state.scrollMode === "infinite") {
-        if (idx >= 0) {
-          state.cardsPage.items.splice(idx, 1);
-        }
-        state.cardsPage.total = Math.max(0, (state.cardsPage.total || 0) - 1);
-        document.querySelector(`#cards-container [data-pid="${productId}"]`)?.remove();
-        if (!state.cardsPage.items.length) {
-          actions.renderCards?.(state.cardsPage);
-        } else {
-          actions.updateResultsCountLabel?.();
-          actions.updateScrollModeUI?.();
-        }
-      } else {
-        await actions.loadCards?.();
-      }
-    }
-
-    if (state.activeView === "collection") {
-      const cvItems = state.collectionView.pageData?.items || [];
-      const cIdx = cvItems.findIndex((x) => x.productId === productId);
-      const stillMatchesCol = cardMatchesOwnershipFilter(updated, state.collectionView.scope);
-      if (cIdx >= 0 && stillMatchesCol) {
-        cvItems[cIdx] = updated;
-        actions.replaceSingleCardInCollectionDom?.(updated);
-      } else {
-        await actions.loadCollectionCards?.();
-      }
-    }
-
-    await Promise.all([actions.loadKpis?.(), actions.loadEditions?.()]);
-    if (state.activeView === "wishlist") {
-      await actions.loadWishlist?.();
-    }
-    actions.syncEditingDeckOwnedCount?.(productId, updated.totalOwned);
+    await syncUpdatedCardAcrossViews(productId, updated);
     if (payload.toggleWishlist) {
       showSnackbar(
         updated.isWishlist
