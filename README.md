@@ -1,23 +1,47 @@
 # Hololive OCG Collection Tracker
 
-Aplicación web en **Rust + SQLite 3** (modo local) y **Firebase Hosting + Cloud Firestore + Google Auth** (modo online), con interfaz **Material Design 3** (Modo Nocturno, Mobile, conversión **USD ↔ CLP** con tasa del día y seguimiento de colección para las 26 ediciones de *hololive OFFICIAL CARD GAME*).
+Aplicación web en **Rust + SQLite 3** (modo local) y **Firebase Hosting + Cloud Firestore + Google Auth** (modo online), con interfaz **Material Design 3** (Modo Claro / Nocturno, diseño móvil responsive, conversión **USD ↔ CLP** con tasa del día y seguimiento completo para las **26 ediciones / 2.367 cartas** de *hololive OFFICIAL CARD GAME*).
+
+## Funcionalidades Principales
+
+- **Catálogo e Inventario:**
+  - Búsqueda por nombre, código (`hBP01-001`), tags y texto de efecto saneado.
+  - Filtros combinables por propiedad, color, edición, tipo (`Oshi Holomem`, `Holomem / Buzz`, `Support`, `Cheer`), rareza, `Bloom Level` (`Debut`, `1st`, `2nd`, `Spot`), producto (cartas / sellados) y rango de precio USD.
+  - Vista en **Grid** o **Lista**, controles de alto contraste calibrados para Modo Claro y Modo Nocturno, y **scroll infinito activado por defecto** (con opción de cambiar a modo **Paginado**).
+- **Mi Colección, KPIs y Modo Privacidad:**
+  - Resumen financiero en tiempo real (valor de mercado, inversión y balance neto) con conversión **USD ↔ CLP** editable o actualizada desde Banco Central de Chile (`mindicador.cl`).
+  - Toggle global de privacidad para enmascarar los montos de la colección en KPIs y Mi Colección.
+  - Seguimiento por edición/set (completitud y valorización) y exportación/importación JSON de respaldo.
+- **Wishlist Dedicada y Exportador PDF:**
+  - Vista exclusiva **Mi Wishlist** con acciones destacadas (**+ Agregar cartas** y **📄 Exportar PDF**), resumen de progreso de copias y desglose por tipo (`Oshi`, `Main`, `Cheer`, `Sellados`).
+  - Filtros contextuales por estado, categoría, edición y rareza con botón **Limpiar filtros** fijo, selector Quick-Add por carta (`×1+`) y limpieza de metas completadas.
+  - **Controles Wishlist unificados en toda la app:** desde Catálogo (Grid/Lista), Mi Colección, Modal de Carta, Wishlist o Quick-Add puedes sumar/restar múltiples copias buscadas (`− ×N +`); al restar desde `×1` se quita la carta automáticamente.
+  - Generador selectivo de **Wishlist PDF** estilo playmat de 5 columnas paginado y sin precios, listo para compartir en grupos.
+- **Constructor de Mazos (Deck Builder Studio):**
+  - Validación en vivo de reglas estándar (*1 Oshi · 50 Main · 20 Cheer* y límite de copias), filtros `LIMITED` y `Bloom Level`, vista previa estilo Bushiroad y gráficos de **Bloom Curve**, distribución de colores y **Cheer Ratio**.
+  - Envío directo de cartas faltantes del mazo a tu **Wishlist** con la cantidad requerida, además de duplicado e importación/exportación en texto o JSON.
+- **Trading (Analítica Worth):**
+  - Registro de compras, ventas e intercambios con buscador paginado de cartas, evaluación automática (`Worth` / `Parejo` / `No Worth`) comparando precios de hoy vs. fecha del trato, y sincronización/reversión sobre tu Colección y Wishlist.
+- **Auditoría TCGCSV (solo Administrador):**
+  - Panel restringido por rol (`core/roles.js` y `firestore.rules`) para revisar el saneamiento RFC 4180 de CSV/JSON y re-sincronizar `resources/` → SQLite.
 
 ## Versión Online (Firebase)
 
 - **URL Pública:** https://hololive-ocg-tracker-sb.web.app
 - **Consola Firebase:** https://console.firebase.google.com/project/hololive-ocg-tracker-sb/overview
-- **Base de datos en la nube:** Cloud Firestore:
-  - Privada por usuario: `users/{uid}/collection`, `users/{uid}/decks`, `users/{uid}/settings/exchangeRate`.
-  - Catálogo y tasas diarias públicas (solo lectura en web, escritura por Admin SDK): `editions/{groupId}`, `metadata/catalog`, `metadata/prices`, `metadata/audit`, `metadata/exchangeRate` (protegido por [firestore.rules](firestore.rules)).
-- **Acceso:** Haz clic en **"Iniciar sesión con Google"** en la barra superior para sincronizar tu colección, mazos y tasa CLP en tiempo real desde cualquier dispositivo.
+- **Base de datos en la nube (Cloud Firestore):**
+  - Privada por usuario: `users/{uid}/collection`, `users/{uid}/decks`, `users/{uid}/trades`, `users/{uid}/settings/exchangeRate`.
+  - Catálogo y tasas diarias públicas (solo lectura en web, escritura por Admin SDK): `editions/{groupId}`, `metadata/catalog`, `metadata/prices`, `metadata/exchangeRate`.
+  - Reporte de auditoría (solo lectura Administrador en [firestore.rules](firestore.rules)): `metadata/audit`.
+- **Acceso:** Haz clic en **"Iniciar sesión con Google"** en la barra superior para sincronizar tu colección, wishlist, mazos, trades y tasa CLP en tiempo real desde cualquier dispositivo.
 - **Actualización diaria automática (GitHub Actions + Firebase Admin):**
-  - `.github/workflows/sync-tcgcsv-daily.yml`: Se ejecuta todos los días a las **20:30 UTC** (luego de la actualización diaria de las `20:00:00 UTC` en `tcgcsv.com`), descarga y sanea las 26+ ediciones/precios y las guarda incrementalmente en Cloud Firestore ([sync_tcgcsv_to_firestore.py](scripts/sync_tcgcsv_to_firestore.py)).
+  - `.github/workflows/sync-tcgcsv-daily.yml`: Se ejecuta todos los días a las **20:30 UTC** (luego de la actualización diaria de las `20:00:00 UTC` en `tcgcsv.com`), descarga y sanea las ediciones/precios y los guarda incrementalmente en Cloud Firestore ([sync_tcgcsv_to_firestore.py](scripts/sync_tcgcsv_to_firestore.py)).
   - `.github/workflows/sync-clp-rate-daily.yml`: Se ejecuta todos los días a las **13:00 UTC**, obtiene la tasa oficial **USD → CLP** (`mindicador.cl` con respaldo en `open.er-api.com`) y la actualiza en `metadata/exchangeRate` ([sync_clp_rate_to_firestore.py](scripts/sync_clp_rate_to_firestore.py)).
   - **Configuración única requerida en GitHub:**
     1. En **Firebase Console → Configuración del proyecto → Cuentas de servicio → Generar nueva clave privada**, descarga el archivo JSON.
     2. En tu repositorio de GitHub ve a **Settings → Secrets and variables → Actions → New repository secret**, crea el secreto llamado `FIREBASE_SERVICE_ACCOUNT` y pega el contenido completo del JSON.
     3. Desde la pestaña **Actions** en GitHub ya puedes disparar ambos flujos manualmente con **Run workflow** la primera vez para poblar Firestore de inmediato.
-- **Publicar cambios a Firebase Hosting / Rules:**
+- **Publicar cambios a Firebase Hosting / Firestore:**
   ```bash
   ./hocg deploy
   ```
@@ -46,12 +70,20 @@ Solo necesitas un comando desde la carpeta del proyecto (o usar el acceso direct
   - `./hocg status` — Ver si la app está encendida o apagada.
   - `./hocg toggle` — Encender si está apagada, o apagar si está encendida.
   - `./hocg start --no-browser` — Encender sin abrir pestaña automáticamente.
+  - `./hocg run` — Ejecutar el servidor en primer plano (`Ctrl+C` para apagar).
   - `./hocg update` — Descargar nuevas ediciones/precios desde `tcgcsv.com`, actualizar el dólar observado (CLP) y refrescar `static/data/`.
-  - `./hocg deploy` — Publicar cambios en Firebase Hosting y Firestore.
+  - `./hocg deploy` — Exportar catálogo estático y publicar cambios en Firebase (`firestore,hosting`).
+  - `./hocg logs` — Mostrar las últimas líneas de `.hocg.log`.
+
+## Arquitectura y Desarrollo
+
+- **Frontend:** ES Modules nativos en `static/js/` sin bundlers ni paso de compilación (`core/`, `components/`, `views/{kpis,catalog,collection,wishlist-pdf,audit,decks/*,trading/*,wishlist/*}`, `main.js`), además de `firebase-config.js` y `firebase-cloud.js` para modo Cloud Firestore.
+- **Backend local:** Servidor **Rust + Axum + SQLite 3** (`src/api.rs`, `src/db/`, `src/importer.rs`, `src/models.rs`, `src/sanitizer.rs`).
+- **Tests:** `cargo test --offline` ejecuta pruebas unitarias del saneador y pruebas de integración con SQLite. Consulta [AGENTS.md](AGENTS.md) para ver todas las reglas de arquitectura modular y la lista de verificación obligatoria.
 
 ## Datos Locales
 
-Toda la información descargada y tu colección personal viven en `resources/` (y en `static/data/` para Firebase Hosting):
-- `resources/hololive_ocg.db` — Base de datos local SQLite 3 (catálogo, colección, mazos y tasa USD→CLP).
+Toda la información descargada y tus registros locales viven en `resources/` (y los JSON optimizados en `static/data/` para Firebase Hosting):
+- `resources/hololive_ocg.db` — Base de datos local SQLite 3 (catálogo, colección, wishlist, mazos, trades, auditoría y tasa USD→CLP).
 - `resources/cards_cleaned.csv` y `resources/cards_cleaned.json` — Dataset saneado.
 - `resources/editions/` — JSON y CSV originales por cada una de las 26 ediciones.
