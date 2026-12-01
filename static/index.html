@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Hololive OCG Tracker — Colección &amp; Catálogo</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <link rel="stylesheet" href="/css/styles.css?v=20261130-6" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261130-8" />
 </head>
 <body>
   <div class="app-shell">
@@ -528,8 +528,8 @@
         <div id="decks-gallery-view">
           <div class="section-header-card">
             <div>
-              <h2>Constructor de Mazos (hOCG)</h2>
-              <p class="muted-text" id="decks-gallery-subtitle">Arma mazos oficiales (1 Oshi · 50 Main · 20 Cheer), valida reglas en vivo y revisa qué cartas ya tienes.</p>
+              <h2>Mazos (hOCG)</h2>
+              <p class="muted-text" id="decks-gallery-subtitle">Arma mazos oficiales (1 Oshi · 50 Main · 20 Cheer) o explora recetas Trial &amp; Recomendadas por Oshi.</p>
             </div>
             <div class="action-row">
               <button id="open-deck-import-btn" class="outlined-btn" type="button">Importar lista / JSON</button>
@@ -537,12 +537,108 @@
             </div>
           </div>
 
-          <div id="decks-auth-banner" class="decks-auth-banner hidden">
-            <div id="decks-auth-banner-text" class="muted-text"></div>
-            <button id="decks-signin-btn" class="tonal-btn hidden" type="button">Iniciar sesión con Google</button>
+          <div class="decks-gallery-tabs-bar">
+            <div class="segmented-view mode-switch" id="decks-gallery-tabs" role="tablist" aria-label="Categoría de Mazos">
+              <button id="decks-tab-mine" class="seg-btn active" data-decks-tab="mine" role="tab" aria-selected="true" type="button">
+                <span>Mis Mazos</span>
+                <span id="decks-tab-mine-count" class="chip-count">0</span>
+              </button>
+              <button id="decks-tab-presets" class="seg-btn" data-decks-tab="presets" role="tab" aria-selected="false" type="button">
+                <span>Trial &amp; Recomendados</span>
+                <span id="decks-tab-presets-count" class="chip-count">0</span>
+              </button>
+            </div>
           </div>
 
-          <div id="decks-grid" class="decks-gallery-grid"></div>
+          <div id="decks-mine-pane">
+            <div id="decks-auth-banner" class="decks-auth-banner hidden">
+              <div id="decks-auth-banner-text" class="muted-text"></div>
+              <button id="decks-signin-btn" class="tonal-btn hidden" type="button">Iniciar sesión con Google</button>
+            </div>
+
+            <div id="decks-grid" class="decks-gallery-grid"></div>
+          </div>
+
+          <div id="decks-presets-pane" class="hidden">
+            <section class="toolbar-card preset-toolbar-card">
+              <div class="preset-search-row">
+                <div class="search-field has-clear">
+                  <svg viewBox="0 0 24 24" class="search-icon"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                  <input id="presets-filter-q" type="search" placeholder="Buscar por nombre, Oshi (hBP06-003), estilo o resumen..." autocomplete="off" />
+                  <button id="presets-filter-q-clear" class="search-clear-btn hidden" type="button" aria-label="Limpiar búsqueda">✕</button>
+                </div>
+                <button id="new-deck-preset-btn" class="filled-btn hidden" data-requires-permission="decks:manage_presets" type="button">+ Publicar Recomendado</button>
+              </div>
+
+              <div class="chip-row" id="presets-color-chips" role="group" aria-label="Filtrar por color">
+                <button class="filter-chip active" data-preset-color="" type="button">Todos los colores</button>
+                <button class="filter-chip" data-preset-color="White" type="button"><span class="color-dot dot-white"></span>White</button>
+                <button class="filter-chip" data-preset-color="Green" type="button"><span class="color-dot dot-green"></span>Green</button>
+                <button class="filter-chip" data-preset-color="Red" type="button"><span class="color-dot dot-red"></span>Red</button>
+                <button class="filter-chip" data-preset-color="Blue" type="button"><span class="color-dot dot-blue"></span>Blue</button>
+                <button class="filter-chip" data-preset-color="Purple" type="button"><span class="color-dot dot-purple"></span>Purple</button>
+                <button class="filter-chip" data-preset-color="Yellow" type="button"><span class="color-dot dot-yellow"></span>Yellow</button>
+                <button class="filter-chip" data-preset-color="Colorless" type="button"><span class="color-dot dot-colorless"></span>Colorless</button>
+              </div>
+
+              <div class="chip-row" id="presets-tier-chips" role="group" aria-label="Filtrar por Tier">
+                <button class="filter-chip active" data-preset-tier="" type="button">Todos los Tiers</button>
+                <button class="filter-chip" data-preset-tier="S" type="button">Tier S</button>
+                <button class="filter-chip" data-preset-tier="A" type="button">Tier A</button>
+                <button class="filter-chip" data-preset-tier="B" type="button">Tier B</button>
+                <button class="filter-chip" data-preset-tier="C" type="button">Tier C</button>
+                <button class="filter-chip" data-preset-tier="Fun" type="button">Fun</button>
+                <button class="filter-chip" data-preset-tier="Trial" type="button">Trial</button>
+              </div>
+
+              <div class="preset-selects-row">
+                <div class="field-group">
+                  <label for="presets-filter-type">Categoría</label>
+                  <select id="presets-filter-type">
+                    <option value="all">Todas</option>
+                    <option value="recommended">Recomendados</option>
+                    <option value="trial">Trial / Start</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="presets-filter-price-range">Precio de armado</label>
+                  <select id="presets-filter-price-range">
+                    <option value="all">Cualquier precio</option>
+                    <option value="under_50">Económico (&le; $50 USD)</option>
+                    <option value="50_120">Medio ($50 – $120 USD)</option>
+                    <option value="120_250">Competitivo ($120 – $250 USD)</option>
+                    <option value="over_250">Premium (&gt; $250 USD)</option>
+                  </select>
+                </div>
+                <div class="field-group price-range-group">
+                  <label>Rango USD exacto</label>
+                  <div class="price-inputs">
+                    <input id="presets-filter-min-price" type="number" step="1" min="0" placeholder="Mín" />
+                    <span>—</span>
+                    <input id="presets-filter-max-price" type="number" step="1" min="0" placeholder="Máx" />
+                  </div>
+                </div>
+                <div class="field-group preset-sort-group">
+                  <label for="presets-filter-sort">Ordenar por</label>
+                  <select id="presets-filter-sort">
+                    <option value="tier_asc">Tier (S → Trial)</option>
+                    <option value="price_asc">Precio armado: Menor a Mayor</option>
+                    <option value="price_desc">Precio armado: Mayor a Menor</option>
+                    <option value="name_asc">Nombre (A-Z)</option>
+                  </select>
+                </div>
+                <div class="field-group preset-clear-wrap">
+                  <button id="presets-clear-filters-btn" class="text-btn" type="button" disabled>Limpiar filtros</button>
+                </div>
+              </div>
+            </section>
+
+            <div class="results-meta-bar">
+              <span id="presets-results-meta">0 mazos recomendados</span>
+            </div>
+
+            <div id="deck-presets-grid" class="decks-gallery-grid"></div>
+          </div>
         </div>
 
         <!-- Bushiroad Deck Log-Style Preview Sub-view -->
@@ -556,6 +652,9 @@
               </div>
             </div>
             <div class="deck-studio-actions">
+              <button id="preview-use-base-btn" class="filled-btn hidden" type="button">📋 Usar como base (Copiar y Editar)</button>
+              <button id="preview-edit-preset-btn" class="tonal-btn hidden" type="button">Editar guía/receta</button>
+              <button id="preview-delete-preset-btn" class="text-btn danger hidden" type="button">Eliminar</button>
               <button id="preview-edit-btn" class="filled-btn" type="button">Editar mazo</button>
               <button id="preview-duplicate-btn" class="outlined-btn" type="button">Duplicar</button>
               <button id="preview-copy-btn" class="outlined-btn" type="button">Copiar lista</button>
@@ -570,8 +669,10 @@
           </div>
 
           <div id="preview-deck-notes" class="deck-preview-notes hidden"></div>
+          <section id="preview-preset-guide" class="preset-guide-card hidden"></section>
 
           <div id="preview-analytics-band" class="deck-preview-analytics"></div>
+          <div id="preview-wishlist-cta" class="preview-wishlist-cta-host"></div>
 
           <div class="deck-preview-sheet-bar">
             <span class="muted-text" id="preview-sheet-hint">Haz clic en cualquier carta o en 🔍 para ver detalle y estado en colección.</span>
@@ -767,8 +868,8 @@
                   <span class="kpi-label">Te faltan</span>
                   <strong id="deck-cost-missing">$0.00</strong>
                 </div>
-                <button id="deck-add-missing-wishlist-btn" class="outlined-btn" type="button" title="Marcar las cartas que te faltan en tu Wishlist">♥ Faltantes</button>
               </div>
+              <button id="deck-add-missing-wishlist-btn" class="deck-wishlist-cta-btn is-studio" type="button" title="Agregar cartas faltantes de este mazo a tu Wishlist">♥ Agregar cartas faltantes a mi Wishlist</button>
 
               <div id="deck-oshi-slot" class="deck-oshi-slot"></div>
 
@@ -1113,6 +1214,136 @@
     </div>
   </div>
 
+  <!-- Admin Deck Preset Editor Modal -->
+  <div id="deck-preset-editor-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="preset-editor-modal-title">
+    <div class="modal-sheet modal-sheet-wide preset-editor-sheet">
+      <div class="modal-header">
+        <div>
+          <span class="modal-kicker">Administrador · Mazos Trial &amp; Recomendados</span>
+          <h2 id="preset-editor-modal-title">Publicar Mazo Trial / Recomendado</h2>
+        </div>
+        <button id="preset-editor-close" class="icon-btn" aria-label="Cerrar editor de recomendado" type="button">
+          <svg viewBox="0 0 24 24" class="icon"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <section class="preset-editor-sources">
+          <h3 class="preset-editor-section-title">1. Cargar Receta del Mazo</h3>
+
+          <div class="preset-source-grid">
+            <div class="preset-source-box">
+              <label for="preset-source-my-deck">Desde Mis Mazos</label>
+              <div class="preset-source-row">
+                <select id="preset-source-my-deck">
+                  <option value="">Selecciona uno de tus mazos...</option>
+                </select>
+                <button id="preset-load-my-deck-btn" class="tonal-btn" type="button">Cargar mazo</button>
+              </div>
+            </div>
+
+            <div class="preset-source-box">
+              <label for="preset-decklog-raw-input">Importar desde Bushiroad Deck Log</label>
+              <div class="preset-decklog-row">
+                <input id="preset-decklog-raw-input" type="text" placeholder="Código (ej. 3WACT) o URL https://decklog-en.bushiroad.com/view/..." />
+                <select id="preset-decklog-region-input" aria-label="Región Deck Log">
+                  <option value="en">EN</option>
+                  <option value="jp">JP</option>
+                </select>
+                <button id="preset-import-decklog-btn" class="filled-btn" type="button">Traer receta</button>
+              </div>
+              <p id="preset-decklog-status" class="preset-decklog-status hidden"></p>
+              <p id="preset-decklog-cloud-hint" class="muted-text preset-decklog-hint hidden">
+                Nota: En modo online sin proxy configurado (Fase 2), carga la receta desde Mis Mazos o pegando lista/JSON. La consulta directa a Deck Log opera en modo local (./hocg).
+              </p>
+            </div>
+          </div>
+
+          <details class="preset-raw-details">
+            <summary>O pegar lista de códigos / JSON exportado</summary>
+            <div class="preset-raw-box">
+              <textarea id="preset-raw-recipe-text" rows="5" placeholder="Oshi: hBP06-003&#10;4 hBP01-048&#10;20 hY02-001"></textarea>
+              <div class="action-row end" style="margin-top:8px;">
+                <button id="preset-parse-text-btn" class="outlined-btn" type="button">Cargar lista / JSON</button>
+              </div>
+            </div>
+          </details>
+
+          <div id="preset-editor-recipe-summary"></div>
+        </section>
+
+        <form id="preset-editor-form" class="preset-editor-form">
+          <h3 class="preset-editor-section-title">2. Metadata, Tier &amp; Gameplan</h3>
+
+          <div class="preset-meta-grid">
+            <div class="field-group preset-col-span2">
+              <label for="preset-name-input">Nombre del mazo *</label>
+              <input id="preset-name-input" type="text" maxlength="120" required placeholder="Ej. Iroha Green Bloom Aggro" />
+            </div>
+            <div class="field-group">
+              <label for="preset-type-input">Tipo</label>
+              <select id="preset-type-input">
+                <option value="recommended">Recomendado</option>
+                <option value="trial">Trial / Start Deck</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="preset-tier-input">Tier</label>
+              <select id="preset-tier-input">
+                <option value="S">S</option>
+                <option value="A">A</option>
+                <option value="B">B</option>
+                <option value="C">C</option>
+                <option value="Fun">Fun</option>
+                <option value="Trial">Trial</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="preset-difficulty-input">Dificultad</label>
+              <select id="preset-difficulty-input">
+                <option value="Principiante">Principiante</option>
+                <option value="Intermedio">Intermedio</option>
+                <option value="Avanzado">Avanzado</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="preset-playstyle-input">Estilo de juego</label>
+              <input id="preset-playstyle-input" type="text" maxlength="60" placeholder="Aggro, Midrange, Control, Combo..." />
+            </div>
+            <div class="field-group">
+              <label for="preset-decklog-code-input">Código Deck Log (referencia)</label>
+              <input id="preset-decklog-code-input" type="text" maxlength="32" placeholder="Ej. 3WACT" />
+            </div>
+          </div>
+
+          <div class="preset-guide-inputs">
+            <div class="field-group">
+              <label for="preset-summary-input">Resumen breve (máx. 300 caracteres)</label>
+              <textarea id="preset-summary-input" rows="2" maxlength="300" placeholder="Idea principal del mazo y por qué jugarlo..."></textarea>
+            </div>
+            <div class="field-group">
+              <label for="preset-mulligan-input">Mulligan ideal</label>
+              <textarea id="preset-mulligan-input" rows="2" maxlength="800" placeholder="Qué cartas buscar en mano inicial (Debuts clave, PCs, Limited)..."></textarea>
+            </div>
+            <div class="field-group">
+              <label for="preset-gameplan-input">Gameplan básico (Early / Mid / Late &amp; Oshi Skill)</label>
+              <textarea id="preset-gameplan-input" rows="3" maxlength="2000" placeholder="Secuencia ideal de Bloom, gestión de Cheers y cuándo usar el SP Oshi Skill..."></textarea>
+            </div>
+            <div class="field-group">
+              <label for="preset-upgrades-input">Mejoras sugeridas (Upgrades)</label>
+              <textarea id="preset-upgrades-input" rows="2" maxlength="1000" placeholder="Cartas recomendadas para mejorar si partes desde un Trial o versión budget..."></textarea>
+            </div>
+          </div>
+
+          <div class="action-row end" style="margin-top:16px;">
+            <button id="preset-editor-cancel-btn" class="outlined-btn" type="button">Cancelar</button>
+            <button id="preset-editor-save-btn" class="filled-btn" type="submit">Guardar Mazo Recomendado</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <!-- Trade Register / Edit Modal -->
   <div id="trade-editor-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="trade-editor-title">
     <div id="trade-editor-sheet" class="modal-sheet modal-sheet-wide trade-editor-sheet">
@@ -1402,7 +1633,7 @@
   <div id="wishlist-pdf-print-root" class="wpdf-print-root" aria-hidden="true"></div>
 
   <script src="/js/firebase-config.js?v=20261121-2"></script>
-  <script src="/js/firebase-cloud.js?v=20261127-1"></script>
-  <script type="module" src="/js/main.js?v=20261130-6"></script>
+  <script src="/js/firebase-cloud.js?v=20261130-8"></script>
+  <script type="module" src="/js/main.js?v=20261130-8"></script>
 </body>
 </html>

@@ -3,10 +3,12 @@ use crate::importer;
 use crate::models::{
     AdjustCollectionRequest, AuditReport, CardFilterParams, CardRecord, CardWithCollection,
     CardsPageResponse, CollectionEntry, CollectionExportPayload, ColorBreakdown, DeckCardItem,
-    DeckDetail, DeckSummary, EditionStats, ExchangeRateConfig, FacetCount, FilterFacets,
-    KpiSummary, RarityBreakdown, SaveDeckRequest, SaveTradeItemInput, SaveTradeRequest,
-    SaveTradeResponse, TopCardHighlight, TradeDetail, TradeItemEnriched, TradeItemStored,
-    TradeSummary, TradesListResponse, UpdateExchangeRateRequest, UpsertCollectionRequest,
+    DeckDetail, DeckPresetDetail, DeckPresetSummary, DeckSummary, EditionStats,
+    ExchangeRateConfig, FacetCount, FilterFacets, ImportDeckLogRequest, ImportDeckLogResponse,
+    KpiSummary, RarityBreakdown, SaveDeckPresetRequest, SaveDeckRequest, SaveTradeItemInput,
+    SaveTradeRequest, SaveTradeResponse, TopCardHighlight, TradeDetail, TradeItemEnriched,
+    TradeItemStored, TradeSummary, TradesListResponse, UpdateExchangeRateRequest,
+    UpsertCollectionRequest,
 };
 use anyhow::Result;
 use axum::extract::{Path, Query, State};
@@ -90,6 +92,14 @@ pub fn build_api_router(state: AppState) -> Router {
             "/decks/{deck_id}",
             get(get_deck).put(update_deck).delete(delete_deck),
         )
+        .route("/deck-presets", get(list_deck_presets).post(create_deck_preset))
+        .route(
+            "/deck-presets/{preset_id}",
+            get(get_deck_preset)
+                .put(update_deck_preset)
+                .delete(delete_deck_preset),
+        )
+        .route("/import/decklog", post(import_decklog))
         .route("/trades", get(list_trades).post(create_trade))
         .route(
             "/trades/{trade_id}",
@@ -1279,6 +1289,907 @@ fn fetch_deck_detail(db: &Database, deck_id: i64) -> Result<Option<DeckDetail>> 
         cards,
         created_at,
         updated_at,
+    }))
+}
+
+/* ================= DECK PRESETS (TRIAL / RECOMMENDED) & DECK LOG ================= */
+
+const PRESET_COLOR_ORDER: &[&str] = &[
+    "White",
+    "Green",
+    "Red",
+    "Blue",
+    "Purple",
+    "Yellow",
+    "Colorless",
+];
+
+fn decklog_tier_rank(tier: &str) -> i32 {
+    match tier {
+        "S" => 1,
+        "A" => 2,
+        "B" => 3,
+        "C" => 4,
+        "Fun" => 5,
+        "Trial" => 6,
+        _ => 9,
+    }
+}
+
+fn trim_limit(val: &Option<String>, max_chars: usize) -> String {
+    val.as_deref()
+        .unwrap_or("")
+        .trim()
+        .chars()
+        .take(max_chars)
+        .collect()
+}
+
+pub fn resolve_card_by_number(
+    db: &Database,
+    card_number: &str,
+    zone: &str,
+    quantity: i64,
+) -> Result<Option<DeckCardItem>> {
+    let clean_code = card_number.trim();
+    if clean_code.is_empty() {
+        return Ok(None);
+    }
+    let normalized_zone = match zone {
+        "oshi" => "oshi",
+        "cheer" => "cheer",
+        _ => "main",
+    };
+    let qty = if normalized_zone == "oshi" {
+        1
+    } else {
+        quantity.max(1)
+    };
+
+    db.query_row_opt(
+        "SELECT
+           c.product_id,
+           COALESCE(col.quantity_normal, 0) + COALESCE(col.quantity_foil, 0) AS owned_qty,
+           c.name,
+           c.card_number,
+           c.card_type,
+           c.bloom_level,
+           c.color,
+           c.rarity,
+           c.effect_text,
+           c.image_url,
+           COALESCE(c.market_price, c.foil_market_price)
+         FROM cards c
+         LEFT JOIN collection col ON col.product_id = c.product_id
+         WHERE UPPER(c.card_number) = UPPER(?1) AND c.item_category = 'card'
+         ORDER BY
+           CASE WHEN c.rarity IN ('SEC','OUR','UR','SR','S','SY','HR') THEN 1 ELSE 0 END ASC,
+           CASE WHEN c.rarity = 'P' THEN 1 ELSE 0 END ASC,
+           c.product_id ASC
+         LIMIT 1",
+        &[SqlValue::from(clean_code)],
+        |r| {
+            Ok(DeckCardItem {
+                product_id: r.get_i64(0),
+                zone: normalized_zone.to_string(),
+                quantity: qty,
+                owned_quantity: r.get_i64(1),
+                name: r.get_string(2),
+                card_number: r.get_string(3),
+                card_type: r.get_string(4),
+                bloom_level: r.get_string(5),
+                color: r.get_string(6),
+                rarity: r.get_string(7),
+                effect_text: r.get_string(8),
+                image_url: r.get_string(9),
+                market_price: r.get_opt_f64(10),
+            })
+        },
+    )
+}
+
+fn fetch_oshi_deck_card(db: &Database, oshi_pid: Option<i64>) -> Result<Option<DeckCardItem>> {
+    let Some(pid) = oshi_pid else {
+        return Ok(None);
+    };
+    db.query_row_opt(
+        "SELECT
+           c.product_id,
+           COALESCE(col.quantity_normal, 0) + COALESCE(col.quantity_foil, 0) AS owned_qty,
+           c.name,
+           c.card_number,
+           c.card_type,
+           c.bloom_level,
+           c.color,
+           c.rarity,
+           c.effect_text,
+           c.image_url,
+           COALESCE(c.market_price, c.foil_market_price)
+         FROM cards c
+         LEFT JOIN collection col ON col.product_id = c.product_id
+         WHERE c.product_id = ?1",
+        &[SqlValue::from(pid)],
+        |r| {
+            Ok(DeckCardItem {
+                product_id: r.get_i64(0),
+                zone: "oshi".to_string(),
+                quantity: 1,
+                owned_quantity: r.get_i64(1),
+                name: r.get_string(2),
+                card_number: r.get_string(3),
+                card_type: r.get_string(4),
+                bloom_level: r.get_string(5),
+                color: r.get_string(6),
+                rarity: r.get_string(7),
+                effect_text: r.get_string(8),
+                image_url: r.get_string(9),
+                market_price: r.get_opt_f64(10),
+            })
+        },
+    )
+}
+
+fn collect_preset_colors(oshi_card: Option<&DeckCardItem>, cards: &[DeckCardItem]) -> Vec<String> {
+    let mut found: HashSet<String> = HashSet::new();
+    let mut has_colorless = false;
+
+    let mut add_color_str = |raw: &str| {
+        for part in raw.split('/') {
+            let trimmed = part.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+            if trimmed.eq_ignore_ascii_case("Colorless") {
+                has_colorless = true;
+            } else {
+                found.insert(trimmed.to_string());
+            }
+        }
+    };
+
+    if let Some(oshi) = oshi_card {
+        add_color_str(&oshi.color);
+    }
+    for item in cards {
+        if item.zone != "cheer"
+            && (item.card_type == "Holomem" || item.card_type == "Buzz Holomem")
+        {
+            add_color_str(&item.color);
+        }
+    }
+
+    if found.is_empty() && has_colorless {
+        found.insert("Colorless".to_string());
+    }
+
+    let mut out = Vec::new();
+    for canonical in PRESET_COLOR_ORDER {
+        if found.remove(*canonical) {
+            out.push((*canonical).to_string());
+        }
+    }
+    let mut extras: Vec<String> = found.into_iter().collect();
+    extras.sort();
+    out.extend(extras);
+    out
+}
+
+struct PresetMetrics {
+    colors: Vec<String>,
+    main_count: i64,
+    cheer_count: i64,
+    estimated_cost_usd: f64,
+    owned_copies: i64,
+    total_required_copies: i64,
+    missing_copies_count: i64,
+    missing_unique_count: i64,
+    owned_coverage_pct: f64,
+}
+
+fn compute_preset_metrics(
+    oshi_card: Option<&DeckCardItem>,
+    cards: &[DeckCardItem],
+) -> PresetMetrics {
+    let colors = collect_preset_colors(oshi_card, cards);
+    let mut main_count = 0_i64;
+    let mut cheer_count = 0_i64;
+    let mut estimated_cost = 0.0_f64;
+    let mut total_required_copies = 0_i64;
+    let mut owned_copies = 0_i64;
+    let mut missing_unique_count = 0_i64;
+
+    if let Some(oshi) = oshi_card {
+        total_required_copies += 1;
+        estimated_cost += oshi.market_price.unwrap_or(0.0);
+        if oshi.owned_quantity > 0 {
+            owned_copies += 1;
+        } else {
+            missing_unique_count += 1;
+        }
+    }
+
+    for item in cards {
+        let qty = item.quantity.max(0);
+        if qty == 0 {
+            continue;
+        }
+        if item.zone == "cheer" {
+            cheer_count += qty;
+        } else {
+            main_count += qty;
+        }
+        total_required_copies += qty;
+        owned_copies += qty.min(item.owned_quantity.max(0));
+        if item.owned_quantity.max(0) < qty {
+            missing_unique_count += 1;
+        }
+        estimated_cost += qty as f64 * item.market_price.unwrap_or(0.0);
+    }
+
+    let missing_copies_count = (total_required_copies - owned_copies).max(0);
+    let owned_coverage_pct = if total_required_copies > 0 {
+        (owned_copies as f64 / total_required_copies as f64) * 100.0
+    } else {
+        0.0
+    };
+
+    PresetMetrics {
+        colors,
+        main_count,
+        cheer_count,
+        estimated_cost_usd: round2(estimated_cost),
+        owned_copies,
+        total_required_copies,
+        missing_copies_count,
+        missing_unique_count,
+        owned_coverage_pct,
+    }
+}
+
+struct ValidatedPreset {
+    name: String,
+    preset_type: String,
+    tier: String,
+    difficulty: String,
+    playstyle: String,
+    oshi_product_id: Option<i64>,
+    oshi_card_number: String,
+    decklog_code: String,
+    decklog_region: String,
+    summary: String,
+    mulligan: String,
+    gameplan: String,
+    upgrades: String,
+    cards: Vec<(i64, String, String, i64)>,
+}
+
+fn validate_preset_request(
+    db: &Database,
+    body: &SaveDeckPresetRequest,
+) -> std::result::Result<ValidatedPreset, ApiError> {
+    let name = body.name.trim();
+    if name.is_empty() || name.chars().count() > 120 {
+        return Err(ApiError::bad_request(
+            "El nombre del mazo debe tener entre 1 y 120 caracteres.",
+        ));
+    }
+
+    let preset_type = body
+        .preset_type
+        .as_deref()
+        .unwrap_or("recommended")
+        .trim()
+        .to_lowercase();
+    if preset_type != "trial" && preset_type != "recommended" {
+        return Err(ApiError::bad_request(
+            "presetType debe ser 'trial' o 'recommended'.",
+        ));
+    }
+
+    let tier = body.tier.as_deref().unwrap_or("A").trim().to_string();
+    if !["S", "A", "B", "C", "Fun", "Trial"].contains(&tier.as_str()) {
+        return Err(ApiError::bad_request(
+            "tier debe ser S, A, B, C, Fun o Trial.",
+        ));
+    }
+
+    let difficulty = body
+        .difficulty
+        .as_deref()
+        .unwrap_or("Intermedio")
+        .trim()
+        .to_string();
+    if !["Principiante", "Intermedio", "Avanzado"].contains(&difficulty.as_str()) {
+        return Err(ApiError::bad_request(
+            "difficulty debe ser Principiante, Intermedio o Avanzado.",
+        ));
+    }
+
+    let decklog_region = body
+        .decklog_region
+        .as_deref()
+        .unwrap_or("")
+        .trim()
+        .to_lowercase();
+    if !["", "en", "jp"].contains(&decklog_region.as_str()) {
+        return Err(ApiError::bad_request(
+            "decklogRegion debe ser '', 'en' o 'jp'.",
+        ));
+    }
+
+    let mut oshi_product_id = body.oshi_product_id.filter(|&id| id > 0);
+    let mut oshi_card_number = trim_limit(&body.oshi_card_number, 32);
+
+    if let Some(pid) = oshi_product_id {
+        if oshi_card_number.is_empty() {
+            if let Some(cn) = db.query_row_opt(
+                "SELECT card_number FROM cards WHERE product_id = ?1",
+                &[SqlValue::from(pid)],
+                |r| Ok(r.get_string(0)),
+            )? {
+                oshi_card_number = cn.chars().take(32).collect();
+            }
+        }
+    } else if !oshi_card_number.is_empty() {
+        if let Some(card) = resolve_card_by_number(db, &oshi_card_number, "oshi", 1)? {
+            oshi_product_id = Some(card.product_id);
+        }
+    }
+
+    let raw_cards = body.cards.as_deref().unwrap_or(&[]);
+    if raw_cards.len() > 100 {
+        return Err(ApiError::bad_request(
+            "Un preset admite como máximo 100 líneas de cartas.",
+        ));
+    }
+
+    let mut merged_order: Vec<(i64, String)> = Vec::new();
+    let mut merged_map: HashMap<(i64, String), (String, i64)> = HashMap::new();
+    for c in raw_cards {
+        if c.product_id <= 0 || c.quantity <= 0 {
+            continue;
+        }
+        let zone = if c.zone.trim() == "cheer" {
+            "cheer".to_string()
+        } else {
+            "main".to_string()
+        };
+        let qty = c.quantity.min(50);
+        let cn = c
+            .card_number
+            .as_deref()
+            .unwrap_or("")
+            .trim()
+            .chars()
+            .take(32)
+            .collect::<String>();
+        let key = (c.product_id, zone);
+        if let Some(existing) = merged_map.get_mut(&key) {
+            existing.1 = (existing.1 + qty).min(50);
+            if existing.0.is_empty() && !cn.is_empty() {
+                existing.0 = cn;
+            }
+        } else {
+            merged_order.push(key.clone());
+            merged_map.insert(key, (cn, qty));
+        }
+    }
+
+    let mut cards = Vec::with_capacity(merged_order.len());
+    for (pid, zone) in merged_order {
+        if let Some((cn, qty)) = merged_map.remove(&(pid, zone.clone())) {
+            cards.push((pid, cn, zone, qty));
+        }
+    }
+
+    Ok(ValidatedPreset {
+        name: name.to_string(),
+        preset_type,
+        tier,
+        difficulty,
+        playstyle: trim_limit(&body.playstyle, 60),
+        oshi_product_id,
+        oshi_card_number,
+        decklog_code: trim_limit(&body.decklog_code, 32),
+        decklog_region,
+        summary: trim_limit(&body.summary, 300),
+        mulligan: trim_limit(&body.mulligan, 800),
+        gameplan: trim_limit(&body.gameplan, 2000),
+        upgrades: trim_limit(&body.upgrades, 1000),
+        cards,
+    })
+}
+
+fn fetch_preset_cards(db: &Database, preset_id: i64) -> Result<Vec<DeckCardItem>> {
+    db.query_map(
+        "SELECT
+           dpc.product_id,
+           dpc.zone,
+           dpc.quantity,
+           COALESCE(col.quantity_normal, 0) + COALESCE(col.quantity_foil, 0) AS owned_qty,
+           c.name,
+           c.card_number,
+           c.card_type,
+           c.bloom_level,
+           c.color,
+           c.rarity,
+           c.effect_text,
+           c.image_url,
+           COALESCE(c.market_price, c.foil_market_price)
+         FROM deck_preset_cards dpc
+         JOIN cards c ON c.product_id = dpc.product_id
+         LEFT JOIN collection col ON col.product_id = dpc.product_id
+         WHERE dpc.preset_id = ?1
+         ORDER BY dpc.zone ASC, c.card_number ASC, c.name ASC",
+        &[SqlValue::from(preset_id)],
+        |r| {
+            Ok(DeckCardItem {
+                product_id: r.get_i64(0),
+                zone: r.get_string(1),
+                quantity: r.get_i64(2),
+                owned_quantity: r.get_i64(3),
+                name: r.get_string(4),
+                card_number: r.get_string(5),
+                card_type: r.get_string(6),
+                bloom_level: r.get_string(7),
+                color: r.get_string(8),
+                rarity: r.get_string(9),
+                effect_text: r.get_string(10),
+                image_url: r.get_string(11),
+                market_price: r.get_opt_f64(12),
+            })
+        },
+    )
+}
+
+pub fn fetch_deck_preset_detail(db: &Database, preset_id: i64) -> Result<Option<DeckPresetDetail>> {
+    let header = db.query_row_opt(
+        "SELECT
+           id, name, preset_type, tier, difficulty, playstyle,
+           oshi_product_id, oshi_card_number, decklog_code, decklog_region,
+           summary, mulligan, gameplan, upgrades, created_at, updated_at
+         FROM deck_presets WHERE id = ?1",
+        &[SqlValue::from(preset_id)],
+        |r| {
+            Ok((
+                r.get_i64(0),
+                r.get_string(1),
+                r.get_string(2),
+                r.get_string(3),
+                r.get_string(4),
+                r.get_string(5),
+                r.get_opt_i64(6),
+                r.get_string(7),
+                r.get_string(8),
+                r.get_string(9),
+                r.get_string(10),
+                r.get_string(11),
+                r.get_string(12),
+                r.get_string(13),
+                r.get_string(14),
+                r.get_string(15),
+            ))
+        },
+    )?;
+
+    let Some((
+        id,
+        name,
+        preset_type,
+        tier,
+        difficulty,
+        playstyle,
+        oshi_product_id,
+        stored_oshi_num,
+        decklog_code,
+        decklog_region,
+        summary,
+        mulligan,
+        gameplan,
+        upgrades,
+        created_at,
+        updated_at,
+    )) = header
+    else {
+        return Ok(None);
+    };
+
+    let oshi_card = fetch_oshi_deck_card(db, oshi_product_id)?;
+    let cards = fetch_preset_cards(db, id)?;
+    let metrics = compute_preset_metrics(oshi_card.as_ref(), &cards);
+
+    let oshi_name = oshi_card.as_ref().map(|o| o.name.clone());
+    let oshi_color = oshi_card.as_ref().map(|o| o.color.clone());
+    let oshi_image_url = oshi_card.as_ref().map(|o| o.image_url.clone());
+    let oshi_card_number = if !stored_oshi_num.trim().is_empty() {
+        stored_oshi_num
+    } else {
+        oshi_card
+            .as_ref()
+            .map(|o| o.card_number.clone())
+            .unwrap_or_default()
+    };
+
+    Ok(Some(DeckPresetDetail {
+        id,
+        name,
+        preset_type,
+        tier,
+        difficulty,
+        playstyle,
+        oshi_product_id,
+        oshi_name,
+        oshi_card_number,
+        oshi_color,
+        oshi_image_url,
+        colors: metrics.colors,
+        decklog_code,
+        decklog_region,
+        summary,
+        mulligan,
+        gameplan,
+        upgrades,
+        main_count: metrics.main_count,
+        cheer_count: metrics.cheer_count,
+        estimated_cost_usd: metrics.estimated_cost_usd,
+        owned_copies: metrics.owned_copies,
+        total_required_copies: metrics.total_required_copies,
+        missing_copies_count: metrics.missing_copies_count,
+        missing_unique_count: metrics.missing_unique_count,
+        owned_coverage_pct: metrics.owned_coverage_pct,
+        oshi_card,
+        cards,
+        created_at,
+        updated_at,
+    }))
+}
+
+pub fn list_deck_presets_db(db: &Database) -> Result<Vec<DeckPresetSummary>> {
+    let ids: Vec<i64> = db.query_map(
+        "SELECT id FROM deck_presets ORDER BY updated_at DESC, id DESC",
+        &[],
+        |r| Ok(r.get_i64(0)),
+    )?;
+
+    let mut out = Vec::with_capacity(ids.len());
+    for id in ids {
+        if let Some(detail) = fetch_deck_preset_detail(db, id)? {
+            out.push(DeckPresetSummary {
+                id: detail.id,
+                name: detail.name,
+                preset_type: detail.preset_type,
+                tier: detail.tier,
+                difficulty: detail.difficulty,
+                playstyle: detail.playstyle,
+                oshi_product_id: detail.oshi_product_id,
+                oshi_name: detail.oshi_name,
+                oshi_card_number: detail.oshi_card_number,
+                oshi_color: detail.oshi_color,
+                oshi_image_url: detail.oshi_image_url,
+                colors: detail.colors,
+                decklog_code: detail.decklog_code,
+                decklog_region: detail.decklog_region,
+                summary: detail.summary,
+                mulligan: detail.mulligan,
+                gameplan: detail.gameplan,
+                upgrades: detail.upgrades,
+                main_count: detail.main_count,
+                cheer_count: detail.cheer_count,
+                estimated_cost_usd: detail.estimated_cost_usd,
+                owned_copies: detail.owned_copies,
+                total_required_copies: detail.total_required_copies,
+                missing_copies_count: detail.missing_copies_count,
+                missing_unique_count: detail.missing_unique_count,
+                owned_coverage_pct: detail.owned_coverage_pct,
+                created_at: detail.created_at,
+                updated_at: detail.updated_at,
+            });
+        }
+    }
+
+    out.sort_by(|a, b| {
+        decklog_tier_rank(&a.tier)
+            .cmp(&decklog_tier_rank(&b.tier))
+            .then_with(|| b.updated_at.cmp(&a.updated_at))
+            .then_with(|| a.name.cmp(&b.name))
+    });
+    Ok(out)
+}
+
+pub fn create_deck_preset_db(
+    db: &Database,
+    body: &SaveDeckPresetRequest,
+) -> std::result::Result<DeckPresetDetail, ApiError> {
+    let valid = validate_preset_request(db, body)?;
+    let now = Utc::now().to_rfc3339();
+
+    let preset_id = db.with_transaction(|tx| {
+        tx.execute(
+            "INSERT INTO deck_presets (
+               name, preset_type, tier, difficulty, playstyle,
+               oshi_product_id, oshi_card_number, decklog_code, decklog_region,
+               summary, mulligan, gameplan, upgrades, created_at, updated_at
+             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
+            &[
+                SqlValue::from(valid.name.as_str()),
+                SqlValue::from(valid.preset_type.as_str()),
+                SqlValue::from(valid.tier.as_str()),
+                SqlValue::from(valid.difficulty.as_str()),
+                SqlValue::from(valid.playstyle.as_str()),
+                SqlValue::from(valid.oshi_product_id),
+                SqlValue::from(valid.oshi_card_number.as_str()),
+                SqlValue::from(valid.decklog_code.as_str()),
+                SqlValue::from(valid.decklog_region.as_str()),
+                SqlValue::from(valid.summary.as_str()),
+                SqlValue::from(valid.mulligan.as_str()),
+                SqlValue::from(valid.gameplan.as_str()),
+                SqlValue::from(valid.upgrades.as_str()),
+                SqlValue::from(now.as_str()),
+                SqlValue::from(now.as_str()),
+            ],
+        )?;
+        let id = tx.last_insert_rowid();
+        for (pid, cn, zone, qty) in &valid.cards {
+            tx.execute(
+                "INSERT INTO deck_preset_cards (preset_id, product_id, card_number, zone, quantity)
+                 SELECT ?1, ?2, ?3, ?4, ?5
+                 WHERE EXISTS (SELECT 1 FROM cards WHERE product_id = ?2)
+                 ON CONFLICT(preset_id, product_id, zone) DO UPDATE SET quantity = excluded.quantity",
+                &[
+                    SqlValue::from(id),
+                    SqlValue::from(*pid),
+                    SqlValue::from(cn.as_str()),
+                    SqlValue::from(zone.as_str()),
+                    SqlValue::from(*qty),
+                ],
+            )?;
+        }
+        Ok(id)
+    })?;
+
+    fetch_deck_preset_detail(db, preset_id)?
+        .ok_or_else(|| ApiError::not_found("Created deck preset not found"))
+}
+
+pub fn update_deck_preset_db(
+    db: &Database,
+    preset_id: i64,
+    body: &SaveDeckPresetRequest,
+) -> std::result::Result<Option<DeckPresetDetail>, ApiError> {
+    let valid = validate_preset_request(db, body)?;
+    let now = Utc::now().to_rfc3339();
+
+    let changed = db.with_transaction(|tx| {
+        let updated = tx.execute(
+            "UPDATE deck_presets SET
+               name = ?1,
+               preset_type = ?2,
+               tier = ?3,
+               difficulty = ?4,
+               playstyle = ?5,
+               oshi_product_id = ?6,
+               oshi_card_number = ?7,
+               decklog_code = ?8,
+               decklog_region = ?9,
+               summary = ?10,
+               mulligan = ?11,
+               gameplan = ?12,
+               upgrades = ?13,
+               updated_at = ?14
+             WHERE id = ?15",
+            &[
+                SqlValue::from(valid.name.as_str()),
+                SqlValue::from(valid.preset_type.as_str()),
+                SqlValue::from(valid.tier.as_str()),
+                SqlValue::from(valid.difficulty.as_str()),
+                SqlValue::from(valid.playstyle.as_str()),
+                SqlValue::from(valid.oshi_product_id),
+                SqlValue::from(valid.oshi_card_number.as_str()),
+                SqlValue::from(valid.decklog_code.as_str()),
+                SqlValue::from(valid.decklog_region.as_str()),
+                SqlValue::from(valid.summary.as_str()),
+                SqlValue::from(valid.mulligan.as_str()),
+                SqlValue::from(valid.gameplan.as_str()),
+                SqlValue::from(valid.upgrades.as_str()),
+                SqlValue::from(now.as_str()),
+                SqlValue::from(preset_id),
+            ],
+        )?;
+        if updated == 0 {
+            return Ok(0);
+        }
+        tx.execute(
+            "DELETE FROM deck_preset_cards WHERE preset_id = ?1",
+            &[SqlValue::from(preset_id)],
+        )?;
+        for (pid, cn, zone, qty) in &valid.cards {
+            tx.execute(
+                "INSERT INTO deck_preset_cards (preset_id, product_id, card_number, zone, quantity)
+                 SELECT ?1, ?2, ?3, ?4, ?5
+                 WHERE EXISTS (SELECT 1 FROM cards WHERE product_id = ?2)",
+                &[
+                    SqlValue::from(preset_id),
+                    SqlValue::from(*pid),
+                    SqlValue::from(cn.as_str()),
+                    SqlValue::from(zone.as_str()),
+                    SqlValue::from(*qty),
+                ],
+            )?;
+        }
+        Ok(updated)
+    })?;
+
+    if changed == 0 {
+        return Ok(None);
+    }
+
+    Ok(fetch_deck_preset_detail(db, preset_id)?)
+}
+
+pub fn delete_deck_preset_db(db: &Database, preset_id: i64) -> Result<bool> {
+    let changed = db.execute(
+        "DELETE FROM deck_presets WHERE id = ?1",
+        &[SqlValue::from(preset_id)],
+    )?;
+    Ok(changed > 0)
+}
+
+async fn list_deck_presets(
+    State(state): State<AppState>,
+) -> Result<Json<Vec<DeckPresetSummary>>, ApiError> {
+    let presets = list_deck_presets_db(&state.db)?;
+    Ok(Json(presets))
+}
+
+async fn create_deck_preset(
+    State(state): State<AppState>,
+    Json(body): Json<SaveDeckPresetRequest>,
+) -> Result<(StatusCode, Json<DeckPresetDetail>), ApiError> {
+    let detail = create_deck_preset_db(&state.db, &body)?;
+    Ok((StatusCode::CREATED, Json(detail)))
+}
+
+async fn get_deck_preset(
+    State(state): State<AppState>,
+    Path(preset_id): Path<i64>,
+) -> Result<Json<DeckPresetDetail>, ApiError> {
+    let detail = fetch_deck_preset_detail(&state.db, preset_id)?
+        .ok_or_else(|| ApiError::not_found(format!("Deck preset {preset_id} not found")))?;
+    Ok(Json(detail))
+}
+
+async fn update_deck_preset(
+    State(state): State<AppState>,
+    Path(preset_id): Path<i64>,
+    Json(body): Json<SaveDeckPresetRequest>,
+) -> Result<Json<DeckPresetDetail>, ApiError> {
+    let detail = update_deck_preset_db(&state.db, preset_id, &body)?
+        .ok_or_else(|| ApiError::not_found(format!("Deck preset {preset_id} not found")))?;
+    Ok(Json(detail))
+}
+
+async fn delete_deck_preset(
+    State(state): State<AppState>,
+    Path(preset_id): Path<i64>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let deleted = delete_deck_preset_db(&state.db, preset_id)?;
+    if !deleted {
+        return Err(ApiError::not_found(format!(
+            "Deck preset {preset_id} not found"
+        )));
+    }
+    Ok(Json(serde_json::json!({ "deleted": true })))
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct DeckLogScriptCard {
+    card_number: String,
+    zone: String,
+    quantity: i64,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct DeckLogScriptOutput {
+    code: String,
+    region: String,
+    title: String,
+    oshi_card_number: String,
+    cards: Vec<DeckLogScriptCard>,
+}
+
+async fn import_decklog(
+    State(state): State<AppState>,
+    Json(body): Json<ImportDeckLogRequest>,
+) -> Result<Json<ImportDeckLogResponse>, ApiError> {
+    let raw = body.code_or_url.trim();
+    if raw.is_empty() {
+        return Err(ApiError::bad_request(
+            "Debes ingresar un código o URL de Bushiroad Deck Log.",
+        ));
+    }
+
+    let parent_script = state
+        .resources_dir
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .map(|p| p.join("scripts").join("fetch_decklog.py"));
+    let script_path = match parent_script {
+        Some(p) if p.is_file() => p,
+        _ => PathBuf::from("scripts").join("fetch_decklog.py"),
+    };
+    if !script_path.is_file() {
+        return Err(ApiError::from(anyhow::anyhow!(
+            "No se encontró scripts/fetch_decklog.py en el servidor."
+        )));
+    }
+
+    let mut cmd = tokio::process::Command::new("python3");
+    cmd.arg(&script_path).arg(raw);
+    if let Some(region) = body.region.as_deref() {
+        let r = region.trim().to_lowercase();
+        if r == "en" || r == "jp" {
+            cmd.arg("--region").arg(r);
+        }
+    }
+
+    let output = cmd.output().await.map_err(|e| {
+        ApiError::from(anyhow::anyhow!(
+            "No se pudo ejecutar fetch_decklog.py: {e}"
+        ))
+    })?;
+
+    if !output.status.success() {
+        let stderr_msg = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        return Err(ApiError::bad_request(if stderr_msg.is_empty() {
+            "No se pudo obtener la receta desde Bushiroad Deck Log.".to_string()
+        } else {
+            stderr_msg
+        }));
+    }
+
+    let stdout_str = String::from_utf8_lossy(&output.stdout);
+    let parsed: DeckLogScriptOutput = serde_json::from_str(&stdout_str).map_err(|e| {
+        ApiError::from(anyhow::anyhow!(
+            "Error leyendo salida JSON de Deck Log: {e}"
+        ))
+    })?;
+
+    let mut unresolved_codes = Vec::new();
+    let oshi_card = if !parsed.oshi_card_number.trim().is_empty() {
+        let found = resolve_card_by_number(&state.db, &parsed.oshi_card_number, "oshi", 1)?;
+        if found.is_none() {
+            unresolved_codes.push(parsed.oshi_card_number.clone());
+        }
+        found
+    } else {
+        None
+    };
+
+    let mut cards = Vec::new();
+    for entry in parsed.cards {
+        let zone = if entry.zone == "cheer" {
+            "cheer"
+        } else {
+            "main"
+        };
+        if let Some(resolved) =
+            resolve_card_by_number(&state.db, &entry.card_number, zone, entry.quantity)?
+        {
+            cards.push(resolved);
+        } else {
+            unresolved_codes.push(entry.card_number);
+        }
+    }
+
+    Ok(Json(ImportDeckLogResponse {
+        code: parsed.code,
+        region: parsed.region,
+        title: parsed.title,
+        oshi_card,
+        cards,
+        unresolved_codes,
     }))
 }
 

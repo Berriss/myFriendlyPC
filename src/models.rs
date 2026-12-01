@@ -384,6 +384,120 @@ pub struct DeckCardInput {
     pub quantity: i64,
 }
 
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeckPresetCardInput {
+    pub product_id: i64,
+    pub card_number: Option<String>,
+    pub zone: String,
+    pub quantity: i64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SaveDeckPresetRequest {
+    pub name: String,
+    pub preset_type: Option<String>,
+    pub tier: Option<String>,
+    pub difficulty: Option<String>,
+    pub playstyle: Option<String>,
+    pub oshi_product_id: Option<i64>,
+    pub oshi_card_number: Option<String>,
+    pub decklog_code: Option<String>,
+    pub decklog_region: Option<String>,
+    pub summary: Option<String>,
+    pub mulligan: Option<String>,
+    pub gameplan: Option<String>,
+    pub upgrades: Option<String>,
+    pub cards: Option<Vec<DeckPresetCardInput>>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeckPresetSummary {
+    pub id: i64,
+    pub name: String,
+    pub preset_type: String,
+    pub tier: String,
+    pub difficulty: String,
+    pub playstyle: String,
+    pub oshi_product_id: Option<i64>,
+    pub oshi_name: Option<String>,
+    pub oshi_card_number: String,
+    pub oshi_color: Option<String>,
+    pub oshi_image_url: Option<String>,
+    pub colors: Vec<String>,
+    pub decklog_code: String,
+    pub decklog_region: String,
+    pub summary: String,
+    pub mulligan: String,
+    pub gameplan: String,
+    pub upgrades: String,
+    pub main_count: i64,
+    pub cheer_count: i64,
+    pub estimated_cost_usd: f64,
+    pub owned_copies: i64,
+    pub total_required_copies: i64,
+    pub missing_copies_count: i64,
+    pub missing_unique_count: i64,
+    pub owned_coverage_pct: f64,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeckPresetDetail {
+    pub id: i64,
+    pub name: String,
+    pub preset_type: String,
+    pub tier: String,
+    pub difficulty: String,
+    pub playstyle: String,
+    pub oshi_product_id: Option<i64>,
+    pub oshi_name: Option<String>,
+    pub oshi_card_number: String,
+    pub oshi_color: Option<String>,
+    pub oshi_image_url: Option<String>,
+    pub colors: Vec<String>,
+    pub decklog_code: String,
+    pub decklog_region: String,
+    pub summary: String,
+    pub mulligan: String,
+    pub gameplan: String,
+    pub upgrades: String,
+    pub main_count: i64,
+    pub cheer_count: i64,
+    pub estimated_cost_usd: f64,
+    pub owned_copies: i64,
+    pub total_required_copies: i64,
+    pub missing_copies_count: i64,
+    pub missing_unique_count: i64,
+    pub owned_coverage_pct: f64,
+    pub oshi_card: Option<DeckCardItem>,
+    pub cards: Vec<DeckCardItem>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportDeckLogRequest {
+    pub code_or_url: String,
+    pub region: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportDeckLogResponse {
+    pub code: String,
+    pub region: String,
+    pub title: String,
+    pub oshi_card: Option<DeckCardItem>,
+    pub cards: Vec<DeckCardItem>,
+    pub unresolved_codes: Vec<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TradeItemStored {

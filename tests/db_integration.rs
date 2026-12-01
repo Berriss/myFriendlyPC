@@ -1,11 +1,16 @@
 use hololive_ocg_tracker::api::{
-    classify_trade_verdict, compute_kpis, create_trade_record, delete_trade_record,
-    list_trades_response, query_cards, read_exchange_rate_config, save_exchange_rate_config,
+    classify_trade_verdict, compute_kpis, create_deck_preset_db, create_trade_record,
+    delete_deck_preset_db, delete_trade_record, fetch_deck_preset_detail, list_deck_presets_db,
+    list_trades_response, query_cards, read_exchange_rate_config, resolve_card_by_number,
+    save_exchange_rate_config, update_deck_preset_db,
 };
 use hololive_ocg_tracker::db;
 use hololive_ocg_tracker::db::sqlite::{Database, SqlValue};
 use hololive_ocg_tracker::importer;
-use hololive_ocg_tracker::models::{CardFilterParams, SaveTradeItemInput, SaveTradeRequest};
+use hololive_ocg_tracker::models::{
+    CardFilterParams, DeckPresetCardInput, SaveDeckPresetRequest, SaveTradeItemInput,
+    SaveTradeRequest,
+};
 use std::path::Path;
 use tempfile::tempdir;
 
@@ -522,4 +527,176 @@ fn catalog_colors_buzz_classifications_and_grouped_holomem_filter_work() {
             .any(|c| c.card.card_number == "hSD01-018"),
         "Sub PC (hSD01-018) must not be classified as LIMITED"
     );
+}
+
+#[test]
+fn deck_presets_crud_colors_and_card_resolution_work() {
+    let resources_dir = Path::new("resources");
+    let tmp = tempdir().expect("create tempdir");
+    let db_path = tmp.path().join("test_presets.db");
+    let database = Database::open(&db_path).expect("open sqlite db");
+    db::init_schema(&database).expect("init schema");
+    importer::sync_resources_to_db(&database, resources_dir, true).expect("sync resources");
+
+    // 1) Resolve base printings (hBP01-048 must pick standard C with Extra unlimited text over P/HR)
+    let oshi = resolve_card_by_number(&database, "hBP06-003", "oshi", 1)
+        .expect("query oshi")
+        .expect("hBP06-003 resolved");
+    assert_eq!(oshi.card_type, "Oshi Holomem");
+    assert_eq!(oshi.color, "Green");
+
+    let iroha_debut = resolve_card_by_number(&database, "hBP01-048", "main", 7)
+        .expect("query hBP01-048")
+        .expect("hBP01-048 resolved");
+    assert_eq!(iroha_debut.rarity, "C");
+    assert!(
+        iroha_debut
+            .effect_text
+            .to_lowercase()
+            .contains("you may include any number"),
+        "resolved printing should include Extra unlimited rule"
+    );
+
+    // Every printing of hBP01-048 (including HBP06E reprints & HR) must inherit the Extra unlimited rule
+    let iroha_variants: Vec<(i64, String, String)> = database
+        .query_map(
+            "SELECT product_id, rarity, effect_text FROM cards WHERE card_number = 'hBP01-048'",
+            &[],
+            |r| Ok((r.get_i64(0), r.get_string(1), r.get_string(2))),
+        )
+        .expect("query hBP01-048 variants");
+    assert_eq!(iroha_variants.len(), 5);
+    assert!(iroha_variants
+        .iter()
+        .all(|(_, _, eff)| eff.to_lowercase().contains("you may include any number")));
+
+    let friendly_pc = resolve_card_by_number(&database, "hBP05-074", "main", 3)
+        .expect("query hBP05-074")
+        .expect("hBP05-074 resolved");
+    assert_eq!(friendly_pc.card_type, "Support");
+    assert_eq!(friendly_pc.color, "Colorless");
+
+    let green_cheer = resolve_card_by_number(&database, "hY02-001", "cheer", 20)
+        .expect("query hY02-001")
+        .expect("hY02-001 resolved");
+    assert_eq!(green_cheer.card_type, "Cheer");
+
+    // 2) Create preset (Green Oshi + Green Debut + Colorless Support + Green Cheer)
+    let created = create_deck_preset_db(
+        &database,
+        &SaveDeckPresetRequest {
+            name: "Iroha Aggro".to_string(),
+            preset_type: Some("recommended".to_string()),
+            tier: Some("A".to_string()),
+            difficulty: Some("Intermedio".to_string()),
+            playstyle: Some("Aggro".to_string()),
+            oshi_product_id: Some(oshi.product_id),
+            oshi_card_number: Some("hBP06-003".to_string()),
+            decklog_code: Some("3WACT".to_string()),
+            decklog_region: Some("en".to_string()),
+            summary: Some("Mazo rápido centrado en Kazama Iroha.".to_string()),
+            mulligan: Some("Buscar Debut y Retro PC.".to_string()),
+            gameplan: Some("Atacar temprano con Bloom 1st.".to_string()),
+            upgrades: Some("Agregar SR/OSR alternas.".to_string()),
+            cards: Some(vec![
+                DeckPresetCardInput {
+                    product_id: iroha_debut.product_id,
+                    card_number: Some(iroha_debut.card_number.clone()),
+                    zone: "main".to_string(),
+                    quantity: 7,
+                },
+                DeckPresetCardInput {
+                    product_id: friendly_pc.product_id,
+                    card_number: Some(friendly_pc.card_number.clone()),
+                    zone: "main".to_string(),
+                    quantity: 3,
+                },
+                DeckPresetCardInput {
+                    product_id: green_cheer.product_id,
+                    card_number: Some(green_cheer.card_number.clone()),
+                    zone: "cheer".to_string(),
+                    quantity: 20,
+                },
+            ]),
+        },
+    )
+    .expect("create deck preset");
+
+    assert_eq!(created.colors, vec!["Green".to_string()]);
+    assert_eq!(created.main_count, 10);
+    assert_eq!(created.cheer_count, 20);
+    assert_eq!(created.total_required_copies, 31);
+    assert_eq!(created.owned_copies, 0);
+    assert_eq!(created.missing_copies_count, 31);
+    assert_eq!(created.missing_unique_count, 4);
+    assert!(created.estimated_cost_usd > 0.0);
+
+    // 3) Add Oshi + 4 Iroha Debut to collection -> ownership & missing counts must update live
+    database
+        .execute(
+            "INSERT INTO collection (product_id, quantity_normal, quantity_foil, condition, language, purchase_price, is_favorite, is_wishlist, wishlist_target_qty, notes, updated_at)
+             VALUES (?1, 1, 0, 'NM', 'EN', NULL, 0, 0, 1, '', '2026-11-30T00:00:00Z')",
+            &[SqlValue::from(oshi.product_id)],
+        )
+        .expect("insert owned oshi");
+    database
+        .execute(
+            "INSERT INTO collection (product_id, quantity_normal, quantity_foil, condition, language, purchase_price, is_favorite, is_wishlist, wishlist_target_qty, notes, updated_at)
+             VALUES (?1, 4, 0, 'NM', 'EN', NULL, 0, 0, 1, '', '2026-11-30T00:00:00Z')",
+            &[SqlValue::from(iroha_debut.product_id)],
+        )
+        .expect("insert owned debut");
+
+    let listed = list_deck_presets_db(&database).expect("list presets");
+    assert_eq!(listed.len(), 1);
+    assert_eq!(listed[0].owned_copies, 5);
+    assert_eq!(listed[0].missing_copies_count, 26);
+    assert_eq!(listed[0].missing_unique_count, 3);
+    assert!(listed[0].owned_coverage_pct > 15.0);
+
+    // 4) Update preset -> tier S, type trial
+    let updated = update_deck_preset_db(
+        &database,
+        created.id,
+        &SaveDeckPresetRequest {
+            name: "Iroha Trial".to_string(),
+            preset_type: Some("trial".to_string()),
+            tier: Some("S".to_string()),
+            difficulty: Some("Principiante".to_string()),
+            playstyle: Some("Midrange".to_string()),
+            oshi_product_id: Some(oshi.product_id),
+            oshi_card_number: Some("hBP06-003".to_string()),
+            decklog_code: Some("3WACT".to_string()),
+            decklog_region: Some("en".to_string()),
+            summary: Some("Actualizado".to_string()),
+            mulligan: Some("Actualizado".to_string()),
+            gameplan: Some("Actualizado".to_string()),
+            upgrades: Some("".to_string()),
+            cards: Some(vec![DeckPresetCardInput {
+                product_id: iroha_debut.product_id,
+                card_number: Some(iroha_debut.card_number.clone()),
+                zone: "main".to_string(),
+                quantity: 7,
+            }]),
+        },
+    )
+    .expect("update preset")
+    .expect("preset exists");
+    assert_eq!(updated.name, "Iroha Trial");
+    assert_eq!(updated.tier, "S");
+    assert_eq!(updated.preset_type, "trial");
+    assert_eq!(updated.main_count, 7);
+    assert_eq!(updated.cheer_count, 0);
+
+    let detail = fetch_deck_preset_detail(&database, created.id)
+        .expect("fetch detail")
+        .expect("preset detail exists");
+    assert_eq!(detail.name, "Iroha Trial");
+
+    // 5) Delete preset -> cascades deck_preset_cards
+    let deleted = delete_deck_preset_db(&database, created.id).expect("delete preset");
+    assert!(deleted);
+    assert!(fetch_deck_preset_detail(&database, created.id)
+        .expect("fetch after delete")
+        .is_none());
 }

@@ -133,6 +133,36 @@ pub fn init_schema(db: &Database) -> Result<()> {
             updated_at TEXT NOT NULL
         );
 
-        CREATE INDEX IF NOT EXISTS idx_trades_date ON trades(trade_date DESC, id DESC);",
+        CREATE INDEX IF NOT EXISTS idx_trades_date ON trades(trade_date DESC, id DESC);
+
+        CREATE TABLE IF NOT EXISTS deck_presets (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            preset_type TEXT NOT NULL DEFAULT 'recommended',
+            tier TEXT NOT NULL DEFAULT 'A',
+            difficulty TEXT NOT NULL DEFAULT 'Intermedio',
+            playstyle TEXT NOT NULL DEFAULT '',
+            oshi_product_id INTEGER,
+            oshi_card_number TEXT NOT NULL DEFAULT '',
+            decklog_code TEXT NOT NULL DEFAULT '',
+            decklog_region TEXT NOT NULL DEFAULT '',
+            summary TEXT NOT NULL DEFAULT '',
+            mulligan TEXT NOT NULL DEFAULT '',
+            gameplan TEXT NOT NULL DEFAULT '',
+            upgrades TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS deck_preset_cards (
+            preset_id INTEGER NOT NULL REFERENCES deck_presets(id) ON DELETE CASCADE,
+            product_id INTEGER NOT NULL REFERENCES cards(product_id) ON DELETE CASCADE,
+            card_number TEXT NOT NULL DEFAULT '',
+            zone TEXT NOT NULL DEFAULT 'main',
+            quantity INTEGER NOT NULL DEFAULT 1,
+            PRIMARY KEY (preset_id, product_id, zone)
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_deck_preset_cards_preset_id ON deck_preset_cards(preset_id);",
     )
 }

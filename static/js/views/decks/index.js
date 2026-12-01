@@ -7,8 +7,26 @@ import {
 } from "../../core/api.js";
 import { HIGH_RARITIES } from "../../core/constants.js";
 import { downloadJsonFile, escapeHtml, fmtMoney } from "../../core/formatters.js";
+import { hasPermission } from "../../core/roles.js";
 import { state } from "../../core/state.js";
-import { closeDeckPreview, openDeckPreview, renderDeckPreview } from "./preview.js";
+import {
+  bindPresetEditorEvents,
+  closeDeckPresetEditor,
+  openDeckPresetEditor,
+} from "./preset-editor.js";
+import { buildPresetClonePayload } from "./presets-rules.js";
+import {
+  bindDeckPresetsEvents,
+  renderDeckPresetsView,
+  setDecksGalleryTab,
+  updateDeckGalleryTabCounts,
+} from "./presets.js";
+import {
+  closeDeckPreview,
+  openDeckPresetPreview,
+  openDeckPreview,
+  renderDeckPreview,
+} from "./preview.js";
 import { evaluateDeckRules } from "./rules.js";
 import {
   bindDeckStudioEvents,
@@ -16,12 +34,16 @@ import {
   openDeckEditor,
   renderDeckBrowserGrid,
   renderDeckPanel,
+  resetDeckBrowserFilters,
   selectOshiForDeck,
   setDeckDirty,
+  setDeckMobilePane,
   setDeckSubView,
   setDeckZoneTab,
   syncDeckBrowserCardsInPlace,
 } from "./studio.js";
+
+export { renderDeckPresetsView };
 
 function syncDeckOwnedInCollectionObject(deckObj, productId, nextOwned) {
   if (!deckObj) return false;
@@ -71,8 +93,29 @@ export async function loadDecks() {
     const user = window.HololiveCloudBackend?.getCurrentUser();
     updateDecksAuthStatus(user, isCloud);
     renderDecksList(decks);
+    updateDeckGalleryTabCounts();
   } catch (err) {
     showSnackbar(`Error cargando mazos: ${err.message}`);
+  }
+}
+
+export async function loadDeckPresets() {
+  try {
+    const presets = await apiFetch("/api/deck-presets");
+    state.deckPresets = Array.isArray(presets) ? presets : [];
+    renderDeckPresetsView();
+  } catch (err) {
+    showSnackbar(`Error cargando mazos recomendados: ${err.message}`);
+  }
+}
+
+export function handleDecksAuthRoleChanged() {
+  if (!hasPermission("decks:manage_presets")) {
+    closeDeckPresetEditor();
+  }
+  renderDeckPresetsView();
+  if (state.previewDeck && !document.getElementById("deck-preview-view")?.classList.contains("hidden")) {
+    renderDeckPreview(state.previewDeck);
   }
 }
 
@@ -356,11 +399,11 @@ async function resolveCardForImport(codeOrPid) {
   return pool.find((c) => !HIGH_RARITIES.has(c.rarity)) || pool[0];
 }
 
-export async function importDeckFromRawInput(rawText) {
+export async function parseRawDeckInput(rawText) {
   const trimmed = String(rawText || "").trim();
   if (!trimmed) {
     showSnackbar("Pega una lista o carga un archivo primero");
-    return;
+    return null;
   }
 
   let parsedName = "Mazo importado";
@@ -428,21 +471,15 @@ export async function importDeckFromRawInput(rawText) {
     }
   }
 
-  await openDeckEditor(null);
-  state.editingDeck.name = parsedName;
-  state.editingDeck.description = parsedDesc;
-  document.getElementById("deck-name-input").value = parsedName;
-  document.getElementById("deck-desc-input").value = parsedDesc;
-  if (oshiCard) selectOshiForDeck(oshiCard);
-
+  const cards = [];
   for (const entry of importedEntries) {
-    const existing = state.editingDeck.cards.find(
+    const existing = cards.find(
       (c) => Number(c.productId) === Number(entry.card.productId) && c.zone === entry.zone
     );
     if (existing) {
       existing.quantity += entry.quantity;
     } else {
-      state.editingDeck.cards.push({
+      cards.push({
         productId: Number(entry.card.productId),
         zone: entry.zone,
         quantity: entry.quantity,
@@ -460,12 +497,88 @@ export async function importDeckFromRawInput(rawText) {
     }
   }
 
+  return {
+    name: parsedName,
+    description: parsedDesc,
+    oshiCard,
+    cards,
+  };
+}
+
+export async function importDeckFromRawInput(rawText) {
+  const parsed = await parseRawDeckInput(rawText);
+  if (!parsed) return;
+
+  await openDeckEditor(null);
+  state.editingDeck.name = parsed.name;
+  state.editingDeck.description = parsed.description;
+  document.getElementById("deck-name-input").value = parsed.name;
+  document.getElementById("deck-desc-input").value = parsed.description;
+  if (parsed.oshiCard) selectOshiForDeck(parsed.oshiCard);
+  state.editingDeck.cards = parsed.cards;
+
   setDeckDirty(true);
   setDeckZoneTab("main");
   renderDeckPanel();
   syncDeckBrowserCardsInPlace();
   document.getElementById("deck-import-modal")?.classList.add("hidden");
-  showSnackbar(`Mazo cargado en el editor (${importedEntries.length} líneas). Pulsa Guardar Mazo para conservarlo.`);
+  showSnackbar(`Mazo cargado en el editor (${parsed.cards.length} líneas). Pulsa Guardar Mazo para conservarlo.`);
+}
+
+export async function cloneDeckPresetToStudio(presetOrId) {
+  try {
+    const detail =
+      typeof presetOrId === "object" && presetOrId && Array.isArray(presetOrId.cards)
+        ? presetOrId
+        : await apiFetch(`/api/deck-presets/${encodeURIComponent(presetOrId)}`);
+    const cloned = buildPresetClonePayload(detail);
+    if (!cloned) return;
+
+    state.previewDeck = null;
+    state.previewDeckMode = "user";
+    state.editingDeck = cloned;
+    setDeckDirty(true);
+
+    const nameEl = document.getElementById("deck-name-input");
+    const descEl = document.getElementById("deck-desc-input");
+    if (nameEl) nameEl.value = cloned.name;
+    if (descEl) descEl.value = cloned.description;
+    document.getElementById("delete-deck-btn")?.classList.add("hidden");
+    document.getElementById("duplicate-deck-btn")?.classList.add("hidden");
+
+    setDeckSubView("studio");
+    setDeckMobilePane("deck");
+    resetDeckBrowserFilters({ reload: false });
+    setDeckZoneTab("main");
+    renderDeckPanel();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    showSnackbar(`Base "${detail.name}" cargada en el editor. Personaliza y pulsa Guardar Mazo.`);
+  } catch (err) {
+    showSnackbar(`Error cargando base recomendada: ${err.message}`);
+  }
+}
+
+export async function deleteDeckPresetById(presetId) {
+  if (!hasPermission("decks:manage_presets")) {
+    showSnackbar("Acceso restringido: solo el administrador puede eliminar mazos recomendados.");
+    return;
+  }
+  const ok = window.confirm("¿Eliminar este Mazo Recomendado de forma permanente?");
+  if (!ok) return;
+  try {
+    await apiFetch(`/api/deck-presets/${encodeURIComponent(presetId)}`, { method: "DELETE" });
+    if (
+      state.previewDeck &&
+      state.previewDeckMode === "preset" &&
+      String(state.previewDeck.id) === String(presetId)
+    ) {
+      closeDeckPreview();
+    }
+    await loadDeckPresets();
+    showSnackbar("Mazo recomendado eliminado");
+  } catch (err) {
+    showSnackbar(`Error eliminando mazo recomendado: ${err.message}`);
+  }
 }
 
 export async function addMissingCardsToWishlistForDeck(deck, btnId) {
@@ -503,6 +616,35 @@ export async function addMissingCardsToWishlistForDeck(deck, btnId) {
 
 export function bindDecksEvents() {
   bindDeckStudioEvents();
+  bindDeckPresetsEvents({
+    onOpenPreview: openDeckPresetPreview,
+    onClonePreset: cloneDeckPresetToStudio,
+    onCreatePreset: () => openDeckPresetEditor(null),
+    onEditPreset: async (presetId) => {
+      try {
+        const detail = await apiFetch(`/api/deck-presets/${encodeURIComponent(presetId)}`);
+        openDeckPresetEditor(detail);
+      } catch (err) {
+        showSnackbar(`Error cargando mazo recomendado: ${err.message}`);
+      }
+    },
+    onDeletePreset: deleteDeckPresetById,
+  });
+  bindPresetEditorEvents({
+    parseRawDeckInput,
+    onPresetSaved: async (saved) => {
+      await loadDeckPresets();
+      if (
+        state.previewDeck &&
+        state.previewDeckMode === "preset" &&
+        String(state.previewDeck.id) === String(saved?.id)
+      ) {
+        await openDeckPresetPreview(saved.id);
+      } else {
+        setDecksGalleryTab("presets");
+      }
+    },
+  });
 
   document.getElementById("decks-signin-btn")?.addEventListener("click", triggerGoogleSignIn);
   document.getElementById("deck-panel-signin-btn")?.addEventListener("click", triggerGoogleSignIn);
@@ -511,10 +653,23 @@ export function bindDecksEvents() {
   document.getElementById("close-deck-editor")?.addEventListener("click", closeDeckEditor);
   document.getElementById("close-deck-preview")?.addEventListener("click", closeDeckPreview);
   document.getElementById("preview-edit-btn")?.addEventListener("click", () => {
-    if (state.previewDeck?.id) openDeckEditor(state.previewDeck.id);
+    if (state.previewDeck?.id && state.previewDeckMode === "user") openDeckEditor(state.previewDeck.id);
   });
   document.getElementById("preview-duplicate-btn")?.addEventListener("click", () => {
-    if (state.previewDeck?.id) duplicateDeckById(state.previewDeck.id);
+    if (state.previewDeck?.id && state.previewDeckMode === "user") duplicateDeckById(state.previewDeck.id);
+  });
+  document.getElementById("preview-use-base-btn")?.addEventListener("click", () => {
+    if (state.previewDeck) cloneDeckPresetToStudio(state.previewDeck);
+  });
+  document.getElementById("preview-edit-preset-btn")?.addEventListener("click", () => {
+    if (state.previewDeck && state.previewDeckMode === "preset") {
+      openDeckPresetEditor(state.previewDeck);
+    }
+  });
+  document.getElementById("preview-delete-preset-btn")?.addEventListener("click", () => {
+    if (state.previewDeck?.id && state.previewDeckMode === "preset") {
+      deleteDeckPresetById(state.previewDeck.id);
+    }
   });
   document.getElementById("preview-copy-btn")?.addEventListener("click", () => {
     if (state.previewDeck) copyDeckTextToClipboard(state.previewDeck);
@@ -523,7 +678,7 @@ export function bindDecksEvents() {
     if (state.previewDeck) exportDeckAsJson(state.previewDeck);
   });
   document.getElementById("preview-delete-btn")?.addEventListener("click", () => {
-    if (state.previewDeck?.id) deleteDeckById(state.previewDeck.id);
+    if (state.previewDeck?.id && state.previewDeckMode === "user") deleteDeckById(state.previewDeck.id);
   });
   document.getElementById("preview-ownership-toggle")?.addEventListener("change", (e) => {
     state.deckBuilder.previewShowOwnership = e.target.checked;

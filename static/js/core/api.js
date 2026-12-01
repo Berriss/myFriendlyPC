@@ -268,9 +268,19 @@ export function bindAuthAndShutdownEvents() {
         const tradesPayload = await apiFetch("/api/trades");
         pushedTrades = await cloud.pushLocalTradesToFirestore(tradesPayload?.items || []);
       }
+      let pushedPresets = 0;
+      if (cloud.isAdmin?.() && typeof cloud.pushLocalDeckPresetsToFirestore === "function") {
+        const presetSummaries = await apiFetch("/api/deck-presets");
+        const fullPresets = await Promise.all(
+          (presetSummaries || []).map((p) => apiFetch(`/api/deck-presets/${encodeURIComponent(p.id)}`))
+        );
+        pushedPresets = await cloud.pushLocalDeckPresetsToFirestore(fullPresets);
+      }
       closeSignOutModal();
       showSnackbar(
-        `Sincronizadas ${pushed} cartas, ${pushedDecks} mazos y ${pushedTrades} movs de Trading hacia Cloud Firestore`
+        pushedPresets > 0
+          ? `Sincronizadas ${pushed} cartas, ${pushedDecks} mazos, ${pushedTrades} movs y ${pushedPresets} recomendados hacia Cloud Firestore`
+          : `Sincronizadas ${pushed} cartas, ${pushedDecks} mazos y ${pushedTrades} movs de Trading hacia Cloud Firestore`
       );
     } catch (err) {
       showSnackbar(`Error al sincronizar: ${err.message}`);

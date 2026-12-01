@@ -19,7 +19,7 @@ export const VIEW_PERMISSIONS = Object.freeze({
 });
 
 const ROLE_PERMISSIONS = Object.freeze({
-  [ROLES.ADMIN]: new Set(["audit:access", "audit:resync"]),
+  [ROLES.ADMIN]: new Set(["audit:access", "audit:resync", "decks:manage_presets"]),
   [ROLES.USER]: new Set(),
   [ROLES.GUEST]: new Set(),
 });
@@ -80,6 +80,7 @@ export function applyRoleAccessUI(role = getCurrentRole()) {
     actions.clearAuditView?.();
     actions.switchView?.("catalog");
   }
+  actions.onAuthRoleChanged?.(role);
 }
 
 export function syncAuthState(user) {

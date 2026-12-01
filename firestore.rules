@@ -20,6 +20,28 @@ service cloud.firestore {
     //     request.auth.token.email == 'sebastianberr@gmail.com'); writes disabled
     //     for clients (populated/updated exclusively via Admin SDK / CLI).
     //
+    // Collection: deckPresets
+    // Document ID: {presetId}
+    // Access: Public read-only (allow read: if true);
+    //         create/update/delete restricted to Admin (isAdmin()).
+    // Fields:
+    //   - name: string (required, length 1..=120)
+    //   - presetType: string (required, one of ['trial', 'recommended'])
+    //   - tier: string (required, one of ['S', 'A', 'B', 'C', 'Fun', 'Trial'])
+    //   - difficulty: string (required, one of ['Principiante', 'Intermedio', 'Avanzado'])
+    //   - playstyle: string (required, length <= 60)
+    //   - oshiProductId: int | null (required/nullable, > 0 when non-null)
+    //   - oshiCardNumber: string (required, length <= 32)
+    //   - decklogCode: string (required, length <= 32)
+    //   - decklogRegion: string (required, one of ['', 'en', 'jp'])
+    //   - summary: string (required, length <= 300)
+    //   - mulligan: string (required, length <= 800)
+    //   - gameplan: string (required, length <= 2000)
+    //   - upgrades: string (required, length <= 1000)
+    //   - cards: list (required, size <= 100)
+    //   - createdAt: string (required, length <= 64, immutable on update)
+    //   - updatedAt: string (required, length <= 64)
+    //
     // Collection: users/{userId}/collection
     // Document ID: {productId}
     // Access: Owner-only (request.auth != null && request.auth.uid == userId).
@@ -272,6 +294,52 @@ service cloud.firestore {
         isBoundedString(data.updatedAt, 0, 64);
     }
 
+    function isValidDeckPreset(data) {
+      let allowedFields = [
+        'name',
+        'presetType',
+        'tier',
+        'difficulty',
+        'playstyle',
+        'oshiProductId',
+        'oshiCardNumber',
+        'decklogCode',
+        'decklogRegion',
+        'summary',
+        'mulligan',
+        'gameplan',
+        'upgrades',
+        'cards',
+        'createdAt',
+        'updatedAt'
+      ];
+      let requiredFields = allowedFields;
+      return hasOnlyAllowedFields(allowedFields) &&
+        hasRequiredFields(requiredFields) &&
+        isBoundedString(data.name, 1, 120) &&
+        data.presetType is string &&
+        data.presetType in ['trial', 'recommended'] &&
+        data.tier is string &&
+        data.tier in ['S', 'A', 'B', 'C', 'Fun', 'Trial'] &&
+        data.difficulty is string &&
+        data.difficulty in ['Principiante', 'Intermedio', 'Avanzado'] &&
+        isBoundedString(data.playstyle, 0, 60) &&
+        (data.oshiProductId == null ||
+          (data.oshiProductId is int && data.oshiProductId > 0)) &&
+        isBoundedString(data.oshiCardNumber, 0, 32) &&
+        isBoundedString(data.decklogCode, 0, 32) &&
+        data.decklogRegion is string &&
+        data.decklogRegion in ['', 'en', 'jp'] &&
+        isBoundedString(data.summary, 0, 300) &&
+        isBoundedString(data.mulligan, 0, 800) &&
+        isBoundedString(data.gameplan, 0, 2000) &&
+        isBoundedString(data.upgrades, 0, 1000) &&
+        data.cards is list &&
+        data.cards.size() <= 100 &&
+        isBoundedString(data.createdAt, 0, 64) &&
+        isBoundedString(data.updatedAt, 0, 64);
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -322,6 +390,16 @@ service cloud.firestore {
           isValidTrade(request.resource.data) &&
           areImmutableFieldsUnchanged(['createdAt']);
       }
+    }
+
+    // Public Trial / Recommended deck presets (Admin-managed writes)
+    match /deckPresets/{presetId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidDeckPreset(request.resource.data);
+      allow update: if isAdmin() &&
+        isValidDeckPreset(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if isAdmin();
     }
 
     // Explicit catch-all deny rule

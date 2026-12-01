@@ -36,7 +36,10 @@ import {
 import {
   addMissingCardsToWishlistForDeck,
   bindDecksEvents,
+  handleDecksAuthRoleChanged,
+  loadDeckPresets,
   loadDecks,
+  renderDeckPresetsView,
   renderDecksList,
   syncEditingDeckOwnedCount,
 } from "./views/decks/index.js";
@@ -75,6 +78,7 @@ function switchView(viewName) {
     loadWishlist();
   } else if (viewName === "decks") {
     loadDecks();
+    loadDeckPresets();
   } else if (viewName === "trading") {
     loadTrades();
   } else if (viewName === "audit") {
@@ -91,6 +95,7 @@ function rerenderCurrencyViews({ skipKpis = false } = {}) {
   }
   if (state.activeView === "decks") {
     renderDecksList(state.decks);
+    renderDeckPresetsView();
     if (state.previewDeck && !document.getElementById("deck-preview-view")?.classList.contains("hidden")) {
       renderDeckPreview(state.previewDeck);
     }
@@ -145,6 +150,8 @@ registerActions({
   openTradeEditor,
   syncEditingDeckOwnedCount,
   loadDecks,
+  loadDeckPresets,
+  onAuthRoleChanged: handleDecksAuthRoleChanged,
   setDeckSubView,
   addMissingCardsToWishlistForDeck,
   clearAuditView,
@@ -178,6 +185,7 @@ function bindGlobalEvents() {
       "signout-modal",
       "deck-stats-modal",
       "deck-import-modal",
+      "deck-preset-editor-modal",
       "trade-editor-modal",
       "trade-delete-modal",
       "wishlist-pdf-modal",
@@ -231,8 +239,13 @@ async function init() {
       }
       if (state.activeView === "decks") {
         loadDecks();
+        loadDeckPresets();
         if (state.previewDeck && !document.getElementById("deck-preview-view")?.classList.contains("hidden")) {
-          apiFetch(`/api/decks/${encodeURIComponent(state.previewDeck.id)}`)
+          const endpoint =
+            state.previewDeckMode === "preset"
+              ? `/api/deck-presets/${encodeURIComponent(state.previewDeck.id)}`
+              : `/api/decks/${encodeURIComponent(state.previewDeck.id)}`;
+          apiFetch(endpoint)
             .then((fresh) => {
               state.previewDeck = fresh;
               renderDeckPreview(fresh);

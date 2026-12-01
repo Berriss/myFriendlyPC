@@ -530,6 +530,40 @@ pub fn reconcile_cards_by_number(cards: &mut [CardRecord]) {
             }
         }
 
+        const UNLIM_RULE_TEXT: &str = "[Extra] You may include any number of this holomem in the deck";
+        let has_unlimited_debut_rule = idxs.iter().any(|&i| {
+            (cards[i].card_type == "Holomem" || cards[i].card_type == "Buzz Holomem")
+                && cards[i].bloom_level.eq_ignore_ascii_case("Debut")
+                && cards[i]
+                    .effect_text
+                    .to_lowercase()
+                    .contains("you may include any number")
+        });
+        if has_unlimited_debut_rule {
+            for &i in &idxs {
+                let is_debut_holomem = (cards[i].card_type == "Holomem"
+                    || cards[i].card_type == "Buzz Holomem")
+                    && cards[i].bloom_level.eq_ignore_ascii_case("Debut");
+                if is_debut_holomem
+                    && !cards[i]
+                        .effect_text
+                        .to_lowercase()
+                        .contains("you may include any number")
+                {
+                    if cards[i].special_rules.trim().is_empty() {
+                        cards[i].special_rules = UNLIM_RULE_TEXT.to_string();
+                    }
+                    if cards[i].effect_text.trim().is_empty() {
+                        cards[i].effect_text = format!("Special Rules: {UNLIM_RULE_TEXT}");
+                    } else {
+                        cards[i].effect_text =
+                            format!("{}\n\nSpecial Rules: {UNLIM_RULE_TEXT}", cards[i].effect_text.trim_end());
+                    }
+                    cards[i].sanitized_flag = true;
+                }
+            }
+        }
+
         if let Some(override_color) = lookup_card_number_color_override(&cn) {
             for &i in &idxs {
                 if cards[i].color != override_color {
@@ -1197,6 +1231,9 @@ mod tests {
             modified_on: String::new(),
         };
 
+        let mut unlimited_src = make_card(10, "hBP01-048", "Holomem", "Green", "Debut");
+        unlimited_src.effect_text = "Arts 1: [N] Test (20)\n\nSpecial Rules: [Extra] You may include any number of this holomem in the deck".into();
+        let unlimited_reprint = make_card(11, "hBP01-048", "Holomem", "Green", "Debut");
         let mut list = vec![
             make_card(1, "hBP03-014", "Holomem", "White", "2nd"),
             make_card(2, "hBP03-014", "Holomem", "White", "2nd"),
@@ -1207,6 +1244,8 @@ mod tests {
             make_card(7, "hBP06-084", "Holomem", "Colorless", ""),
             make_card(8, "hSD11-007", "Holomem", "Blue", ""),
             make_card(9, "hSD11-009", "Holomem", "Blue", ""),
+            unlimited_src,
+            unlimited_reprint,
         ];
         reconcile_cards_by_number(&mut list);
         assert_eq!(list[2].color, "White");
@@ -1216,5 +1255,7 @@ mod tests {
         assert_eq!(list[6].bloom_level, "Spot");
         assert_eq!(list[7].bloom_level, "Debut");
         assert_eq!(list[8].bloom_level, "2nd");
+        assert!(list[10].effect_text.to_lowercase().contains("you may include any number"));
+        assert!(list[10].sanitized_flag);
     }
 }

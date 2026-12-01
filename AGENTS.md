@@ -11,22 +11,22 @@ Toda modificación, corrección o nueva funcionalidad en este repositorio **DEBE
 ### Reglas técnicas no negociables
 - **ES Modules nativos del navegador (`<script type="module">`):** Cero bundlers y cero toolchain Node/Vite. Todo `import` relativo debe incluir la extensión explícita `.js`.
 - **Integración Firebase clásica:** Mantener `static/js/firebase-config.js` y `static/js/firebase-cloud.js` como `<script>` clásicos en `static/index.html` inmediatamente antes de `<script type="module" src="/js/main.js?v=...">`. Al modificar HTML, JS o CSS de `static/`, actualizar el query param `?v=YYYYMMDD-N` correspondiente en `static/index.html`.
-- **Sin dependencias circulares (DAG estricto por capas — 29 ES Modules activos):**
+- **Sin dependencias circulares (DAG estricto por capas — 32 ES Modules activos):**
   ```text
   core/  <──  components/  <──  views/  <──  main.js
   ```
   1. `static/js/core/` (**9 módulos**): `actions.js`, `api.js`, `constants.js`, `currency.js`, `formatters.js`, `privacy.js`, `roles.js`, `state.js`, `theme.js`. Utilidades puras, estado, roles, privacidad, tema, moneda y cliente API. **Prohibido importar `components/` o `views/`.**
   2. `static/js/components/` (**2 módulos**): `card-ui.js`, `card-modal.js` (`card-modal.js` → `card-ui.js` sin ciclos). Solo importan desde `core/` (y `components/` en DAG).
-  3. `static/js/views/` (**17 módulos**): solo importan desde `core/` y `components/`. **Prohibido importar entre vistas hermanas.**
+  3. `static/js/views/` (**20 módulos**): solo importan desde `core/` y `components/`. **Prohibido importar entre vistas hermanas.**
      - Vistas simples (`5`): `kpis.js`, `catalog.js`, `collection.js`, `wishlist-pdf.js`, `audit.js`.
      - Submódulos de dominio (`rules` / utilidades puras ← UI / subvistas ← `index.js`):
-       - `views/decks/` (`5`): `rules.js`, `charts.js`, `preview.js`, `studio.js`, `index.js` (`rules` / `charts` ← `preview` / `studio` ← `index`).
+       - `views/decks/` (`8`): `rules.js`, `charts.js`, `presets-rules.js`, `presets.js`, `preset-editor.js`, `preview.js`, `studio.js`, `index.js` (`rules` / `charts` / `presets-rules` ← `presets` / `preset-editor` / `preview` / `studio` ← `index`).
        - `views/trading/` (`4`): `rules.js`, `picker.js`, `editor.js`, `index.js` (`rules` ← `picker` / `editor` ← `index`).
        - `views/wishlist/` (`3`): `rules.js`, `picker.js`, `index.js` (`rules` ← `picker` ← `index`).
   4. `static/js/main.js` (**1 módulo orquestador**): solo bootstrap (`document.readyState`, `initTheme()`, `initPrivacy()`, `HololiveCloudBackend.initPromise`, `configureRuntimeEnvironmentUI()`, `updateCurrencyUI()`), `registerActions({...})`, `switchView()` (protegida por `canAccessView()`), `rerenderCurrencyViews()`, `rerenderPrivacyViews()`, `window.onFirebaseAuthChanged` / `window.onCloudDataChanged` (debounce `120ms` + `runtime.suppressCloudCardsReloadUntil`), `setupInfiniteObserver()`, `updateScrollModeUI()` y `bindGlobalEvents()`.
-- **Comunicación entre vistas vía `core/actions.js`:** Cualquier llamada cruzada entre vistas o desde `core/`/`components/` hacia vistas superiores debe invocarse mediante `actions.<accion>?.(...)` y registrarse explícitamente en `registerActions({...})` dentro de `static/js/main.js` (**25 acciones registradas** actualmente).
+- **Comunicación entre vistas vía `core/actions.js`:** Cualquier llamada cruzada entre vistas o desde `core/`/`components/` hacia vistas superiores debe invocarse mediante `actions.<accion>?.(...)` y registrarse explícitamente en `registerActions({...})` dentro de `static/js/main.js` (**27 acciones registradas** actualmente).
 - **Estado mutable compartido:** Todo estado global o transitorio compartido entre módulos vive dentro de `state` o `runtime` en `static/js/core/state.js` (nunca reasignar `export let` entre módulos).
-- **Eventos descentralizados (`bind*Events`):** Cada vista y componente registra sus propios listeners del DOM en su función exportada `bind*Events()` (o `bindDeckStudioEvents()` / `bindWishlistPickerEvents()` / `bindTradePickerEvents()` / `bindTradeEditorEvents()` delegadas desde su `index.js`), invocadas desde `bindGlobalEvents()` en `static/js/main.js`. En `main.js` solo quedan `[data-view]`, cierre con `Escape` de modales y `#scroll-top-btn`.
+- **Eventos descentralizados (`bind*Events`):** Cada vista y componente registra sus propios listeners del DOM en su función exportada `bind*Events()` (o `bindDeckStudioEvents()` / `bindDeckPresetsEvents()` / `bindPresetEditorEvents()` / `bindWishlistPickerEvents()` / `bindTradePickerEvents()` / `bindTradeEditorEvents()` delegadas desde su `index.js`), invocadas desde `bindGlobalEvents()` en `static/js/main.js`. En `main.js` solo quedan `[data-view]`, cierre con `Escape` de modales y `#scroll-top-btn`.
 
 ### Cómo agregar nuevas funcionalidades en Frontend
 - **Nueva vista o feature grande:** crear un módulo dedicado `static/js/views/<feature>.js` o subcarpeta `static/js/views/<feature>/` separando cálculos/reglas puras (`rules.js` / `engine.js`), subcomponentes y orquestación (`index.js`).
@@ -37,7 +37,7 @@ Toda modificación, corrección o nueva funcionalidad en este repositorio **DEBE
 
 ## 2. Convenciones de Dominio, UX y Diseño Vigentes
 
-- **Vistas y Roles (`core/roles.js` + `firestore.rules`):** Existen 6 vistas: `catalog`, `collection`, `wishlist`, `decks`, `trading`, `audit`. `audit` exige el permiso `audit:access` (rol `admin`: en modo cloud requiere email verificado `sebastianberr@gmail.com`; en modo local se asume `admin`). `firebase.json` excluye `data/audit_report.json` de Hosting.
+- **Vistas y Roles (`core/roles.js` + `firestore.rules`):** Existen 6 vistas: `catalog`, `collection`, `wishlist`, `decks`, `trading`, `audit`. `audit` exige el permiso `audit:access` y la gestión de Mazos Trial/Recomendados (`deckPresets`) exige `decks:manage_presets` (rol `admin`: en modo cloud requiere email verificado `sebastianberr@gmail.com`; en modo local se asume `admin`). `firebase.json` excluye `data/audit_report.json` de Hosting.
 - **Scroll Infinito por defecto y Controles de Alto Contraste (`styles.css` + `core/state.js`):**
   - `state.scrollMode` inicia en `"infinite"` por defecto (persistido en `localStorage` bajo `"hocg-scroll-mode"`), con alternancia a `"paged"` (`renderPagination` con saltos `«` / `»`).
   - Toggles (`mode-switch`, `segmented-view`), chips, paginación y botones `outlined`/`tonal` utilizan tokens `--ui-*` en `static/css/styles.css` calibrados para Light Mode (`:root`) y Dark Mode (`[data-theme="dark"]`).
@@ -53,7 +53,13 @@ Toda modificación, corrección o nueva funcionalidad en este repositorio **DEBE
   - **Integración con Mazos (`views/decks/`):** `evaluateDeckRules()` entrega `requiredQty` (`1` para Oshi, `qty` para cartas de Main/Cheer) y `addMissingCardsToWishlistForDeck()` envía `wishlistTargetQty: Math.max(1, m.requiredQty || m.missingQty)`.
   - **Exportador PDF (`views/wishlist-pdf.js`):** Selector + vista previa con layout tipo playmat de 5 columnas paginado, sin precios ni encabezados/pies de navegador.
 - **Mazos y Trading:**
-  - **Deck Builder (`views/decks/`):** Validación estándar `1 Oshi · 50 Main · 20 Cheer` (regla de 4 copias salvo cartas ilimitadas como Cheer o reglas especiales), filtros `Holomem / Buzz`, `LIMITED` y `Bloom Level` (`Debut`, `1st`, `2nd`, `Spot`), vista previa estilo Bushiroad (`preview.js`) y gráficos separados de color y **Cheer Ratio** (`charts.js`).
+  - **Deck Builder (`views/decks/`):**
+    - Validación estándar `1 Oshi · 50 Main · 20 Cheer`: `isUnlimitedCopyCard()` solo marca como ilimitadas a las **Cheer** y a las **Debut Holomem/Buzz con regla Extra** (`you may include any number`), evitando falsos positivos en Support (`Friendly PC` `hBP05-074`, `Dual-Monitor PC` `hBP03-086`).
+    - Botón rápido **`×4`** (`canQuickFillMax4()` / `getQuickFillMax4Delta()`) en navegador izquierdo y panel derecho del Studio para todas las cartas del Main Deck con tope de 4 copias (excluye Oshi, Cheer y Debut ilimitadas), respetando límites de `cardNumber` y tope de 50 Main.
+    - Filtros `Holomem / Buzz`, `LIMITED` y `Bloom Level` (`Debut`, `1st`, `2nd`, `Spot`), vista previa estilo Bushiroad (`preview.js`), gráficos separados de color y **Cheer Ratio** (`charts.js`), y CTAs prominentes de "Agregar cartas faltantes a mi Wishlist" en Vista Previa (`.deck-wishlist-cta-banner` + `#preview-add-missing-wishlist-btn`) y Studio (`#deck-add-missing-wishlist-btn.is-studio`).
+  - **Mazos Trial & Recomendados (`views/decks/{presets-rules.js, presets.js, preset-editor.js}`):**
+    - Sub-pestaña pública `Trial & Recomendados` con filtros de **Color**, **Tier** (`S`, `A`, `B`, `C`, `Fun`, `Trial`) y **Precio estimado de armado**, sin mostrar dinero faltante ni en tarjetas ni en detalle (en Preview solo muestra cartas que tienes/faltan + CTA Wishlist y botón **"Usar como base (Copiar y Editar)"**).
+    - Creación/edición/eliminación restringida a `decks:manage_presets` (Admin), con carga desde *Mis Mazos*, lista/JSON o **Bushiroad Deck Log** (EN/JP via `scripts/fetch_decklog.py` + `POST /api/import/decklog`, con hook `window.HOLOLIVE_DECKLOG_PROXY_URL` en `firebase-cloud.js` para Fase 2).
   - **Trading (`views/trading/`):** Operaciones `buy`, `sell`, `trade` evaluadas en vivo (`Worth` / `Parejo` / `No Worth`) comparando `"now"` (precios de hoy) vs `"deal"` (al cerrar trato), picker paginado (`picker.js`), toolbar compacto sin chips duplicados, UX móvil por tabs y sincronización/reversión en Colección y Wishlist.
 
 ---
@@ -64,16 +70,17 @@ Toda modificación, corrección o nueva funcionalidad en este repositorio **DEBE
   - `src/main.rs`: bootstrap del servidor Axum (`127.0.0.1:8080`), archivos estáticos e inicio con `resources/` → SQLite.
   - `src/sanitizer.rs`: parser RFC 4180, limpieza HTML/typos y reconciliación/overrides (`Holomem`, colores, `Bloom Level`, incluyendo `hBP06`, `hSD10`, `hSD11`).
   - `src/importer.rs`: carga/re-sincronización desde `resources/` hacia SQLite y seed de `exchange_rate_config`.
-  - `src/db/{mod.rs, sqlite.rs}`: conexión y esquema SQLite (`resources/hololive_ocg.db`, actualmente **26 ediciones**, **2.367 cartas**) con 8 tablas: `editions`, `cards`, `collection` (`quantity_normal`, `quantity_foil`, `condition`, `language`, `purchase_price`, `is_favorite`, `is_wishlist`, `wishlist_target_qty`, `notes`, `updated_at`), `decks`, `deck_cards`, `audit_summary`, `exchange_rate_config`, `trades`.
-  - `src/models.rs` y `src/api.rs`: modelos DTO y router bajo `/api` (`/health`, `/shutdown`, `/kpis`, `/editions`, `/cards`, `/cards/{product_id}`, `/collection/{product_id}`, `/collection/{product_id}/adjust`, `/collection/export`, `/collection/import`, `/audit`, `/resync`, `/exchange-rate`, `/exchange-rate/refresh`, `/decks`, `/decks/{deck_id}`, `/trades`, `/trades/{trade_id}`).
+  - `src/db/{mod.rs, sqlite.rs}`: conexión y esquema SQLite (`resources/hololive_ocg.db`, actualmente **26 ediciones**, **2.367 cartas**) con 10 tablas: `editions`, `cards`, `collection` (`quantity_normal`, `quantity_foil`, `condition`, `language`, `purchase_price`, `is_favorite`, `is_wishlist`, `wishlist_target_qty`, `notes`, `updated_at`), `decks`, `deck_cards`, `deck_presets`, `deck_preset_cards`, `audit_summary`, `exchange_rate_config`, `trades`.
+  - `src/models.rs` y `src/api.rs`: modelos DTO y router bajo `/api` (`/health`, `/shutdown`, `/kpis`, `/editions`, `/cards`, `/cards/{product_id}`, `/collection/{product_id}`, `/collection/{product_id}/adjust`, `/collection/export`, `/collection/import`, `/audit`, `/resync`, `/exchange-rate`, `/exchange-rate/refresh`, `/decks`, `/decks/{deck_id}`, `/deck-presets`, `/deck-presets/{preset_id}`, `/import/decklog`, `/trades`, `/trades/{trade_id}`). Sin dependencias HTTP externas nuevas en `Cargo.toml`: `/import/decklog` invoca `scripts/fetch_decklog.py` vía `tokio::process::Command`.
 - **Paridad obligatoria Local ↔ Firebase (`static/js/firebase-cloud.js` + `firestore.rules`):**
   - Mantener paridad entre endpoints de `src/api.rs` y `firebase-cloud.js` + reglas en `firestore.rules`:
     - Públicas solo lectura: `editions/{groupId}`, `metadata/catalog`, `metadata/prices`, `metadata/exchangeRate`.
+    - Pública lectura / escritura Admin (`isAdmin()` + `isValidDeckPreset()`): `deckPresets/{presetId}` (con fallback a `static/data/deck_presets.json` y `pushLocalDeckPresetsToFirestore`).
     - Solo lectura Admin: `metadata/audit`.
     - Privadas por usuario (`users/{userId}`): `collection/{productId}`, `decks/{deckId}`, `settings/{settingId}`, `trades/{tradeId}`.
   - En `POST /api/collection/{productId}`, tanto Rust como `firebase-cloud.js` deben preservar los campos existentes cuando se envían actualizaciones parciales (p. ej. `{ isWishlist, wishlistTargetQty }`).
 - **Scripts y GitHub Actions:**
-  - `scripts/fetch_and_sanitize_tcgcsv.py`, `scripts/fetch_clp_rate.py`, `scripts/export_static_catalog.py`, `scripts/sync_tcgcsv_to_firestore.py`, `scripts/sync_clp_rate_to_firestore.py`, `scripts/firebase_admin_helper.py`.
+  - `scripts/fetch_and_sanitize_tcgcsv.py`, `scripts/fetch_clp_rate.py`, `scripts/fetch_decklog.py`, `scripts/export_static_catalog.py`, `scripts/sync_tcgcsv_to_firestore.py`, `scripts/sync_clp_rate_to_firestore.py`, `scripts/firebase_admin_helper.py`.
   - Workflows: `.github/workflows/sync-tcgcsv-daily.yml` (`30 20 * * *` UTC) y `.github/workflows/sync-clp-rate-daily.yml` (`0 13 * * *` UTC).
 - **CLI y Deploy:** `./hocg` gestiona operación local y deploy (`start`, `stop`, `status`, `toggle`, `update`, `deploy`, `install-desktop`). En entornos sin binario global `firebase`, desplegar con `npx -y firebase-tools@latest deploy --only hosting` (o `firestore,hosting`) `--project hololive-ocg-tracker-sb` (producción: https://hololive-ocg-tracker-sb.web.app).
 
@@ -84,9 +91,10 @@ Toda modificación, corrección o nueva funcionalidad en este repositorio **DEBE
 Antes de dar por terminado cualquier cambio que afecte al código frontend/backend:
 1. Ejecutar `node --check` sobre todos los archivos `.js` nuevos o modificados.
 2. Confirmar ausencia de imports sin extensión `.js`, cero dependencias circulares entre módulos, cero imports entre vistas hermanas y que toda clave `actions.<prop>` invocada esté registrada en `static/js/main.js` (si se valida por regex en CLI, excluir la coincidencia de import `"actions.js"`).
-3. Ejecutar `cargo test --offline` (`4` unit tests en `src/sanitizer.rs` + `3` integration tests en `tests/db_integration.rs`).
+3. Ejecutar `cargo test --offline` (`4` unit tests en `src/sanitizer.rs` + `4` integration tests en `tests/db_integration.rs`).
 4. Verificar en navegador (`http://127.0.0.1:8080` en local y/o Firebase Preview/Hosting en cambios web) que todos los módulos `.js` responden HTTP `200` con `Content-Type` JavaScript válido (`0` respuestas `404`, `0` rewrites a `text/html`), `0` errores en consola y flujo funcional/visual validado en Desktop y Mobile (`393×852`), Light y Dark Mode.
 
 ### Pitfalls conocidos al verificar
 - **Imports Node de `static/js/`:** `static/js/core/state.js` lee `localStorage.getItem(...)` al evaluarse; en tests unitarios ad-hoc con Node ES Modules, definir `globalThis.localStorage` antes de importar módulos que dependan de `state.js`.
-- **Limpieza de BD local tras E2E:** si las pruebas en local modifican `collection`, `decks` o `trades`, restaurar el estado limpio en `resources/hololive_ocg.db` antes de cerrar la tarea.
+- **Binario local `./hocg`:** `./hocg start` prioriza `target/release/hololive-ocg-tracker` sobre `target/debug/`; tras modificar archivos en `src/`, recompilar `cargo build --release --offline` antes de iniciar `./hocg start`.
+- **Limpieza de BD local tras E2E:** si las pruebas en local modifican `collection`, `decks`, `deck_presets` o `trades`, restaurar el estado limpio en `resources/hololive_ocg.db` antes de cerrar la tarea.

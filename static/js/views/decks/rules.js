@@ -11,7 +11,27 @@ export function isLimitedSupportCard(card) {
 export function isUnlimitedCopyCard(card) {
   if (!card) return false;
   if (card.cardType === "Cheer" || card.zone === "cheer") return true;
+  const isHolomem = card.cardType === "Holomem" || card.cardType === "Buzz Holomem";
+  const isDebut = String(card.bloomLevel || "").trim().toLowerCase() === "debut";
+  if (!isHolomem || !isDebut) return false;
   return /you may include any number/i.test(String(card.effectText || ""));
+}
+
+export function canQuickFillMax4(card) {
+  if (!card) return false;
+  if (card.cardType === "Oshi Holomem" || card.cardType === "Cheer" || card.zone === "cheer") {
+    return false;
+  }
+  return !isUnlimitedCopyCard(card);
+}
+
+export function getQuickFillMax4Delta(deck, card) {
+  if (!deck || !canQuickFillMax4(card)) return 0;
+  const rules = evaluateDeckRules(deck);
+  const sameNum = getDeckCardNumberCount(deck, card.cardNumber, card.productId, "main");
+  const byCopyRule = Math.max(0, 4 - sameNum);
+  const byMainCap = Math.max(0, 50 - rules.mainCount);
+  return Math.min(byCopyRule, byMainCap);
 }
 
 export function getDeckCardNumberCount(deck, cardNumber, productId, zone) {

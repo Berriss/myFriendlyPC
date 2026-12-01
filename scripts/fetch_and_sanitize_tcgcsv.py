@@ -402,6 +402,31 @@ def reconcile_catalog_records(cleaned_records: list[dict[str, Any]]) -> None:
                         r["bloomLevel"] = known_bloom
                         r["sanitizedFlag"] = True
 
+        # 1b) Propagate [Extra] unlimited rule across Debut Holomem reprints
+        unlim_rule_text = "[Extra] You may include any number of this holomem in the deck"
+        has_unlimited_debut = any(
+            r.get("cardType") in ("Holomem", "Buzz Holomem")
+            and str(r.get("bloomLevel") or "").strip().lower() == "debut"
+            and "you may include any number" in str(r.get("effectText") or "").lower()
+            for r in group
+        )
+        if has_unlimited_debut:
+            for r in group:
+                is_debut = (
+                    r.get("cardType") in ("Holomem", "Buzz Holomem")
+                    and str(r.get("bloomLevel") or "").strip().lower() == "debut"
+                )
+                eff = str(r.get("effectText") or "")
+                if is_debut and "you may include any number" not in eff.lower():
+                    if not str(r.get("specialRules") or "").strip():
+                        r["specialRules"] = unlim_rule_text
+                    r["effectText"] = (
+                        f"{eff.rstrip()}\n\nSpecial Rules: {unlim_rule_text}"
+                        if eff.strip()
+                        else f"Special Rules: {unlim_rule_text}"
+                    )
+                    r["sanitizedFlag"] = True
+
         # 2) Color consistency across sets and UR printings
         override = lookup_card_number_color_override(cn)
         if override:

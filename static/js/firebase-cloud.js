@@ -51,9 +51,16 @@
 
   let collectionMap = new Map(); // productId -> CollectionEntry
   let decksList = [];
+  let deckPresetsList = [];
+  let deckPresetsLoaded = false;
+  let deckPresetsPromise = null;
+  let deckPresetsUnsub = null;
   let tradesList = [];
   let activeRate = { ...defaultRate };
   let unsubs = [];
+
+  const PRESET_COLOR_ORDER = ["White", "Green", "Red", "Blue", "Purple", "Yellow", "Colorless"];
+  const PRESET_TIER_RANK = { S: 1, A: 2, B: 3, C: 4, Fun: 5, Trial: 6 };
 
   function resolveEffectiveRate(metaRate, userRate) {
     if (userRate && Number(userRate.rateClpPerUsd) > 0) {
@@ -477,6 +484,31 @@
           const curBloom = String(r.bloomLevel || "").trim();
           if (isHolomem && ((bloomOverride && curBloom !== knownBloom) || !curBloom)) {
             r.bloomLevel = knownBloom;
+            r.sanitizedFlag = true;
+          }
+        }
+      }
+
+      const UNLIM_RULE_TEXT = "[Extra] You may include any number of this holomem in the deck";
+      const hasUnlimitedDebut = group.some(
+        (r) =>
+          (r.cardType === "Holomem" || r.cardType === "Buzz Holomem") &&
+          String(r.bloomLevel || "").trim().toLowerCase() === "debut" &&
+          /you may include any number/i.test(String(r.effectText || ""))
+      );
+      if (hasUnlimitedDebut) {
+        for (const r of group) {
+          const isDebutHolomem =
+            (r.cardType === "Holomem" || r.cardType === "Buzz Holomem") &&
+            String(r.bloomLevel || "").trim().toLowerCase() === "debut";
+          const eff = String(r.effectText || "");
+          if (isDebutHolomem && !/you may include any number/i.test(eff)) {
+            if (!String(r.specialRules || "").trim()) {
+              r.specialRules = UNLIM_RULE_TEXT;
+            }
+            r.effectText = eff.trim()
+              ? `${eff.trimEnd()}\n\nSpecial Rules: ${UNLIM_RULE_TEXT}`
+              : `Special Rules: ${UNLIM_RULE_TEXT}`;
             r.sanitizedFlag = true;
           }
         }
@@ -2145,6 +2177,125 @@
       }
     }
 
+    if (path === "/api/deck-presets" && method === "GET") {
+      await ensureDeckPresetsLoaded();
+      return deckPresetsList
+        .map(summarizeDeckPreset)
+        .sort((a, b) => {
+          const ra = PRESET_TIER_RANK[a.tier] || 9;
+          const rb = PRESET_TIER_RANK[b.tier] || 9;
+          if (ra !== rb) return ra - rb;
+          return String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")) || a.name.localeCompare(b.name);
+        });
+    }
+
+    if (path === "/api/deck-presets" && method === "POST") {
+      if (!isCurrentUserAdmin()) {
+        throw new Error("Acceso denegado: solo el administrador puede crear mazos recomendados.");
+      }
+      if (!db || !fbFsMod) {
+        throw new Error("Cloud Firestore no está disponible.");
+      }
+      const id = String(Date.now());
+      const docData = toFirestoreDeckPresetDoc(body);
+      const { doc, setDoc } = fbFsMod;
+      await setDoc(doc(db, "deckPresets", id), docData);
+      const created = { id, rawId: id, ...docData };
+      deckPresetsList = [created, ...deckPresetsList.filter((p) => String(p.rawId || p.id) !== id)];
+      deckPresetsLoaded = true;
+      return enrichDeckPresetDetail(created);
+    }
+
+    if (path.startsWith("/api/deck-presets/")) {
+      const idStr = decodeURIComponent(path.split("/").pop());
+      await ensureDeckPresetsLoaded();
+      const preset = deckPresetsList.find((p) => String(p.id) === idStr || String(p.rawId) === idStr);
+      if (method === "GET") {
+        if (!preset) throw new Error(`Deck preset ${idStr} not found`);
+        return enrichDeckPresetDetail(preset);
+      }
+      if (method === "PUT") {
+        if (!isCurrentUserAdmin()) {
+          throw new Error("Acceso denegado: solo el administrador puede editar mazos recomendados.");
+        }
+        if (!preset) throw new Error(`Deck preset ${idStr} not found`);
+        if (!db || !fbFsMod) {
+          throw new Error("Cloud Firestore no está disponible.");
+        }
+        const docData = toFirestoreDeckPresetDoc(body, preset.createdAt);
+        const targetRawId = String(preset.rawId || preset.id);
+        const { doc, setDoc } = fbFsMod;
+        await setDoc(doc(db, "deckPresets", targetRawId), docData);
+        Object.assign(preset, docData);
+        return enrichDeckPresetDetail({ ...preset, ...docData });
+      }
+      if (method === "DELETE") {
+        if (!isCurrentUserAdmin()) {
+          throw new Error("Acceso denegado: solo el administrador puede eliminar mazos recomendados.");
+        }
+        if (!db || !fbFsMod) {
+          throw new Error("Cloud Firestore no está disponible.");
+        }
+        const targetRawId = String(preset?.rawId || idStr);
+        const { doc, deleteDoc } = fbFsMod;
+        await deleteDoc(doc(db, "deckPresets", targetRawId));
+        deckPresetsList = deckPresetsList.filter((p) => String(p.rawId || p.id) !== targetRawId && String(p.id) !== idStr);
+        return { deleted: true };
+      }
+    }
+
+    if (path === "/api/import/decklog" && method === "POST") {
+      if (!isCurrentUserAdmin()) {
+        throw new Error("Acceso denegado: solo el administrador puede importar desde Deck Log.");
+      }
+      const proxyUrl =
+        typeof window !== "undefined" ? String(window.HOLOLIVE_DECKLOG_PROXY_URL || "").trim() : "";
+      if (!proxyUrl) {
+        throw new Error(
+          "En modo online sin proxy configurado (Fase 2), carga la receta desde Mis Mazos o pegando lista/JSON. La importación directa por código Deck Log funciona en modo local (./hocg)."
+        );
+      }
+      const res = await fetch(proxyUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          codeOrUrl: body.codeOrUrl || "",
+          region: body.region || "",
+        }),
+      });
+      if (!res.ok) {
+        let msg = `Error HTTP ${res.status} en proxy Deck Log`;
+        try {
+          const err = await res.json();
+          if (err?.error) msg = err.error;
+        } catch (_) {}
+        throw new Error(msg);
+      }
+      const rawRes = await res.json();
+      const unresolvedCodes = [];
+      const oshiCard = rawRes.oshiCardNumber
+        ? resolveCardByNumber(rawRes.oshiCardNumber, "oshi", 1)
+        : null;
+      if (rawRes.oshiCardNumber && !oshiCard) {
+        unresolvedCodes.push(rawRes.oshiCardNumber);
+      }
+      const resolvedCards = [];
+      for (const entry of rawRes.cards || []) {
+        const zone = entry.zone === "cheer" ? "cheer" : "main";
+        const found = resolveCardByNumber(entry.cardNumber, zone, Number(entry.quantity || 1));
+        if (found) resolvedCards.push(found);
+        else if (entry.cardNumber) unresolvedCodes.push(entry.cardNumber);
+      }
+      return {
+        code: String(rawRes.code || ""),
+        region: String(rawRes.region || "en"),
+        title: String(rawRes.title || ""),
+        oshiCard,
+        cards: resolvedCards,
+        unresolvedCodes,
+      };
+    }
+
     if (path === "/api/trades" && method === "GET") {
       const enriched = tradesList
         .map(enrichTradeDetail)
@@ -2317,6 +2468,291 @@
     };
   }
 
+  function resolveCardByNumber(cardNumber, zone, quantity) {
+    const clean = String(cardNumber || "").trim().toUpperCase();
+    if (!clean) return null;
+    const matches = cardsList
+      .filter((c) => c.itemCategory === "card" && String(c.cardNumber || "").trim().toUpperCase() === clean)
+      .sort((a, b) => {
+        const pa = PARALLEL_RARITIES.has(a.rarity) ? 1 : 0;
+        const pb = PARALLEL_RARITIES.has(b.rarity) ? 1 : 0;
+        if (pa !== pb) return pa - pb;
+        const prA = a.rarity === "P" ? 1 : 0;
+        const prB = b.rarity === "P" ? 1 : 0;
+        if (prA !== prB) return prA - prB;
+        return Number(a.productId) - Number(b.productId);
+      });
+    if (!matches.length) return null;
+    const normalizedZone = zone === "oshi" ? "oshi" : zone === "cheer" ? "cheer" : "main";
+    const qty = normalizedZone === "oshi" ? 1 : Math.max(1, Number(quantity || 1));
+    return formatDeckCardDetail(matches[0].productId, normalizedZone, qty);
+  }
+
+  function collectPresetColors(oshiCard, cards) {
+    const found = new Set();
+    let hasColorless = false;
+    const addColorStr = (raw) => {
+      for (const part of String(raw || "").split("/")) {
+        const trimmed = part.trim();
+        if (!trimmed) continue;
+        if (trimmed.toLowerCase() === "colorless") hasColorless = true;
+        else found.add(trimmed);
+      }
+    };
+
+    if (oshiCard) addColorStr(oshiCard.color);
+    for (const item of cards || []) {
+      if (item.zone !== "cheer" && (item.cardType === "Holomem" || item.cardType === "Buzz Holomem")) {
+        addColorStr(item.color);
+      }
+    }
+    if (found.size === 0 && hasColorless) found.add("Colorless");
+
+    const ordered = [];
+    for (const canonical of PRESET_COLOR_ORDER) {
+      if (found.has(canonical)) {
+        ordered.push(canonical);
+        found.delete(canonical);
+      }
+    }
+    return ordered.concat(Array.from(found).sort());
+  }
+
+  function computePresetMetrics(oshiCard, cards) {
+    const colors = collectPresetColors(oshiCard, cards);
+    let mainCount = 0;
+    let cheerCount = 0;
+    let estimatedCost = 0;
+    let totalRequiredCopies = 0;
+    let ownedCopies = 0;
+    let missingUniqueCount = 0;
+
+    if (oshiCard) {
+      totalRequiredCopies += 1;
+      estimatedCost += Number(oshiCard.marketPrice || 0);
+      if (Number(oshiCard.ownedQuantity || 0) > 0) ownedCopies += 1;
+      else missingUniqueCount += 1;
+    }
+
+    for (const item of cards || []) {
+      const qty = Math.max(0, Number(item.quantity || 0));
+      if (qty === 0) continue;
+      if (item.zone === "cheer") cheerCount += qty;
+      else mainCount += qty;
+      const have = Math.max(0, Number(item.ownedQuantity || 0));
+      totalRequiredCopies += qty;
+      ownedCopies += Math.min(qty, have);
+      if (have < qty) missingUniqueCount += 1;
+      estimatedCost += qty * Number(item.marketPrice || 0);
+    }
+
+    return {
+      colors,
+      mainCount,
+      cheerCount,
+      estimatedCostUsd: round2(estimatedCost),
+      ownedCopies,
+      totalRequiredCopies,
+      missingCopiesCount: Math.max(0, totalRequiredCopies - ownedCopies),
+      missingUniqueCount,
+      ownedCoveragePct: totalRequiredCopies > 0 ? (ownedCopies / totalRequiredCopies) * 100 : 0,
+    };
+  }
+
+  function toFirestoreDeckPresetDoc(preset, existingCreatedAt = null) {
+    const now = new Date().toISOString().slice(0, 64);
+    const name = String(preset?.name || "").trim().slice(0, 120);
+    if (!name) throw new Error("El nombre del mazo recomendado no puede estar vacío.");
+
+    const presetType = String(preset?.presetType || "recommended").trim().toLowerCase() === "trial" ? "trial" : "recommended";
+    const tier = ["S", "A", "B", "C", "Fun", "Trial"].includes(String(preset?.tier || "").trim())
+      ? String(preset.tier).trim()
+      : "A";
+    const difficulty = ["Principiante", "Intermedio", "Avanzado"].includes(String(preset?.difficulty || "").trim())
+      ? String(preset.difficulty).trim()
+      : "Intermedio";
+    const region = String(preset?.decklogRegion || "").trim().toLowerCase();
+    const decklogRegion = region === "en" || region === "jp" ? region : "";
+
+    let oshiProductId = Number(preset?.oshiProductId);
+    oshiProductId = Number.isInteger(oshiProductId) && oshiProductId > 0 ? oshiProductId : null;
+    let oshiCardNumber = String(preset?.oshiCardNumber || "").trim().slice(0, 32);
+    if (!oshiProductId && oshiCardNumber) {
+      const resolvedOshi = resolveCardByNumber(oshiCardNumber, "oshi", 1);
+      if (resolvedOshi) oshiProductId = resolvedOshi.productId;
+    } else if (oshiProductId && !oshiCardNumber) {
+      oshiCardNumber = String(cardsById.get(oshiProductId)?.cardNumber || "").slice(0, 32);
+    }
+
+    const merged = new Map();
+    const ordered = [];
+    for (const raw of preset?.cards || []) {
+      const pid = Math.trunc(Number(raw?.productId));
+      const qtyRaw = Math.trunc(Number(raw?.quantity || 0));
+      if (!Number.isInteger(pid) || pid <= 0 || qtyRaw <= 0) continue;
+      const zone = String(raw?.zone || "main") === "cheer" ? "cheer" : "main";
+      const qty = Math.max(1, Math.min(50, qtyRaw));
+      const cn = String(raw?.cardNumber || cardsById.get(pid)?.cardNumber || "").trim().slice(0, 32);
+      const key = `${pid}:${zone}`;
+      if (merged.has(key)) {
+        const prev = merged.get(key);
+        prev.quantity = Math.min(50, prev.quantity + qty);
+        if (!prev.cardNumber && cn) prev.cardNumber = cn;
+      } else {
+        const item = { productId: pid, cardNumber: cn, zone, quantity: qty };
+        merged.set(key, item);
+        ordered.push(item);
+      }
+      if (ordered.length >= 100) break;
+    }
+
+    const createdAtRaw = existingCreatedAt || (typeof preset?.createdAt === "string" ? preset.createdAt : "");
+    const createdAt = (createdAtRaw || now).slice(0, 64);
+
+    return {
+      name,
+      presetType,
+      tier,
+      difficulty,
+      playstyle: String(preset?.playstyle || "").trim().slice(0, 60),
+      oshiProductId,
+      oshiCardNumber,
+      decklogCode: String(preset?.decklogCode || "").trim().slice(0, 32),
+      decklogRegion,
+      summary: String(preset?.summary || "").trim().slice(0, 300),
+      mulligan: String(preset?.mulligan || "").trim().slice(0, 800),
+      gameplan: String(preset?.gameplan || "").trim().slice(0, 2000),
+      upgrades: String(preset?.upgrades || "").trim().slice(0, 1000),
+      cards: ordered,
+      createdAt,
+      updatedAt: now,
+    };
+  }
+
+  function enrichDeckPresetDetail(preset) {
+    const oshiPid = preset.oshiProductId ? Number(preset.oshiProductId) : null;
+    const oshiCard = oshiPid
+      ? formatDeckCardDetail(oshiPid, "oshi", 1)
+      : preset.oshiCardNumber
+        ? resolveCardByNumber(preset.oshiCardNumber, "oshi", 1)
+        : null;
+    const cards = (preset.cards || []).map((item) => {
+      const zone = item.zone === "cheer" ? "cheer" : "main";
+      if (item.productId && cardsById.has(Number(item.productId))) {
+        return formatDeckCardDetail(item.productId, zone, item.quantity);
+      }
+      if (item.cardNumber) {
+        return resolveCardByNumber(item.cardNumber, zone, item.quantity) || formatDeckCardDetail(item.productId || 0, zone, item.quantity);
+      }
+      return formatDeckCardDetail(item.productId || 0, zone, item.quantity);
+    });
+    const metrics = computePresetMetrics(oshiCard, cards);
+    return {
+      id: preset.id ?? preset.rawId,
+      name: preset.name || "Mazo",
+      presetType: preset.presetType || "recommended",
+      tier: preset.tier || "A",
+      difficulty: preset.difficulty || "Intermedio",
+      playstyle: preset.playstyle || "",
+      oshiProductId: oshiCard?.productId ?? oshiPid ?? null,
+      oshiName: oshiCard?.name || null,
+      oshiCardNumber: preset.oshiCardNumber || oshiCard?.cardNumber || "",
+      oshiColor: oshiCard?.color || null,
+      oshiImageUrl: oshiCard?.imageUrl || null,
+      colors: metrics.colors,
+      decklogCode: preset.decklogCode || "",
+      decklogRegion: preset.decklogRegion || "",
+      summary: preset.summary || "",
+      mulligan: preset.mulligan || "",
+      gameplan: preset.gameplan || "",
+      upgrades: preset.upgrades || "",
+      mainCount: metrics.mainCount,
+      cheerCount: metrics.cheerCount,
+      estimatedCostUsd: metrics.estimatedCostUsd,
+      ownedCopies: metrics.ownedCopies,
+      totalRequiredCopies: metrics.totalRequiredCopies,
+      missingCopiesCount: metrics.missingCopiesCount,
+      missingUniqueCount: metrics.missingUniqueCount,
+      ownedCoveragePct: metrics.ownedCoveragePct,
+      oshiCard,
+      cards,
+      createdAt: preset.createdAt || "",
+      updatedAt: preset.updatedAt || "",
+    };
+  }
+
+  function summarizeDeckPreset(preset) {
+    const detail = enrichDeckPresetDetail(preset);
+    const { oshiCard: _oc, cards: _c, ...summary } = detail;
+    return summary;
+  }
+
+  async function ensureDeckPresetsLoaded(forceRefresh = false) {
+    if (deckPresetsLoaded && !forceRefresh) return deckPresetsList;
+    if (deckPresetsPromise && !forceRefresh) return deckPresetsPromise;
+
+    deckPresetsPromise = (async () => {
+      try {
+        const mods = await Promise.race([
+          ensureFirebaseModules(),
+          new Promise((resolve) => setTimeout(() => resolve(null), 4000)),
+        ]);
+        if (mods && mods.db && mods.fbFsMod) {
+          const { collection, getDocs, onSnapshot } = mods.fbFsMod;
+          const ref = collection(mods.db, "deckPresets");
+          const snap = await getDocs(ref);
+          const list = [];
+          snap.forEach((d) => {
+            const data = d.data() || {};
+            list.push({ id: d.id, rawId: d.id, ...data });
+          });
+          deckPresetsList = list;
+          deckPresetsLoaded = true;
+
+          if (!deckPresetsUnsub) {
+            deckPresetsUnsub = onSnapshot(
+              ref,
+              (liveSnap) => {
+                const liveList = [];
+                liveSnap.forEach((d) => {
+                  const data = d.data() || {};
+                  liveList.push({ id: d.id, rawId: d.id, ...data });
+                });
+                deckPresetsList = liveList;
+                deckPresetsLoaded = true;
+                window.onCloudDataChanged?.();
+              },
+              (err) => console.warn("Firestore deckPresets listener warning:", err?.message || err)
+            );
+          }
+          return deckPresetsList;
+        }
+      } catch (err) {
+        console.warn("Firestore deckPresets fallback to /data/deck_presets.json:", err?.message || err);
+      }
+
+      try {
+        const res = await fetch("/data/deck_presets.json");
+        if (res.ok) {
+          const parsed = await res.json();
+          deckPresetsList = Array.isArray(parsed)
+            ? parsed.map((p, idx) => ({ id: p.id || `static_${idx + 1}`, rawId: String(p.id || `static_${idx + 1}`), ...p }))
+            : [];
+        } else {
+          deckPresetsList = [];
+        }
+      } catch (_) {
+        deckPresetsList = [];
+      }
+      deckPresetsLoaded = true;
+      return deckPresetsList;
+    })().finally(() => {
+      deckPresetsPromise = null;
+    });
+
+    return deckPresetsPromise;
+  }
+
   async function signInWithGoogle() {
     if (!auth || !fbAuthMod) {
       throw new Error("Firebase Auth no está inicializado aún.");
@@ -2385,6 +2821,25 @@
     return pushed;
   }
 
+  async function pushLocalDeckPresetsToFirestore(presets) {
+    if (!currentUser || !db || !fbFsMod) {
+      throw new Error("Inicia sesión con Google primero para sincronizar mazos recomendados.");
+    }
+    if (!isCurrentUserAdmin()) {
+      throw new Error("Acceso denegado: solo el administrador puede sincronizar mazos recomendados.");
+    }
+    await ensureCatalogLoaded();
+    const { doc, setDoc } = fbFsMod;
+    let pushed = 0;
+    for (const preset of presets || []) {
+      const docId = `local_${preset.id}`;
+      const docData = toFirestoreDeckPresetDoc(preset);
+      await setDoc(doc(db, "deckPresets", docId), docData);
+      pushed += 1;
+    }
+    return pushed;
+  }
+
   const initPromise = (async () => {
     await detectRuntimeMode();
     if (useCloudBackend) {
@@ -2408,6 +2863,7 @@
     pushLocalCollectionToFirestore,
     pushLocalDecksToFirestore,
     pushLocalTradesToFirestore,
+    pushLocalDeckPresetsToFirestore,
     handleRequest,
   };
 })();

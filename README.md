@@ -17,9 +17,10 @@ Aplicación web en **Rust + SQLite 3** (modo local) y **Firebase Hosting + Cloud
   - Filtros contextuales por estado, categoría, edición y rareza con botón **Limpiar filtros** fijo, selector Quick-Add por carta (`×1+`) y limpieza de metas completadas.
   - **Controles Wishlist unificados en toda la app:** desde Catálogo (Grid/Lista), Mi Colección, Modal de Carta, Wishlist o Quick-Add puedes sumar/restar múltiples copias buscadas (`− ×N +`); al restar desde `×1` se quita la carta automáticamente.
   - Generador selectivo de **Wishlist PDF** estilo playmat de 5 columnas paginado y sin precios, listo para compartir en grupos.
-- **Constructor de Mazos (Deck Builder Studio):**
-  - Validación en vivo de reglas estándar (*1 Oshi · 50 Main · 20 Cheer* y límite de copias), filtros `LIMITED` y `Bloom Level`, vista previa estilo Bushiroad y gráficos de **Bloom Curve**, distribución de colores y **Cheer Ratio**.
-  - Envío directo de cartas faltantes del mazo a tu **Wishlist** con la cantidad requerida, además de duplicado e importación/exportación en texto o JSON.
+- **Constructor de Mazos (Deck Builder Studio & Mazos Recomendados):**
+  - Validación en vivo de reglas estándar (*1 Oshi · 50 Main · 20 Cheer* y límite de copias), botón rápido **`×4`** para cartas del Main Deck con tope de 4 copias, filtros `LIMITED` y `Bloom Level`, vista previa estilo Bushiroad y gráficos de **Bloom Curve**, distribución de colores y **Cheer Ratio**.
+  - Apartado público **Trial & Recomendados** con filtros por **Color**, **Tier** y **Precio estimado de armado**, guía estratégica (`Mulligan`, `Gameplan`, `Upgrades`), clonado rápido **"Usar como base (Copiar y Editar)"** y publicación restringida a Administrador (desde *Mis Mazos*, lista/JSON o importación directa de **Bushiroad Deck Log** en modo local vía [fetch_decklog.py](scripts/fetch_decklog.py)).
+  - CTA prominente en Studio y Vista Previa para enviar de una vez todas las cartas faltantes del mazo a tu **Wishlist** con la cantidad requerida.
 - **Trading (Analítica Worth):**
   - Registro de compras, ventas e intercambios con buscador paginado de cartas, evaluación automática (`Worth` / `Parejo` / `No Worth`) comparando precios de hoy vs. fecha del trato, y sincronización/reversión sobre tu Colección y Wishlist.
 - **Auditoría TCGCSV (solo Administrador):**
@@ -31,7 +32,7 @@ Aplicación web en **Rust + SQLite 3** (modo local) y **Firebase Hosting + Cloud
 - **Consola Firebase:** https://console.firebase.google.com/project/hololive-ocg-tracker-sb/overview
 - **Base de datos en la nube (Cloud Firestore):**
   - Privada por usuario: `users/{uid}/collection`, `users/{uid}/decks`, `users/{uid}/trades`, `users/{uid}/settings/exchangeRate`.
-  - Catálogo y tasas diarias públicas (solo lectura en web, escritura por Admin SDK): `editions/{groupId}`, `metadata/catalog`, `metadata/prices`, `metadata/exchangeRate`.
+  - Catálogo, tasas y recetas recomendadas públicas (lectura pública, escritura restringida a Admin SDK o Administrador en [firestore.rules](firestore.rules)): `editions/{groupId}`, `metadata/catalog`, `metadata/prices`, `metadata/exchangeRate`, `deckPresets/{presetId}`.
   - Reporte de auditoría (solo lectura Administrador en [firestore.rules](firestore.rules)): `metadata/audit`.
 - **Acceso:** Haz clic en **"Iniciar sesión con Google"** en la barra superior para sincronizar tu colección, wishlist, mazos, trades y tasa CLP en tiempo real desde cualquier dispositivo.
 - **Actualización diaria automática (GitHub Actions + Firebase Admin):**
@@ -84,6 +85,6 @@ Solo necesitas un comando desde la carpeta del proyecto (o usar el acceso direct
 ## Datos Locales
 
 Toda la información descargada y tus registros locales viven en `resources/` (y los JSON optimizados en `static/data/` para Firebase Hosting):
-- `resources/hololive_ocg.db` — Base de datos local SQLite 3 (catálogo, colección, wishlist, mazos, trades, auditoría y tasa USD→CLP).
+- `resources/hololive_ocg.db` — Base de datos local SQLite 3 (catálogo, colección, wishlist, mazos, mazos recomendados, trades, auditoría y tasa USD→CLP).
 - `resources/cards_cleaned.csv` y `resources/cards_cleaned.json` — Dataset saneado.
 - `resources/editions/` — JSON y CSV originales por cada una de las 26 ediciones.

@@ -1,7 +1,7 @@
 import { renderPagination } from "../../components/card-ui.js";
 import { actions } from "../../core/actions.js";
 import { apiFetch, showSnackbar } from "../../core/api.js";
-import { escapeHtml, fmtMoney } from "../../core/formatters.js";
+import { escapeHtml, fmtMoney, wishHeartSvg } from "../../core/formatters.js";
 import { state } from "../../core/state.js";
 import {
   renderCheerRatioChartHtml,
@@ -9,8 +9,10 @@ import {
   renderMiniCheerRatioHtml,
 } from "./charts.js";
 import {
+  canQuickFillMax4,
   evaluateDeckRules,
   getDeckCardNumberCount,
+  getQuickFillMax4Delta,
   groupDeckCards,
   isLimitedSupportCard,
   isUnlimitedCopyCard,
@@ -262,6 +264,8 @@ function renderDeckPickerActionHtml(card) {
   const zone = card.cardType === "Cheer" ? "cheer" : "main";
   const rules = evaluateDeckRules(state.editingDeck);
   const zoneFull = zone === "cheer" ? rules.cheerCount >= 20 : rules.mainCount >= 50;
+  const showMax4 = canQuickFillMax4(card);
+  const max4Delta = showMax4 ? getQuickFillMax4Delta(state.editingDeck, card) : 0;
 
   if (qty <= 0) {
     if (zone === "cheer") {
@@ -269,6 +273,13 @@ function renderDeckPickerActionHtml(card) {
         <div class="deck-cheer-add-row">
           <button class="deck-add-btn" data-pick-delta="1" data-pick-pid="${card.productId}" type="button" ${zoneFull ? "disabled" : ""}>+ Añadir</button>
           <button class="deck-quick-cheer-btn" data-pick-delta="5" data-pick-pid="${card.productId}" type="button" title="Añadir hasta 5 copias de este Cheer" ${zoneFull ? "disabled" : ""}>+5</button>
+        </div>`;
+    }
+    if (showMax4) {
+      return `
+        <div class="deck-cheer-add-row">
+          <button class="deck-add-btn" data-pick-delta="1" data-pick-pid="${card.productId}" type="button" ${zoneFull ? "disabled" : ""}>+ Añadir</button>
+          <button class="deck-quick-max4-btn" data-pick-max4="${card.productId}" type="button" title="Agregar máximo posible (hasta 4 copias)" ${max4Delta <= 0 ? "disabled" : ""}>×4</button>
         </div>`;
     }
     return `<button class="deck-add-btn" data-pick-delta="1" data-pick-pid="${card.productId}" type="button" ${zoneFull ? "disabled" : ""}>+ Añadir</button>`;
@@ -290,6 +301,16 @@ function renderDeckPickerActionHtml(card) {
         <span class="deck-inline-count">${qty}</span>
         <button class="deck-inline-btn" data-pick-delta="1" data-pick-pid="${card.productId}" type="button" aria-label="Sumar copia" title="${escapeHtml(capTitle)}" ${atCap ? "disabled" : ""}>+</button>
         <button class="deck-quick-cheer-btn is-inline" data-pick-delta="5" data-pick-pid="${card.productId}" type="button" aria-label="Sumar 5 copias" title="Añadir hasta 5 Cheers" ${zoneFull ? "disabled" : ""}>+5</button>
+      </div>`;
+  }
+
+  if (showMax4) {
+    return `
+      <div class="deck-inline-stepper is-max4-stepper">
+        <button class="deck-inline-btn" data-pick-delta="-1" data-pick-pid="${card.productId}" type="button" aria-label="Quitar copia">−</button>
+        <span class="deck-inline-count">${qty}/4</span>
+        <button class="deck-inline-btn" data-pick-delta="1" data-pick-pid="${card.productId}" type="button" aria-label="Sumar copia" title="${escapeHtml(capTitle)}" ${atCap ? "disabled" : ""}>+</button>
+        <button class="deck-quick-max4-btn is-inline" data-pick-max4="${card.productId}" type="button" aria-label="Completar hasta 4 copias" title="Completar hasta 4 copias" ${max4Delta <= 0 ? "disabled" : ""}>×4</button>
       </div>`;
   }
 
@@ -333,6 +354,12 @@ function bindDeckPickerActionEvents(container, card) {
       e.stopPropagation();
       const delta = Number(btn.getAttribute("data-pick-delta"));
       adjustCardInEditingDeck(card, delta);
+    });
+  });
+  container.querySelectorAll("[data-pick-max4]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      adjustCardInEditingDeck(card, 4, { clampToMax: true });
     });
   });
 }
@@ -441,7 +468,7 @@ export function selectOshiForDeck(card) {
   }
 }
 
-export function adjustCardInEditingDeck(cardOrItem, delta) {
+export function adjustCardInEditingDeck(cardOrItem, delta, { clampToMax = false } = {}) {
   if (!state.editingDeck || !cardOrItem || !delta) return;
   if (cardOrItem.cardType === "Oshi Holomem") {
     if (delta > 0) selectOshiForDeck(cardOrItem);
@@ -470,16 +497,28 @@ export function adjustCardInEditingDeck(cardOrItem, delta) {
         return;
       }
       delta = Math.min(delta, 20 - rules.cheerCount);
-    }
-    if (zone === "main" && rules.mainCount + delta > 50) {
-      showSnackbar("Main Deck completo (máximo 50 cartas).");
-      return;
-    }
-    if (!unlimited && zone === "main") {
-      const sameNum = getDeckCardNumberCount(deck, cardOrItem.cardNumber, pid, "main");
-      if (sameNum + delta > 4) {
-        showSnackbar(`Límite oficial: máximo 4 copias de ${cardOrItem.cardNumber || cardOrItem.name}.`);
+    } else if (clampToMax) {
+      const maxAdd = getQuickFillMax4Delta(deck, cardOrItem);
+      if (maxAdd <= 0) {
+        if (rules.mainCount >= 50) {
+          showSnackbar("Main Deck completo (máximo 50 cartas).");
+        } else {
+          showSnackbar(`Límite oficial: máximo 4 copias de ${cardOrItem.cardNumber || cardOrItem.name}.`);
+        }
         return;
+      }
+      delta = maxAdd;
+    } else {
+      if (rules.mainCount + delta > 50) {
+        showSnackbar("Main Deck completo (máximo 50 cartas).");
+        return;
+      }
+      if (!unlimited) {
+        const sameNum = getDeckCardNumberCount(deck, cardOrItem.cardNumber, pid, "main");
+        if (sameNum + delta > 4) {
+          showSnackbar(`Límite oficial: máximo 4 copias de ${cardOrItem.cardNumber || cardOrItem.name}.`);
+          return;
+        }
       }
     }
   }
@@ -583,10 +622,14 @@ export function renderDeckPanel() {
   if (totEl) totEl.textContent = fmtMoney(rules.totalCostUsd);
   if (misEl) misEl.textContent = fmtMoney(rules.missingCostUsd);
   if (wishBtn) {
-    wishBtn.disabled = rules.missingCards.length === 0;
-    wishBtn.textContent = rules.missingCards.length
-      ? `♥ Faltantes (${rules.missingCards.length})`
-      : "♥ Completo";
+    const missingUnique = rules.missingCards.length;
+    const missingCopies = rules.missingCards.reduce((sum, m) => sum + Number(m.missingQty || 0), 0);
+    wishBtn.disabled = missingUnique === 0;
+    wishBtn.classList.toggle("is-complete", missingUnique === 0);
+    wishBtn.innerHTML =
+      missingUnique > 0
+        ? `${wishHeartSvg(true)}<span>Agregar ${missingUnique} ${missingUnique === 1 ? "carta faltante" : "cartas faltantes"} (${missingCopies} ${missingCopies === 1 ? "copia" : "copias"}) a mi Wishlist</span>`
+        : `<span>✓ Ya tienes todas las cartas del mazo</span>`;
   }
 
   // Oshi slot
@@ -702,6 +745,14 @@ export function renderDeckPanel() {
     });
   });
 
+  listHost.querySelectorAll("[data-panel-max4]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = btn.getAttribute("data-panel-max4");
+      const target = byKey.get(key);
+      if (target) adjustCardInEditingDeck(target, 4, { clampToMax: true });
+    });
+  });
+
   listHost.querySelectorAll("[data-panel-zoom]").forEach((el) => {
     el.addEventListener("click", () => {
       actions.openCardModal?.(Number(el.getAttribute("data-panel-zoom")));
@@ -715,6 +766,8 @@ function renderDeckPanelListRow(deck, rules, item) {
   const sameNumCount = unlimited ? item.quantity : getDeckCardNumberCount(deck, item.cardNumber, item.productId, "main");
   const zoneFull = zone === "cheer" ? rules.cheerCount >= 20 : rules.mainCount >= 50;
   const disablePlus = (!unlimited && sameNumCount >= 4) || zoneFull;
+  const showMax4 = canQuickFillMax4(item);
+  const max4Delta = showMax4 ? getQuickFillMax4Delta(deck, item) : 0;
   const owned = Number(item.ownedQuantity || 0);
   const ok = owned >= item.quantity;
   const isLimited = isLimitedSupportCard(item);
@@ -743,7 +796,9 @@ function renderDeckPanelListRow(deck, rules, item) {
         ${
           zone === "cheer"
             ? `<button class="deck-quick-cheer-btn is-panel" data-panel-key="${escapeHtml(itemKey)}" data-panel-qty="5" type="button" title="Añadir hasta 5 Cheers" ${zoneFull ? "disabled" : ""}>+5</button>`
-            : ""
+            : showMax4 && max4Delta > 0
+              ? `<button class="deck-quick-max4-btn is-panel" data-panel-max4="${escapeHtml(itemKey)}" type="button" title="Completar hasta 4 copias">×4</button>`
+              : ""
         }
       </div>
     </div>`;
