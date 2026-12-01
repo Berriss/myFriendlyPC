@@ -3,7 +3,9 @@ use crate::importer;
 use crate::models::{
     AdjustCollectionRequest, AuditReport, CardFilterParams, CardRecord, CardWithCollection,
     CardsPageResponse, CollectionEntry, CollectionExportPayload, ColorBreakdown, DeckCardItem,
-    DeckDetail, DeckPresetDetail, DeckPresetSummary, DeckSummary, EditionStats,
+    DeckDetail, DeckPresetDetail, DeckPresetMulliganInput, DeckPresetMulliganItem,
+    DeckPresetMulliganStored, DeckPresetReplacementInput, DeckPresetReplacementItem,
+    DeckPresetReplacementStored, DeckPresetSummary, DeckSummary, EditionStats,
     ExchangeRateConfig, FacetCount, FilterFacets, ImportDeckLogRequest, ImportDeckLogResponse,
     KpiSummary, RarityBreakdown, SaveDeckPresetRequest, SaveDeckRequest, SaveTradeItemInput,
     SaveTradeRequest, SaveTradeResponse, TopCardHighlight, TradeDetail, TradeItemEnriched,
@@ -1560,7 +1562,114 @@ struct ValidatedPreset {
     mulligan: String,
     gameplan: String,
     upgrades: String,
+    replacement_options: Vec<DeckPresetReplacementStored>,
+    mulligan_first: Vec<DeckPresetMulliganStored>,
+    mulligan_second: Vec<DeckPresetMulliganStored>,
     cards: Vec<(i64, String, String, i64)>,
+}
+
+fn resolve_preset_card_ref(
+    db: &Database,
+    raw_pid: i64,
+    raw_cn: Option<&str>,
+) -> Result<Option<(i64, String)>> {
+    let mut pid = if raw_pid > 0 { raw_pid } else { 0 };
+    let mut cn: String = raw_cn.unwrap_or("").trim().chars().take(32).collect();
+
+    if pid > 0 {
+        let found_cn = db.query_row_opt(
+            "SELECT card_number FROM cards WHERE product_id = ?1",
+            &[SqlValue::from(pid)],
+            |r| Ok(r.get_string(0)),
+        )?;
+        match found_cn {
+            Some(db_cn) => {
+                if cn.is_empty() {
+                    cn = db_cn.chars().take(32).collect();
+                }
+                return Ok(Some((pid, cn)));
+            }
+            None => {
+                pid = 0;
+            }
+        }
+    }
+
+    if pid <= 0 && !cn.is_empty() {
+        if let Some(resolved) = resolve_card_by_number(db, &cn, "main", 1)? {
+            return Ok(Some((
+                resolved.product_id,
+                resolved.card_number.chars().take(32).collect(),
+            )));
+        }
+    }
+    Ok(None)
+}
+
+fn normalize_preset_replacements(
+    db: &Database,
+    raw: Option<&[DeckPresetReplacementInput]>,
+) -> Result<Vec<DeckPresetReplacementStored>> {
+    let mut order: Vec<i64> = Vec::new();
+    let mut by_pid: HashMap<i64, DeckPresetReplacementStored> = HashMap::new();
+
+    for item in raw.unwrap_or(&[]) {
+        let Some((pid, cn)) = resolve_preset_card_ref(db, item.product_id, item.card_number.as_deref())? else {
+            continue;
+        };
+        let note = trim_limit(&item.note, 400);
+        if let Some(existing) = by_pid.get_mut(&pid) {
+            if !note.is_empty() {
+                existing.note = note;
+            }
+            if existing.card_number.is_empty() && !cn.is_empty() {
+                existing.card_number = cn;
+            }
+        } else {
+            if order.len() >= 30 {
+                continue;
+            }
+            order.push(pid);
+            by_pid.insert(
+                pid,
+                DeckPresetReplacementStored {
+                    product_id: pid,
+                    card_number: cn,
+                    note,
+                },
+            );
+        }
+    }
+
+    Ok(order
+        .into_iter()
+        .filter_map(|pid| by_pid.remove(&pid))
+        .collect())
+}
+
+fn normalize_preset_mulligan_list(
+    db: &Database,
+    raw: Option<&[DeckPresetMulliganInput]>,
+) -> Result<Vec<DeckPresetMulliganStored>> {
+    let mut seen: HashSet<i64> = HashSet::new();
+    let mut out = Vec::new();
+
+    for item in raw.unwrap_or(&[]) {
+        let Some((pid, cn)) = resolve_preset_card_ref(db, item.product_id, item.card_number.as_deref())? else {
+            continue;
+        };
+        if seen.insert(pid) {
+            out.push(DeckPresetMulliganStored {
+                product_id: pid,
+                card_number: cn,
+            });
+            if out.len() >= 25 {
+                break;
+            }
+        }
+    }
+
+    Ok(out)
 }
 
 fn validate_preset_request(
@@ -1682,6 +1791,11 @@ fn validate_preset_request(
         }
     }
 
+    let replacement_options =
+        normalize_preset_replacements(db, body.replacement_options.as_deref())?;
+    let mulligan_first = normalize_preset_mulligan_list(db, body.mulligan_first.as_deref())?;
+    let mulligan_second = normalize_preset_mulligan_list(db, body.mulligan_second.as_deref())?;
+
     Ok(ValidatedPreset {
         name: name.to_string(),
         preset_type,
@@ -1692,12 +1806,58 @@ fn validate_preset_request(
         oshi_card_number,
         decklog_code: trim_limit(&body.decklog_code, 32),
         decklog_region,
-        summary: trim_limit(&body.summary, 300),
+        summary: trim_limit(&body.summary, 400),
         mulligan: trim_limit(&body.mulligan, 800),
         gameplan: trim_limit(&body.gameplan, 2000),
         upgrades: trim_limit(&body.upgrades, 1000),
+        replacement_options,
+        mulligan_first,
+        mulligan_second,
         cards,
     })
+}
+
+fn build_preset_mulligan_item(
+    db: &Database,
+    pid: i64,
+    card_number: &str,
+    lookup: &HashMap<i64, CardWithCollection>,
+) -> Result<Option<DeckPresetMulliganItem>> {
+    if let Some(c) = lookup.get(&pid) {
+        return Ok(Some(DeckPresetMulliganItem {
+            product_id: c.card.product_id,
+            card_number: if !c.card.card_number.is_empty() {
+                c.card.card_number.clone()
+            } else {
+                card_number.to_string()
+            },
+            name: c.card.name.clone(),
+            rarity: c.card.rarity.clone(),
+            color: c.card.color.clone(),
+            card_type: c.card.card_type.clone(),
+            bloom_level: c.card.bloom_level.clone(),
+            image_url: c.card.image_url.clone(),
+            market_price: c.card.market_price.or(c.card.foil_market_price),
+            owned_quantity: c.total_owned,
+        }));
+    }
+    if !card_number.trim().is_empty() {
+        if let Some(resolved) = resolve_card_by_number(db, card_number, "main", 1)? {
+            return Ok(Some(DeckPresetMulliganItem {
+                product_id: resolved.product_id,
+                card_number: resolved.card_number,
+                name: resolved.name,
+                rarity: resolved.rarity,
+                color: resolved.color,
+                card_type: resolved.card_type,
+                bloom_level: resolved.bloom_level,
+                image_url: resolved.image_url,
+                market_price: resolved.market_price,
+                owned_quantity: resolved.owned_quantity,
+            }));
+        }
+    }
+    Ok(None)
 }
 
 fn fetch_preset_cards(db: &Database, preset_id: i64) -> Result<Vec<DeckCardItem>> {
@@ -1743,36 +1903,67 @@ fn fetch_preset_cards(db: &Database, preset_id: i64) -> Result<Vec<DeckCardItem>
 }
 
 pub fn fetch_deck_preset_detail(db: &Database, preset_id: i64) -> Result<Option<DeckPresetDetail>> {
+    struct StoredPresetHeader {
+        id: i64,
+        name: String,
+        preset_type: String,
+        tier: String,
+        difficulty: String,
+        playstyle: String,
+        oshi_product_id: Option<i64>,
+        stored_oshi_num: String,
+        decklog_code: String,
+        decklog_region: String,
+        summary: String,
+        mulligan: String,
+        gameplan: String,
+        upgrades: String,
+        replacement_options_json: String,
+        mulligan_first_json: String,
+        mulligan_second_json: String,
+        created_at: String,
+        updated_at: String,
+    }
+
     let header = db.query_row_opt(
         "SELECT
            id, name, preset_type, tier, difficulty, playstyle,
            oshi_product_id, oshi_card_number, decklog_code, decklog_region,
-           summary, mulligan, gameplan, upgrades, created_at, updated_at
+           summary, mulligan, gameplan, upgrades,
+           replacement_options_json, mulligan_first_json, mulligan_second_json,
+           created_at, updated_at
          FROM deck_presets WHERE id = ?1",
         &[SqlValue::from(preset_id)],
         |r| {
-            Ok((
-                r.get_i64(0),
-                r.get_string(1),
-                r.get_string(2),
-                r.get_string(3),
-                r.get_string(4),
-                r.get_string(5),
-                r.get_opt_i64(6),
-                r.get_string(7),
-                r.get_string(8),
-                r.get_string(9),
-                r.get_string(10),
-                r.get_string(11),
-                r.get_string(12),
-                r.get_string(13),
-                r.get_string(14),
-                r.get_string(15),
-            ))
+            Ok(StoredPresetHeader {
+                id: r.get_i64(0),
+                name: r.get_string(1),
+                preset_type: r.get_string(2),
+                tier: r.get_string(3),
+                difficulty: r.get_string(4),
+                playstyle: r.get_string(5),
+                oshi_product_id: r.get_opt_i64(6),
+                stored_oshi_num: r.get_string(7),
+                decklog_code: r.get_string(8),
+                decklog_region: r.get_string(9),
+                summary: r.get_string(10),
+                mulligan: r.get_string(11),
+                gameplan: r.get_string(12),
+                upgrades: r.get_string(13),
+                replacement_options_json: r.get_string(14),
+                mulligan_first_json: r.get_string(15),
+                mulligan_second_json: r.get_string(16),
+                created_at: r.get_string(17),
+                updated_at: r.get_string(18),
+            })
         },
     )?;
 
-    let Some((
+    let Some(header) = header else {
+        return Ok(None);
+    };
+
+    let StoredPresetHeader {
         id,
         name,
         preset_type,
@@ -1787,16 +1978,75 @@ pub fn fetch_deck_preset_detail(db: &Database, preset_id: i64) -> Result<Option<
         mulligan,
         gameplan,
         upgrades,
+        replacement_options_json,
+        mulligan_first_json,
+        mulligan_second_json,
         created_at,
         updated_at,
-    )) = header
-    else {
-        return Ok(None);
-    };
+    } = header;
 
     let oshi_card = fetch_oshi_deck_card(db, oshi_product_id)?;
     let cards = fetch_preset_cards(db, id)?;
     let metrics = compute_preset_metrics(oshi_card.as_ref(), &cards);
+
+    let stored_replacements: Vec<DeckPresetReplacementStored> =
+        serde_json::from_str(&replacement_options_json).unwrap_or_default();
+    let stored_first: Vec<DeckPresetMulliganStored> =
+        serde_json::from_str(&mulligan_first_json).unwrap_or_default();
+    let stored_second: Vec<DeckPresetMulliganStored> =
+        serde_json::from_str(&mulligan_second_json).unwrap_or_default();
+
+    let mut extra_pids: HashSet<i64> = HashSet::new();
+    for r in &stored_replacements {
+        if r.product_id > 0 {
+            extra_pids.insert(r.product_id);
+        }
+    }
+    for m in stored_first.iter().chain(stored_second.iter()) {
+        if m.product_id > 0 {
+            extra_pids.insert(m.product_id);
+        }
+    }
+    let extra_lookup = load_card_lookup_map(db, &extra_pids)?;
+
+    let mut replacement_options = Vec::with_capacity(stored_replacements.len());
+    for item in stored_replacements {
+        if let Some(base) =
+            build_preset_mulligan_item(db, item.product_id, &item.card_number, &extra_lookup)?
+        {
+            replacement_options.push(DeckPresetReplacementItem {
+                product_id: base.product_id,
+                card_number: base.card_number,
+                name: base.name,
+                rarity: base.rarity,
+                color: base.color,
+                card_type: base.card_type,
+                bloom_level: base.bloom_level,
+                image_url: base.image_url,
+                market_price: base.market_price,
+                owned_quantity: base.owned_quantity,
+                note: item.note,
+            });
+        }
+    }
+
+    let mut mulligan_first = Vec::with_capacity(stored_first.len());
+    for item in stored_first {
+        if let Some(enriched) =
+            build_preset_mulligan_item(db, item.product_id, &item.card_number, &extra_lookup)?
+        {
+            mulligan_first.push(enriched);
+        }
+    }
+
+    let mut mulligan_second = Vec::with_capacity(stored_second.len());
+    for item in stored_second {
+        if let Some(enriched) =
+            build_preset_mulligan_item(db, item.product_id, &item.card_number, &extra_lookup)?
+        {
+            mulligan_second.push(enriched);
+        }
+    }
 
     let oshi_name = oshi_card.as_ref().map(|o| o.name.clone());
     let oshi_color = oshi_card.as_ref().map(|o| o.color.clone());
@@ -1839,6 +2089,9 @@ pub fn fetch_deck_preset_detail(db: &Database, preset_id: i64) -> Result<Option<
         owned_coverage_pct: metrics.owned_coverage_pct,
         oshi_card,
         cards,
+        replacement_options,
+        mulligan_first,
+        mulligan_second,
         created_at,
         updated_at,
     }))
@@ -1881,6 +2134,9 @@ pub fn list_deck_presets_db(db: &Database) -> Result<Vec<DeckPresetSummary>> {
                 missing_copies_count: detail.missing_copies_count,
                 missing_unique_count: detail.missing_unique_count,
                 owned_coverage_pct: detail.owned_coverage_pct,
+                replacement_options_count: detail.replacement_options.len() as i64,
+                mulligan_first_count: detail.mulligan_first.len() as i64,
+                mulligan_second_count: detail.mulligan_second.len() as i64,
                 created_at: detail.created_at,
                 updated_at: detail.updated_at,
             });
@@ -1902,14 +2158,22 @@ pub fn create_deck_preset_db(
 ) -> std::result::Result<DeckPresetDetail, ApiError> {
     let valid = validate_preset_request(db, body)?;
     let now = Utc::now().to_rfc3339();
+    let replacement_options_json =
+        serde_json::to_string(&valid.replacement_options).unwrap_or_else(|_| "[]".into());
+    let mulligan_first_json =
+        serde_json::to_string(&valid.mulligan_first).unwrap_or_else(|_| "[]".into());
+    let mulligan_second_json =
+        serde_json::to_string(&valid.mulligan_second).unwrap_or_else(|_| "[]".into());
 
     let preset_id = db.with_transaction(|tx| {
         tx.execute(
             "INSERT INTO deck_presets (
                name, preset_type, tier, difficulty, playstyle,
                oshi_product_id, oshi_card_number, decklog_code, decklog_region,
-               summary, mulligan, gameplan, upgrades, created_at, updated_at
-             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
+               summary, mulligan, gameplan, upgrades,
+               replacement_options_json, mulligan_first_json, mulligan_second_json,
+               created_at, updated_at
+             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)",
             &[
                 SqlValue::from(valid.name.as_str()),
                 SqlValue::from(valid.preset_type.as_str()),
@@ -1924,6 +2188,9 @@ pub fn create_deck_preset_db(
                 SqlValue::from(valid.mulligan.as_str()),
                 SqlValue::from(valid.gameplan.as_str()),
                 SqlValue::from(valid.upgrades.as_str()),
+                SqlValue::from(replacement_options_json.as_str()),
+                SqlValue::from(mulligan_first_json.as_str()),
+                SqlValue::from(mulligan_second_json.as_str()),
                 SqlValue::from(now.as_str()),
                 SqlValue::from(now.as_str()),
             ],
@@ -1958,6 +2225,12 @@ pub fn update_deck_preset_db(
 ) -> std::result::Result<Option<DeckPresetDetail>, ApiError> {
     let valid = validate_preset_request(db, body)?;
     let now = Utc::now().to_rfc3339();
+    let replacement_options_json =
+        serde_json::to_string(&valid.replacement_options).unwrap_or_else(|_| "[]".into());
+    let mulligan_first_json =
+        serde_json::to_string(&valid.mulligan_first).unwrap_or_else(|_| "[]".into());
+    let mulligan_second_json =
+        serde_json::to_string(&valid.mulligan_second).unwrap_or_else(|_| "[]".into());
 
     let changed = db.with_transaction(|tx| {
         let updated = tx.execute(
@@ -1975,8 +2248,11 @@ pub fn update_deck_preset_db(
                mulligan = ?11,
                gameplan = ?12,
                upgrades = ?13,
-               updated_at = ?14
-             WHERE id = ?15",
+               replacement_options_json = ?14,
+               mulligan_first_json = ?15,
+               mulligan_second_json = ?16,
+               updated_at = ?17
+             WHERE id = ?18",
             &[
                 SqlValue::from(valid.name.as_str()),
                 SqlValue::from(valid.preset_type.as_str()),
@@ -1991,6 +2267,9 @@ pub fn update_deck_preset_db(
                 SqlValue::from(valid.mulligan.as_str()),
                 SqlValue::from(valid.gameplan.as_str()),
                 SqlValue::from(valid.upgrades.as_str()),
+                SqlValue::from(replacement_options_json.as_str()),
+                SqlValue::from(mulligan_first_json.as_str()),
+                SqlValue::from(mulligan_second_json.as_str()),
                 SqlValue::from(now.as_str()),
                 SqlValue::from(preset_id),
             ],

@@ -8,6 +8,8 @@ import { renderCheerRatioChartHtml, renderMainColorVerticalChartHtml } from "./c
 import { getPresetTypeLabel } from "./presets-rules.js";
 import { evaluateDeckRules } from "./rules.js";
 
+let previewEventsBound = false;
+
 export async function openDeckPreview(deckId) {
   try {
     const detail = await apiFetch(`/api/decks/${encodeURIComponent(deckId)}`);
@@ -35,9 +37,245 @@ export async function openDeckPresetPreview(presetId) {
 }
 
 export function closeDeckPreview() {
+  document.getElementById("preset-mulligan-modal")?.classList.add("hidden");
   state.previewDeck = null;
   state.previewDeckMode = "user";
   actions.setDeckSubView?.("gallery");
+}
+
+function renderMulliganModalColumnHtml(kind, title, badgeText, cards) {
+  const list = Array.isArray(cards) ? cards : [];
+  return `
+    <section class="preset-mulligan-col is-${kind}">
+      <div class="preset-mulligan-col-head">
+        <div class="preset-mulligan-col-title-row">
+          <span class="preset-mulligan-turn-badge is-${kind}">${escapeHtml(badgeText)}</span>
+          <h3>${escapeHtml(title)}</h3>
+        </div>
+        <span class="chip-count">${list.length}</span>
+      </div>
+      ${
+        list.length
+          ? `<div class="preset-mulligan-cards-grid">
+              ${list
+                .map((c) => {
+                  const pid = Number(c.productId);
+                  const owned = Number(c.ownedQuantity || 0);
+                  const subTag = c.bloomLevel || c.cardType || "";
+                  return `
+                    <button
+                      type="button"
+                      class="preset-mulligan-card-tile"
+                      data-mulligan-card-zoom="${pid}"
+                      title="Ver detalle de ${escapeHtml(c.name)}">
+                      <div class="preset-mulligan-card-art">
+                        ${
+                          c.imageUrl
+                            ? `<img src="${escapeHtml(c.imageUrl)}" alt="${escapeHtml(c.name)}" loading="lazy" />`
+                            : `<div class="art-fallback">${escapeHtml(c.name)}</div>`
+                        }
+                        <span class="preview-owned-badge ${owned > 0 ? "owned-ok" : "owned-short"}">
+                          ${owned > 0 ? `Tienes ${owned}` : "0 copias"}
+                        </span>
+                      </div>
+                      <div class="preset-mulligan-card-meta">
+                        <strong class="preset-mulligan-card-name">${escapeHtml(c.name)}</strong>
+                        <span class="preset-mulligan-card-sub">${escapeHtml(c.cardNumber || `#${pid}`)}${subTag ? ` · ${escapeHtml(subTag)}` : ""}</span>
+                      </div>
+                    </button>`;
+                })
+                .join("")}
+            </div>`
+          : `<p class="muted-text preset-mulligan-col-empty">Sin cartas específicas designadas para esta situación.</p>`
+      }
+    </section>`;
+}
+
+export function openPresetMulliganModal(deck) {
+  if (!deck) return;
+  const modal = document.getElementById("preset-mulligan-modal");
+  const body = document.getElementById("preset-mulligan-modal-body");
+  if (!modal || !body) return;
+
+  const kickerEl = document.getElementById("preset-mulligan-kicker");
+  if (kickerEl) kickerEl.textContent = `${deck.name || "Mazo Recomendado"} · Mano Inicial`;
+
+  const titleEl = document.getElementById("preset-mulligan-title");
+  if (titleEl) titleEl.textContent = "Mulligan Recomendado";
+
+  const firstList = Array.isArray(deck.mulliganFirst) ? deck.mulliganFirst : [];
+  const secondList = Array.isArray(deck.mulliganSecond) ? deck.mulliganSecond : [];
+  const notes = String(deck.mulligan || "").trim();
+
+  body.innerHTML = `
+    ${
+      notes
+        ? `<div class="preset-mulligan-notes-box">
+             <strong>Criterio general de Mulligan</strong>
+             <p>${escapeHtml(notes)}</p>
+           </div>`
+        : ""
+    }
+    <div class="preset-mulligan-columns">
+      ${renderMulliganModalColumnHtml("first", "Cartas para partir primero", "1°", firstList)}
+      ${renderMulliganModalColumnHtml("second", "Cartas para partir segundo", "2°", secondList)}
+    </div>`;
+
+  modal.classList.remove("hidden");
+}
+
+function renderPresetGuideHtml(deck, rules) {
+  const tier = String(deck.tier || "A");
+  const tierCls = tier.toLowerCase().replace(/[^a-z0-9]/g, "") || "a";
+  const isTrial = String(deck.presetType || "").toLowerCase() === "trial";
+  const dlCode = String(deck.decklogCode || "").trim();
+  const dlRegion = String(deck.decklogRegion || "en").trim().toLowerCase() === "jp" ? "jp" : "en";
+  const dlUrl = dlCode
+    ? `https://${dlRegion === "jp" ? "decklog" : "decklog-en"}.bushiroad.com/view/${encodeURIComponent(dlCode)}`
+    : "";
+
+  const mulliganFirst = Array.isArray(deck.mulliganFirst) ? deck.mulliganFirst : [];
+  const mulliganSecond = Array.isArray(deck.mulliganSecond) ? deck.mulliganSecond : [];
+  const mulliganNotes = String(deck.mulligan || "").trim();
+  const hasMulliganInfo = mulliganFirst.length > 0 || mulliganSecond.length > 0 || Boolean(mulliganNotes);
+
+  const replacementOptions = Array.isArray(deck.replacementOptions) ? deck.replacementOptions : [];
+  const replacementNotes = String(deck.upgrades || "").trim();
+  const hasReplacements = replacementOptions.length > 0 || Boolean(replacementNotes);
+
+  const blocks = [];
+  if (String(deck.summary || "").trim()) {
+    blocks.push(`
+      <div class="preset-guide-block">
+        <h4>Objetivo / Resumen</h4>
+        <p>${escapeHtml(deck.summary)}</p>
+      </div>`);
+  }
+  if (hasMulliganInfo) {
+    const previewThumbs = [...mulliganFirst, ...mulliganSecond]
+      .filter((c, idx, arr) => arr.findIndex((x) => Number(x.productId) === Number(c.productId)) === idx)
+      .slice(0, 5);
+    blocks.push(`
+      <div class="preset-guide-block preset-mulligan-guide-block">
+        <div class="preset-mulligan-block-head">
+          <h4>Mulligan Recomendado</h4>
+          <div class="preset-mulligan-badge-pair">
+            <span class="preset-turn-pill is-first">1° Primero: ${mulliganFirst.length}</span>
+            <span class="preset-turn-pill is-second">2° Segundo: ${mulliganSecond.length}</span>
+          </div>
+        </div>
+        ${
+          previewThumbs.length
+            ? `<div class="preset-mulligan-mini-strip">
+                ${previewThumbs
+                  .map((c) =>
+                    c.imageUrl
+                      ? `<img src="${escapeHtml(c.imageUrl)}" alt="${escapeHtml(c.name)}" title="${escapeHtml(c.name)}" />`
+                      : `<span class="attr-chip">${escapeHtml(c.cardNumber || c.name)}</span>`
+                  )
+                  .join("")}
+              </div>`
+            : ""
+        }
+        ${mulliganNotes ? `<p>${escapeHtml(mulliganNotes)}</p>` : ""}
+        <div class="preset-mulligan-block-actions">
+          <button id="preview-open-mulligan-modal-btn" class="tonal-btn compact-action-btn" type="button">
+            Ver cartas de Mulligan Recomendado
+          </button>
+        </div>
+      </div>`);
+  }
+  if (String(deck.gameplan || "").trim()) {
+    blocks.push(`
+      <div class="preset-guide-block ${blocks.length === 2 ? "is-wide-block" : ""}">
+        <h4>Gameplan</h4>
+        <p>${escapeHtml(deck.gameplan)}</p>
+      </div>`);
+  }
+
+  const replacementsSectionHtml = hasReplacements
+    ? `
+      <section class="preset-replacements-section">
+        <div class="preset-replacements-head">
+          <h4>Opciones de Reemplazo (Techs)</h4>
+          <span class="chip-count">${replacementOptions.length} ${replacementOptions.length === 1 ? "carta sugerida" : "cartas sugeridas"}</span>
+        </div>
+        ${
+          replacementNotes
+            ? `<p class="preset-replacements-general-note">${escapeHtml(replacementNotes)}</p>`
+            : ""
+        }
+        ${
+          replacementOptions.length
+            ? `<div class="preset-replacements-grid">
+                ${replacementOptions
+                  .map((item) => {
+                    const pid = Number(item.productId);
+                    const owned = Number(item.ownedQuantity || 0);
+                    const note = String(item.note || "").trim();
+                    const typeChip = item.bloomLevel || item.cardType || "";
+                    return `
+                      <article class="preset-replacement-card">
+                        <div class="preset-replacement-card-top">
+                          ${
+                            item.imageUrl
+                              ? `<img class="preset-replacement-thumb" data-preview-zoom="${pid}" src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.name)}" loading="lazy" />`
+                              : `<div class="preset-pick-thumb-fallback">?</div>`
+                          }
+                          <div class="preset-replacement-meta">
+                            <strong class="preset-replacement-name" data-preview-zoom="${pid}">${escapeHtml(item.name)}</strong>
+                            <div class="preset-replacement-chips">
+                              <span>${escapeHtml(item.cardNumber || `#${pid}`)}</span>
+                              ${item.rarity ? `<span class="attr-chip">${escapeHtml(item.rarity)}</span>` : ""}
+                              ${item.color ? `<span class="attr-chip">${escapeHtml(item.color)}</span>` : ""}
+                              ${typeChip ? `<span class="attr-chip">${escapeHtml(typeChip)}</span>` : ""}
+                            </div>
+                            <div class="preset-replacement-price-owned">
+                              <strong>${fmtMoney(item.marketPrice)}</strong>
+                              <span class="preview-owned-pill ${owned > 0 ? "is-owned" : ""}">
+                                ${owned > 0 ? `Tienes ${owned}` : "0 en colección"}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                        <p class="preset-replacement-note">${escapeHtml(
+                          note || "Opción tech recomendada para adaptar el mazo al meta."
+                        )}</p>
+                      </article>`;
+                  })
+                  .join("")}
+              </div>`
+            : ""
+        }
+      </section>`
+    : "";
+
+  return `
+    <div class="preset-guide-head">
+      <div class="preset-badge-row">
+        <span class="tier-badge tier-${tierCls}">Tier ${escapeHtml(tier)}</span>
+        <span class="preset-type-badge ${isTrial ? "is-trial" : "is-recommended"}">${escapeHtml(getPresetTypeLabel(deck.presetType))}</span>
+        ${deck.difficulty ? `<span class="attr-chip">${escapeHtml(deck.difficulty)}</span>` : ""}
+        ${deck.playstyle ? `<span class="attr-chip">${escapeHtml(deck.playstyle)}</span>` : ""}
+        ${
+          dlCode
+            ? `<a class="attr-chip preset-decklog-link" href="${escapeHtml(dlUrl)}" target="_blank" rel="noopener noreferrer">Deck Log: ${escapeHtml(dlCode)} ↗</a>`
+            : ""
+        }
+      </div>
+      <div class="preset-guide-price">
+        <span class="muted-text">Precio estimado de armado</span>
+        <strong>${fmtMoney(rules.totalCostUsd)}</strong>
+      </div>
+    </div>
+    ${
+      blocks.length
+        ? `<div class="preset-guide-sections">${blocks.join("")}</div>`
+        : !hasReplacements
+          ? `<p class="muted-text" style="margin:6px 0 0;">Sin notas estratégicas registradas todavía.</p>`
+          : ""
+    }
+    ${replacementsSectionHtml}`;
 }
 
 export function renderPreviewCardTile(card, showOwnership, isOshi) {
@@ -110,57 +348,27 @@ export function renderDeckPreview(deck) {
   if (isPreset) {
     if (notesEl) notesEl.classList.add("hidden");
     if (guideEl) {
-      const tier = String(deck.tier || "A");
-      const tierCls = tier.toLowerCase().replace(/[^a-z0-9]/g, "") || "a";
-      const isTrial = String(deck.presetType || "").toLowerCase() === "trial";
-      const dlCode = String(deck.decklogCode || "").trim();
-      const dlRegion = String(deck.decklogRegion || "en").trim().toLowerCase() === "jp" ? "jp" : "en";
-      const dlUrl = dlCode
-        ? `https://${dlRegion === "jp" ? "decklog" : "decklog-en"}.bushiroad.com/view/${encodeURIComponent(dlCode)}`
-        : "";
-      const guideSections = [
-        ["Objetivo / Resumen", deck.summary],
-        ["Mulligan ideal", deck.mulligan],
-        ["Gameplan", deck.gameplan],
-        ["Mejoras sugeridas (Upgrades)", deck.upgrades],
-      ].filter(([, body]) => String(body || "").trim() !== "");
-
-      guideEl.innerHTML = `
-        <div class="preset-guide-head">
-          <div class="preset-badge-row">
-            <span class="tier-badge tier-${tierCls}">Tier ${escapeHtml(tier)}</span>
-            <span class="preset-type-badge ${isTrial ? "is-trial" : "is-recommended"}">${escapeHtml(getPresetTypeLabel(deck.presetType))}</span>
-            ${deck.difficulty ? `<span class="attr-chip">${escapeHtml(deck.difficulty)}</span>` : ""}
-            ${deck.playstyle ? `<span class="attr-chip">${escapeHtml(deck.playstyle)}</span>` : ""}
-            ${
-              dlCode
-                ? `<a class="attr-chip preset-decklog-link" href="${escapeHtml(dlUrl)}" target="_blank" rel="noopener noreferrer">Deck Log: ${escapeHtml(dlCode)} ↗</a>`
-                : ""
-            }
-          </div>
-          <div class="preset-guide-price">
-            <span class="muted-text">Precio estimado de armado</span>
-            <strong>${fmtMoney(rules.totalCostUsd)}</strong>
-          </div>
-        </div>
-        ${
-          guideSections.length
-            ? `<div class="preset-guide-sections">
-                ${guideSections
-                  .map(
-                    ([label, content]) => `
-                      <div class="preset-guide-block">
-                        <h4>${escapeHtml(label)}</h4>
-                        <p>${escapeHtml(content)}</p>
-                      </div>`
-                  )
-                  .join("")}
-              </div>`
-            : `<p class="muted-text" style="margin:6px 0 0;">Sin notas estratégicas registradas todavía.</p>`
-        }`;
+      guideEl.innerHTML = renderPresetGuideHtml(deck, rules);
       guideEl.classList.remove("hidden");
+
+      document
+        .getElementById("preview-open-mulligan-modal-btn")
+        ?.addEventListener("click", () => openPresetMulliganModal(state.previewDeck));
+
+      guideEl.querySelectorAll("[data-preview-zoom]").forEach((el) => {
+        el.addEventListener("click", (e) => {
+          e.stopPropagation();
+          actions.openCardModal?.(Number(el.getAttribute("data-preview-zoom")));
+        });
+      });
+
+      const mulliganModal = document.getElementById("preset-mulligan-modal");
+      if (mulliganModal && !mulliganModal.classList.contains("hidden")) {
+        openPresetMulliganModal(deck);
+      }
     }
   } else {
+    document.getElementById("preset-mulligan-modal")?.classList.add("hidden");
     if (guideEl) {
       guideEl.classList.add("hidden");
       guideEl.innerHTML = "";
@@ -338,5 +546,26 @@ export function renderDeckPreview(deck) {
       e.stopPropagation();
       actions.openCardModal?.(Number(el.getAttribute("data-preview-zoom")));
     });
+  });
+}
+
+export function bindDeckPreviewEvents() {
+  if (previewEventsBound) return;
+  previewEventsBound = true;
+
+  const closeMulliganModal = () => {
+    document.getElementById("preset-mulligan-modal")?.classList.add("hidden");
+  };
+
+  document.getElementById("preset-mulligan-close")?.addEventListener("click", closeMulliganModal);
+  document.getElementById("preset-mulligan-done-btn")?.addEventListener("click", closeMulliganModal);
+  document.getElementById("preset-mulligan-modal")?.addEventListener("click", (e) => {
+    if (e.target.id === "preset-mulligan-modal") closeMulliganModal();
+  });
+
+  document.getElementById("preset-mulligan-modal-body")?.addEventListener("click", (e) => {
+    const zoomBtn = e.target.closest("[data-mulligan-card-zoom]");
+    if (!zoomBtn) return;
+    actions.openCardModal?.(Number(zoomBtn.getAttribute("data-mulligan-card-zoom")));
   });
 }

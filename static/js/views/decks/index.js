@@ -13,6 +13,7 @@ import {
   bindPresetEditorEvents,
   closeDeckPresetEditor,
   openDeckPresetEditor,
+  rerenderPresetEditorCurrency,
 } from "./preset-editor.js";
 import { buildPresetClonePayload } from "./presets-rules.js";
 import {
@@ -22,6 +23,7 @@ import {
   updateDeckGalleryTabCounts,
 } from "./presets.js";
 import {
+  bindDeckPreviewEvents,
   closeDeckPreview,
   openDeckPresetPreview,
   openDeckPreview,
@@ -43,19 +45,27 @@ import {
   syncDeckBrowserCardsInPlace,
 } from "./studio.js";
 
-export { renderDeckPresetsView };
+export { renderDeckPresetsView, rerenderPresetEditorCurrency };
 
 function syncDeckOwnedInCollectionObject(deckObj, productId, nextOwned) {
   if (!deckObj) return false;
   let changed = false;
-  if (deckObj.oshiCard && Number(deckObj.oshiCard.productId) === Number(productId)) {
+  const pidNum = Number(productId);
+  if (deckObj.oshiCard && Number(deckObj.oshiCard.productId) === pidNum) {
     deckObj.oshiCard.ownedQuantity = nextOwned;
     changed = true;
   }
-  for (const item of deckObj.cards || []) {
-    if (Number(item.productId) === Number(productId)) {
-      item.ownedQuantity = nextOwned;
-      changed = true;
+  for (const list of [
+    deckObj.cards,
+    deckObj.replacementOptions,
+    deckObj.mulliganFirst,
+    deckObj.mulliganSecond,
+  ]) {
+    for (const item of list || []) {
+      if (Number(item.productId) === pidNum) {
+        item.ownedQuantity = nextOwned;
+        changed = true;
+      }
     }
   }
   return changed;
@@ -111,7 +121,7 @@ export async function loadDeckPresets() {
 
 export function handleDecksAuthRoleChanged() {
   if (!hasPermission("decks:manage_presets")) {
-    closeDeckPresetEditor();
+    closeDeckPresetEditor({ force: true, target: "gallery" });
   }
   renderDeckPresetsView();
   if (state.previewDeck && !document.getElementById("deck-preview-view")?.classList.contains("hidden")) {
@@ -616,14 +626,15 @@ export async function addMissingCardsToWishlistForDeck(deck, btnId) {
 
 export function bindDecksEvents() {
   bindDeckStudioEvents();
+  bindDeckPreviewEvents();
   bindDeckPresetsEvents({
     onOpenPreview: openDeckPresetPreview,
     onClonePreset: cloneDeckPresetToStudio,
-    onCreatePreset: () => openDeckPresetEditor(null),
+    onCreatePreset: () => openDeckPresetEditor(null, { returnTo: "gallery" }),
     onEditPreset: async (presetId) => {
       try {
         const detail = await apiFetch(`/api/deck-presets/${encodeURIComponent(presetId)}`);
-        openDeckPresetEditor(detail);
+        openDeckPresetEditor(detail, { returnTo: "gallery" });
       } catch (err) {
         showSnackbar(`Error cargando mazo recomendado: ${err.message}`);
       }
@@ -632,16 +643,18 @@ export function bindDecksEvents() {
   });
   bindPresetEditorEvents({
     parseRawDeckInput,
-    onPresetSaved: async (saved) => {
+    onPresetSaved: async (saved, returnTo) => {
       await loadDeckPresets();
       if (
-        state.previewDeck &&
-        state.previewDeckMode === "preset" &&
-        String(state.previewDeck.id) === String(saved?.id)
+        returnTo === "preview" ||
+        (state.previewDeck &&
+          state.previewDeckMode === "preset" &&
+          String(state.previewDeck.id) === String(saved?.id))
       ) {
         await openDeckPresetPreview(saved.id);
       } else {
         setDecksGalleryTab("presets");
+        setDeckSubView("gallery");
       }
     },
   });
@@ -661,9 +674,14 @@ export function bindDecksEvents() {
   document.getElementById("preview-use-base-btn")?.addEventListener("click", () => {
     if (state.previewDeck) cloneDeckPresetToStudio(state.previewDeck);
   });
-  document.getElementById("preview-edit-preset-btn")?.addEventListener("click", () => {
-    if (state.previewDeck && state.previewDeckMode === "preset") {
-      openDeckPresetEditor(state.previewDeck);
+  document.getElementById("preview-edit-preset-btn")?.addEventListener("click", async () => {
+    if (state.previewDeck?.id && state.previewDeckMode === "preset") {
+      try {
+        const detail = await apiFetch(`/api/deck-presets/${encodeURIComponent(state.previewDeck.id)}`);
+        openDeckPresetEditor(detail, { returnTo: "preview" });
+      } catch (_) {
+        openDeckPresetEditor(state.previewDeck, { returnTo: "preview" });
+      }
     }
   });
   document.getElementById("preview-delete-preset-btn")?.addEventListener("click", () => {

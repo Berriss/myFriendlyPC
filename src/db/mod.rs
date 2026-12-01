@@ -1,5 +1,7 @@
 pub mod sqlite;
 
+use std::collections::HashSet;
+
 use anyhow::Result;
 use sqlite::Database;
 
@@ -150,6 +152,9 @@ pub fn init_schema(db: &Database) -> Result<()> {
             mulligan TEXT NOT NULL DEFAULT '',
             gameplan TEXT NOT NULL DEFAULT '',
             upgrades TEXT NOT NULL DEFAULT '',
+            replacement_options_json TEXT NOT NULL DEFAULT '[]',
+            mulligan_first_json TEXT NOT NULL DEFAULT '[]',
+            mulligan_second_json TEXT NOT NULL DEFAULT '[]',
             created_at TEXT NOT NULL,
             updated_at TEXT NOT NULL
         );
@@ -164,5 +169,24 @@ pub fn init_schema(db: &Database) -> Result<()> {
         );
 
         CREATE INDEX IF NOT EXISTS idx_deck_preset_cards_preset_id ON deck_preset_cards(preset_id);",
-    )
+    )?;
+
+    let existing_cols: HashSet<String> = db
+        .query_map("PRAGMA table_info(deck_presets)", &[], |r| Ok(r.get_string(1)))?
+        .into_iter()
+        .collect();
+
+    for col in [
+        "replacement_options_json",
+        "mulligan_first_json",
+        "mulligan_second_json",
+    ] {
+        if !existing_cols.contains(col) {
+            db.execute_batch(&format!(
+                "ALTER TABLE deck_presets ADD COLUMN {col} TEXT NOT NULL DEFAULT '[]';"
+            ))?;
+        }
+    }
+
+    Ok(())
 }

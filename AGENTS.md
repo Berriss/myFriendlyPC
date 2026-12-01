@@ -11,16 +11,16 @@ Toda modificación, corrección o nueva funcionalidad en este repositorio **DEBE
 ### Reglas técnicas no negociables
 - **ES Modules nativos del navegador (`<script type="module">`):** Cero bundlers y cero toolchain Node/Vite. Todo `import` relativo debe incluir la extensión explícita `.js`.
 - **Integración Firebase clásica:** Mantener `static/js/firebase-config.js` y `static/js/firebase-cloud.js` como `<script>` clásicos en `static/index.html` inmediatamente antes de `<script type="module" src="/js/main.js?v=...">`. Al modificar HTML, JS o CSS de `static/`, actualizar el query param `?v=YYYYMMDD-N` correspondiente en `static/index.html`.
-- **Sin dependencias circulares (DAG estricto por capas — 32 ES Modules activos):**
+- **Sin dependencias circulares (DAG estricto por capas — 33 ES Modules activos):**
   ```text
   core/  <──  components/  <──  views/  <──  main.js
   ```
   1. `static/js/core/` (**9 módulos**): `actions.js`, `api.js`, `constants.js`, `currency.js`, `formatters.js`, `privacy.js`, `roles.js`, `state.js`, `theme.js`. Utilidades puras, estado, roles, privacidad, tema, moneda y cliente API. **Prohibido importar `components/` o `views/`.**
   2. `static/js/components/` (**2 módulos**): `card-ui.js`, `card-modal.js` (`card-modal.js` → `card-ui.js` sin ciclos). Solo importan desde `core/` (y `components/` en DAG).
-  3. `static/js/views/` (**20 módulos**): solo importan desde `core/` y `components/`. **Prohibido importar entre vistas hermanas.**
+  3. `static/js/views/` (**21 módulos**): solo importan desde `core/` y `components/`. **Prohibido importar entre vistas hermanas.**
      - Vistas simples (`5`): `kpis.js`, `catalog.js`, `collection.js`, `wishlist-pdf.js`, `audit.js`.
      - Submódulos de dominio (`rules` / utilidades puras ← UI / subvistas ← `index.js`):
-       - `views/decks/` (`8`): `rules.js`, `charts.js`, `presets-rules.js`, `presets.js`, `preset-editor.js`, `preview.js`, `studio.js`, `index.js` (`rules` / `charts` / `presets-rules` ← `presets` / `preset-editor` / `preview` / `studio` ← `index`).
+       - `views/decks/` (`9`): `rules.js`, `charts.js`, `presets-rules.js`, `preset-pickers.js`, `presets.js`, `preset-editor.js`, `preview.js`, `studio.js`, `index.js` (`rules` / `charts` / `presets-rules` ← `preset-pickers` / `presets` / `preview` / `studio` ← `preset-editor` ← `index`).
        - `views/trading/` (`4`): `rules.js`, `picker.js`, `editor.js`, `index.js` (`rules` ← `picker` / `editor` ← `index`).
        - `views/wishlist/` (`3`): `rules.js`, `picker.js`, `index.js` (`rules` ← `picker` ← `index`).
   4. `static/js/main.js` (**1 módulo orquestador**): solo bootstrap (`document.readyState`, `initTheme()`, `initPrivacy()`, `HololiveCloudBackend.initPromise`, `configureRuntimeEnvironmentUI()`, `updateCurrencyUI()`), `registerActions({...})`, `switchView()` (protegida por `canAccessView()`), `rerenderCurrencyViews()`, `rerenderPrivacyViews()`, `window.onFirebaseAuthChanged` / `window.onCloudDataChanged` (debounce `120ms` + `runtime.suppressCloudCardsReloadUntil`), `setupInfiniteObserver()`, `updateScrollModeUI()` y `bindGlobalEvents()`.
@@ -57,9 +57,9 @@ Toda modificación, corrección o nueva funcionalidad en este repositorio **DEBE
     - Validación estándar `1 Oshi · 50 Main · 20 Cheer`: `isUnlimitedCopyCard()` solo marca como ilimitadas a las **Cheer** y a las **Debut Holomem/Buzz con regla Extra** (`you may include any number`), evitando falsos positivos en Support (`Friendly PC` `hBP05-074`, `Dual-Monitor PC` `hBP03-086`).
     - Botón rápido **`×4`** (`canQuickFillMax4()` / `getQuickFillMax4Delta()`) en navegador izquierdo y panel derecho del Studio para todas las cartas del Main Deck con tope de 4 copias (excluye Oshi, Cheer y Debut ilimitadas), respetando límites de `cardNumber` y tope de 50 Main.
     - Filtros `Holomem / Buzz`, `LIMITED` y `Bloom Level` (`Debut`, `1st`, `2nd`, `Spot`), vista previa estilo Bushiroad (`preview.js`), gráficos separados de color y **Cheer Ratio** (`charts.js`), y CTAs prominentes de "Agregar cartas faltantes a mi Wishlist" en Vista Previa (`.deck-wishlist-cta-banner` + `#preview-add-missing-wishlist-btn`) y Studio (`#deck-add-missing-wishlist-btn.is-studio`).
-  - **Mazos Trial & Recomendados (`views/decks/{presets-rules.js, presets.js, preset-editor.js}`):**
+  - **Mazos Trial & Recomendados (`views/decks/{presets-rules.js, preset-pickers.js, presets.js, preset-editor.js}`):**
     - Sub-pestaña pública `Trial & Recomendados` con filtros de **Color**, **Tier** (`S`, `A`, `B`, `C`, `Fun`, `Trial`) y **Precio estimado de armado**, sin mostrar dinero faltante ni en tarjetas ni en detalle (en Preview solo muestra cartas que tienes/faltan + CTA Wishlist y botón **"Usar como base (Copiar y Editar)"**).
-    - Creación/edición/eliminación restringida a `decks:manage_presets` (Admin), con carga desde *Mis Mazos*, lista/JSON o **Bushiroad Deck Log** (EN/JP via `scripts/fetch_decklog.py` + `POST /api/import/decklog`, con hook `window.HOLOLIVE_DECKLOG_PROXY_URL` en `firebase-cloud.js` para Fase 2).
+    - Creación/edición/eliminación restringida a `decks:manage_presets` (Admin), usando sub-vista inline `#deck-preset-editor-view` dentro de `view-decks` (mismo formulario unificado para crear y modificar), resumen breve de hasta **400 caracteres**, carga desde *Mis Mazos*, lista/JSON o **Bushiroad Deck Log** (EN/JP via `scripts/fetch_decklog.py` + `POST /api/import/decklog`, con hook `window.HOLOLIVE_DECKLOG_PROXY_URL` en `firebase-cloud.js` para Fase 2), selector de **Mulligan Recomendado** desde la receta cargada (`1° Partir primero` / `2° Partir segundo`, consultable en el modal informativo `#preset-mulligan-modal`) y selector de catálogo para **Opciones de Reemplazo (Techs)** con explicación individual por carta.
   - **Trading (`views/trading/`):** Operaciones `buy`, `sell`, `trade` evaluadas en vivo (`Worth` / `Parejo` / `No Worth`) comparando `"now"` (precios de hoy) vs `"deal"` (al cerrar trato), picker paginado (`picker.js`), toolbar compacto sin chips duplicados, UX móvil por tabs y sincronización/reversión en Colección y Wishlist.
 
 ---
@@ -91,7 +91,7 @@ Toda modificación, corrección o nueva funcionalidad en este repositorio **DEBE
 Antes de dar por terminado cualquier cambio que afecte al código frontend/backend:
 1. Ejecutar `node --check` sobre todos los archivos `.js` nuevos o modificados.
 2. Confirmar ausencia de imports sin extensión `.js`, cero dependencias circulares entre módulos, cero imports entre vistas hermanas y que toda clave `actions.<prop>` invocada esté registrada en `static/js/main.js` (si se valida por regex en CLI, excluir la coincidencia de import `"actions.js"`).
-3. Ejecutar `cargo test --offline` (`4` unit tests en `src/sanitizer.rs` + `4` integration tests en `tests/db_integration.rs`).
+3. Ejecutar `cargo test --offline` (`4` unit tests en `src/sanitizer.rs` + `5` integration tests en `tests/db_integration.rs`).
 4. Verificar en navegador (`http://127.0.0.1:8080` en local y/o Firebase Preview/Hosting en cambios web) que todos los módulos `.js` responden HTTP `200` con `Content-Type` JavaScript válido (`0` respuestas `404`, `0` rewrites a `text/html`), `0` errores en consola y flujo funcional/visual validado en Desktop y Mobile (`393×852`), Light y Dark Mode.
 
 ### Pitfalls conocidos al verificar

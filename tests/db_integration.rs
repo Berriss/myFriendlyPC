@@ -8,8 +8,8 @@ use hololive_ocg_tracker::db;
 use hololive_ocg_tracker::db::sqlite::{Database, SqlValue};
 use hololive_ocg_tracker::importer;
 use hololive_ocg_tracker::models::{
-    CardFilterParams, DeckPresetCardInput, SaveDeckPresetRequest, SaveTradeItemInput,
-    SaveTradeRequest,
+    CardFilterParams, DeckPresetCardInput, DeckPresetMulliganInput, DeckPresetReplacementInput,
+    SaveDeckPresetRequest, SaveTradeItemInput, SaveTradeRequest,
 };
 use std::path::Path;
 use tempfile::tempdir;
@@ -581,7 +581,10 @@ fn deck_presets_crud_colors_and_card_resolution_work() {
         .expect("hY02-001 resolved");
     assert_eq!(green_cheer.card_type, "Cheer");
 
-    // 2) Create preset (Green Oshi + Green Debut + Colorless Support + Green Cheer)
+    let summary_400 = "A".repeat(400);
+    let summary_over_400 = "B".repeat(450);
+
+    // 2) Create preset (400-char summary + replacement_options + mulligan_first + mulligan_second)
     let created = create_deck_preset_db(
         &database,
         &SaveDeckPresetRequest {
@@ -594,10 +597,36 @@ fn deck_presets_crud_colors_and_card_resolution_work() {
             oshi_card_number: Some("hBP06-003".to_string()),
             decklog_code: Some("3WACT".to_string()),
             decklog_region: Some("en".to_string()),
-            summary: Some("Mazo rápido centrado en Kazama Iroha.".to_string()),
+            summary: Some(summary_400.clone()),
             mulligan: Some("Buscar Debut y Retro PC.".to_string()),
             gameplan: Some("Atacar temprano con Bloom 1st.".to_string()),
-            upgrades: Some("Agregar SR/OSR alternas.".to_string()),
+            upgrades: Some("Notas generales tech.".to_string()),
+            replacement_options: Some(vec![
+                DeckPresetReplacementInput {
+                    product_id: friendly_pc.product_id,
+                    card_number: Some(friendly_pc.card_number.clone()),
+                    note: Some("Ideal para acelerar robo en turno 1.".to_string()),
+                },
+                DeckPresetReplacementInput {
+                    product_id: friendly_pc.product_id,
+                    card_number: None,
+                    note: Some("Duplicado que actualiza la nota sin duplicar la fila.".to_string()),
+                },
+            ]),
+            mulligan_first: Some(vec![DeckPresetMulliganInput {
+                product_id: iroha_debut.product_id,
+                card_number: Some(iroha_debut.card_number.clone()),
+            }]),
+            mulligan_second: Some(vec![
+                DeckPresetMulliganInput {
+                    product_id: iroha_debut.product_id,
+                    card_number: Some(iroha_debut.card_number.clone()),
+                },
+                DeckPresetMulliganInput {
+                    product_id: friendly_pc.product_id,
+                    card_number: Some(friendly_pc.card_number.clone()),
+                },
+            ]),
             cards: Some(vec![
                 DeckPresetCardInput {
                     product_id: iroha_debut.product_id,
@@ -623,6 +652,16 @@ fn deck_presets_crud_colors_and_card_resolution_work() {
     .expect("create deck preset");
 
     assert_eq!(created.colors, vec!["Green".to_string()]);
+    assert_eq!(created.summary.chars().count(), 400);
+    assert_eq!(created.replacement_options.len(), 1);
+    assert_eq!(created.replacement_options[0].product_id, friendly_pc.product_id);
+    assert_eq!(
+        created.replacement_options[0].note,
+        "Duplicado que actualiza la nota sin duplicar la fila."
+    );
+    assert_eq!(created.mulligan_first.len(), 1);
+    assert_eq!(created.mulligan_first[0].product_id, iroha_debut.product_id);
+    assert_eq!(created.mulligan_second.len(), 2);
     assert_eq!(created.main_count, 10);
     assert_eq!(created.cheer_count, 20);
     assert_eq!(created.total_required_copies, 31);
@@ -653,8 +692,11 @@ fn deck_presets_crud_colors_and_card_resolution_work() {
     assert_eq!(listed[0].missing_copies_count, 26);
     assert_eq!(listed[0].missing_unique_count, 3);
     assert!(listed[0].owned_coverage_pct > 15.0);
+    assert_eq!(listed[0].replacement_options_count, 1);
+    assert_eq!(listed[0].mulligan_first_count, 1);
+    assert_eq!(listed[0].mulligan_second_count, 2);
 
-    // 4) Update preset -> tier S, type trial
+    // 4) Update preset -> tier S, type trial, >400 summary clamped to 400, updated techs & mulligan
     let updated = update_deck_preset_db(
         &database,
         created.id,
@@ -668,10 +710,20 @@ fn deck_presets_crud_colors_and_card_resolution_work() {
             oshi_card_number: Some("hBP06-003".to_string()),
             decklog_code: Some("3WACT".to_string()),
             decklog_region: Some("en".to_string()),
-            summary: Some("Actualizado".to_string()),
+            summary: Some(summary_over_400),
             mulligan: Some("Actualizado".to_string()),
             gameplan: Some("Actualizado".to_string()),
             upgrades: Some("".to_string()),
+            replacement_options: Some(vec![DeckPresetReplacementInput {
+                product_id: friendly_pc.product_id,
+                card_number: Some(friendly_pc.card_number.clone()),
+                note: Some("Tech editada tras actualizar preset.".to_string()),
+            }]),
+            mulligan_first: Some(vec![DeckPresetMulliganInput {
+                product_id: friendly_pc.product_id,
+                card_number: Some(friendly_pc.card_number.clone()),
+            }]),
+            mulligan_second: Some(vec![]),
             cards: Some(vec![DeckPresetCardInput {
                 product_id: iroha_debut.product_id,
                 card_number: Some(iroha_debut.card_number.clone()),
@@ -685,6 +737,16 @@ fn deck_presets_crud_colors_and_card_resolution_work() {
     assert_eq!(updated.name, "Iroha Trial");
     assert_eq!(updated.tier, "S");
     assert_eq!(updated.preset_type, "trial");
+    assert_eq!(updated.summary.chars().count(), 400);
+    assert_eq!(updated.replacement_options.len(), 1);
+    assert_eq!(
+        updated.replacement_options[0].note,
+        "Tech editada tras actualizar preset."
+    );
+    assert_eq!(updated.mulligan_first.len(), 1);
+    assert_eq!(updated.mulligan_first[0].product_id, friendly_pc.product_id);
+    assert_eq!(updated.mulligan_first[0].owned_quantity, 0);
+    assert!(updated.mulligan_second.is_empty());
     assert_eq!(updated.main_count, 7);
     assert_eq!(updated.cheer_count, 0);
 
@@ -692,6 +754,8 @@ fn deck_presets_crud_colors_and_card_resolution_work() {
         .expect("fetch detail")
         .expect("preset detail exists");
     assert_eq!(detail.name, "Iroha Trial");
+    assert_eq!(detail.replacement_options.len(), 1);
+    assert_eq!(detail.mulligan_first.len(), 1);
 
     // 5) Delete preset -> cascades deck_preset_cards
     let deleted = delete_deck_preset_db(&database, created.id).expect("delete preset");
@@ -699,4 +763,48 @@ fn deck_presets_crud_colors_and_card_resolution_work() {
     assert!(fetch_deck_preset_detail(&database, created.id)
         .expect("fetch after delete")
         .is_none());
+}
+
+#[test]
+fn deck_presets_legacy_schema_migrates_cleanly() {
+    let tmp = tempdir().expect("create tempdir");
+    let db_path = tmp.path().join("legacy_presets.db");
+    let database = Database::open(&db_path).expect("open sqlite db");
+
+    database
+        .execute_batch(
+            "CREATE TABLE deck_presets (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                preset_type TEXT NOT NULL DEFAULT 'recommended',
+                tier TEXT NOT NULL DEFAULT 'A',
+                difficulty TEXT NOT NULL DEFAULT 'Intermedio',
+                playstyle TEXT NOT NULL DEFAULT '',
+                oshi_product_id INTEGER,
+                oshi_card_number TEXT NOT NULL DEFAULT '',
+                decklog_code TEXT NOT NULL DEFAULT '',
+                decklog_region TEXT NOT NULL DEFAULT '',
+                summary TEXT NOT NULL DEFAULT '',
+                mulligan TEXT NOT NULL DEFAULT '',
+                gameplan TEXT NOT NULL DEFAULT '',
+                upgrades TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+            INSERT INTO deck_presets (name, summary, created_at, updated_at)
+            VALUES ('Legacy Deck', 'Guardado previo', '2026-11-30T00:00:00Z', '2026-11-30T00:00:00Z');",
+        )
+        .expect("seed legacy table");
+
+    db::init_schema(&database).expect("migrate legacy schema");
+    db::init_schema(&database).expect("idempotent second run");
+
+    let detail = fetch_deck_preset_detail(&database, 1)
+        .expect("query migrated preset")
+        .expect("legacy row preserved");
+    assert_eq!(detail.name, "Legacy Deck");
+    assert_eq!(detail.summary, "Guardado previo");
+    assert!(detail.replacement_options.is_empty());
+    assert!(detail.mulligan_first.is_empty());
+    assert!(detail.mulligan_second.is_empty());
 }

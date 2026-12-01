@@ -395,6 +395,70 @@ pub struct DeckPresetCardInput {
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct DeckPresetReplacementInput {
+    pub product_id: i64,
+    pub card_number: Option<String>,
+    pub note: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeckPresetMulliganInput {
+    pub product_id: i64,
+    pub card_number: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeckPresetReplacementStored {
+    pub product_id: i64,
+    #[serde(default)]
+    pub card_number: String,
+    #[serde(default)]
+    pub note: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeckPresetMulliganStored {
+    pub product_id: i64,
+    #[serde(default)]
+    pub card_number: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeckPresetReplacementItem {
+    pub product_id: i64,
+    pub card_number: String,
+    pub name: String,
+    pub rarity: String,
+    pub color: String,
+    pub card_type: String,
+    pub bloom_level: String,
+    pub image_url: String,
+    pub market_price: Option<f64>,
+    pub owned_quantity: i64,
+    pub note: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeckPresetMulliganItem {
+    pub product_id: i64,
+    pub card_number: String,
+    pub name: String,
+    pub rarity: String,
+    pub color: String,
+    pub card_type: String,
+    pub bloom_level: String,
+    pub image_url: String,
+    pub market_price: Option<f64>,
+    pub owned_quantity: i64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SaveDeckPresetRequest {
     pub name: String,
     pub preset_type: Option<String>,
@@ -409,6 +473,12 @@ pub struct SaveDeckPresetRequest {
     pub mulligan: Option<String>,
     pub gameplan: Option<String>,
     pub upgrades: Option<String>,
+    #[serde(default)]
+    pub replacement_options: Option<Vec<DeckPresetReplacementInput>>,
+    #[serde(default)]
+    pub mulligan_first: Option<Vec<DeckPresetMulliganInput>>,
+    #[serde(default)]
+    pub mulligan_second: Option<Vec<DeckPresetMulliganInput>>,
     pub cards: Option<Vec<DeckPresetCardInput>>,
 }
 
@@ -441,6 +511,9 @@ pub struct DeckPresetSummary {
     pub missing_copies_count: i64,
     pub missing_unique_count: i64,
     pub owned_coverage_pct: f64,
+    pub replacement_options_count: i64,
+    pub mulligan_first_count: i64,
+    pub mulligan_second_count: i64,
     pub created_at: String,
     pub updated_at: String,
 }
@@ -476,6 +549,9 @@ pub struct DeckPresetDetail {
     pub owned_coverage_pct: f64,
     pub oshi_card: Option<DeckCardItem>,
     pub cards: Vec<DeckCardItem>,
+    pub replacement_options: Vec<DeckPresetReplacementItem>,
+    pub mulligan_first: Vec<DeckPresetMulliganItem>,
+    pub mulligan_second: Vec<DeckPresetMulliganItem>,
     pub created_at: String,
     pub updated_at: String,
 }

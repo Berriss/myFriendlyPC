@@ -2559,6 +2559,64 @@
     };
   }
 
+  function resolvePresetCardRefEntry(raw) {
+    const rawCn = String(raw?.cardNumber || "").trim().slice(0, 32);
+    const pid = Math.trunc(Number(raw?.productId));
+    if (Number.isInteger(pid) && pid > 0 && cardsById.has(pid)) {
+      return {
+        productId: pid,
+        cardNumber: rawCn || String(cardsById.get(pid)?.cardNumber || "").trim().slice(0, 32),
+      };
+    }
+    if (rawCn) {
+      const resolved = resolveCardByNumber(rawCn, "main", 1);
+      if (resolved) {
+        return {
+          productId: Number(resolved.productId),
+          cardNumber: String(resolved.cardNumber || rawCn).trim().slice(0, 32),
+        };
+      }
+    }
+    return null;
+  }
+
+  function normalizeFirestorePresetReplacements(rawList) {
+    const order = [];
+    const byPid = new Map();
+    for (const raw of Array.isArray(rawList) ? rawList : []) {
+      const ref = resolvePresetCardRefEntry(raw);
+      if (!ref) continue;
+      const note = String(raw?.note || "").trim().slice(0, 400);
+      if (byPid.has(ref.productId)) {
+        const prev = byPid.get(ref.productId);
+        if (note) prev.note = note;
+        if (!prev.cardNumber && ref.cardNumber) prev.cardNumber = ref.cardNumber;
+      } else {
+        if (order.length >= 30) continue;
+        order.push(ref.productId);
+        byPid.set(ref.productId, {
+          productId: ref.productId,
+          cardNumber: ref.cardNumber,
+          note,
+        });
+      }
+    }
+    return order.map((pid) => byPid.get(pid));
+  }
+
+  function normalizeFirestorePresetMulliganList(rawList) {
+    const seen = new Set();
+    const out = [];
+    for (const raw of Array.isArray(rawList) ? rawList : []) {
+      const ref = resolvePresetCardRefEntry(raw);
+      if (!ref || seen.has(ref.productId)) continue;
+      seen.add(ref.productId);
+      out.push(ref);
+      if (out.length >= 25) break;
+    }
+    return out;
+  }
+
   function toFirestoreDeckPresetDoc(preset, existingCreatedAt = null) {
     const now = new Date().toISOString().slice(0, 64);
     const name = String(preset?.name || "").trim().slice(0, 120);
@@ -2606,6 +2664,10 @@
       if (ordered.length >= 100) break;
     }
 
+    const replacementOptions = normalizeFirestorePresetReplacements(preset?.replacementOptions);
+    const mulliganFirst = normalizeFirestorePresetMulliganList(preset?.mulliganFirst);
+    const mulliganSecond = normalizeFirestorePresetMulliganList(preset?.mulliganSecond);
+
     const createdAtRaw = existingCreatedAt || (typeof preset?.createdAt === "string" ? preset.createdAt : "");
     const createdAt = (createdAtRaw || now).slice(0, 64);
 
@@ -2619,13 +2681,41 @@
       oshiCardNumber,
       decklogCode: String(preset?.decklogCode || "").trim().slice(0, 32),
       decklogRegion,
-      summary: String(preset?.summary || "").trim().slice(0, 300),
+      summary: String(preset?.summary || "").trim().slice(0, 400),
       mulligan: String(preset?.mulligan || "").trim().slice(0, 800),
       gameplan: String(preset?.gameplan || "").trim().slice(0, 2000),
       upgrades: String(preset?.upgrades || "").trim().slice(0, 1000),
+      replacementOptions,
+      mulliganFirst,
+      mulliganSecond,
       cards: ordered,
       createdAt,
       updatedAt: now,
+    };
+  }
+
+  function formatPresetRefCardMeta(raw) {
+    const pid = Math.trunc(Number(raw?.productId));
+    let card = Number.isInteger(pid) && pid > 0 ? cardsById.get(pid) : null;
+    if (!card && raw?.cardNumber) {
+      const resolved = resolveCardByNumber(raw.cardNumber, "main", 1);
+      if (resolved) card = cardsById.get(Number(resolved.productId)) || resolved;
+    }
+    if (!card) return null;
+    const resolvedPid = Number(card.productId);
+    const col = collectionMap.get(resolvedPid);
+    const have = col ? Number(col.quantity ?? ((col.quantityNormal || 0) + (col.quantityFoil || 0))) : 0;
+    return {
+      productId: resolvedPid,
+      cardNumber: card.cardNumber || String(raw?.cardNumber || ""),
+      name: card.name || `#${resolvedPid}`,
+      rarity: card.rarity || "",
+      color: card.color || "",
+      cardType: card.cardType || "",
+      bloomLevel: card.bloomLevel || "",
+      imageUrl: card.imageUrl || "",
+      marketPrice: card ? effectivePrice(card) : null,
+      ownedQuantity: have,
     };
   }
 
@@ -2646,6 +2736,22 @@
       }
       return formatDeckCardDetail(item.productId || 0, zone, item.quantity);
     });
+    const replacementOptions = (Array.isArray(preset.replacementOptions) ? preset.replacementOptions : [])
+      .map((raw) => {
+        const meta = formatPresetRefCardMeta(raw);
+        if (!meta) return null;
+        return {
+          ...meta,
+          note: String(raw?.note || "").trim().slice(0, 400),
+        };
+      })
+      .filter(Boolean);
+    const mulliganFirst = (Array.isArray(preset.mulliganFirst) ? preset.mulliganFirst : [])
+      .map(formatPresetRefCardMeta)
+      .filter(Boolean);
+    const mulliganSecond = (Array.isArray(preset.mulliganSecond) ? preset.mulliganSecond : [])
+      .map(formatPresetRefCardMeta)
+      .filter(Boolean);
     const metrics = computePresetMetrics(oshiCard, cards);
     return {
       id: preset.id ?? preset.rawId,
@@ -2674,8 +2780,14 @@
       missingCopiesCount: metrics.missingCopiesCount,
       missingUniqueCount: metrics.missingUniqueCount,
       ownedCoveragePct: metrics.ownedCoveragePct,
+      replacementOptionsCount: replacementOptions.length,
+      mulliganFirstCount: mulliganFirst.length,
+      mulliganSecondCount: mulliganSecond.length,
       oshiCard,
       cards,
+      replacementOptions,
+      mulliganFirst,
+      mulliganSecond,
       createdAt: preset.createdAt || "",
       updatedAt: preset.updatedAt || "",
     };
@@ -2683,7 +2795,14 @@
 
   function summarizeDeckPreset(preset) {
     const detail = enrichDeckPresetDetail(preset);
-    const { oshiCard: _oc, cards: _c, ...summary } = detail;
+    const {
+      oshiCard: _oc,
+      cards: _c,
+      replacementOptions: _ro,
+      mulliganFirst: _mf,
+      mulliganSecond: _ms,
+      ...summary
+    } = detail;
     return summary;
   }
 

@@ -64,6 +64,7 @@ export function setDeckSubView(mode) {
   document.getElementById("decks-gallery-view")?.classList.toggle("hidden", mode !== "gallery");
   document.getElementById("deck-preview-view")?.classList.toggle("hidden", mode !== "preview");
   document.getElementById("deck-builder-studio")?.classList.toggle("hidden", mode !== "studio");
+  document.getElementById("deck-preset-editor-view")?.classList.toggle("hidden", mode !== "preset-editor");
 }
 
 export function setDeckDirty(dirty) {

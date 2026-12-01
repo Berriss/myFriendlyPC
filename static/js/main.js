@@ -41,6 +41,7 @@ import {
   loadDecks,
   renderDeckPresetsView,
   renderDecksList,
+  rerenderPresetEditorCurrency,
   syncEditingDeckOwnedCount,
 } from "./views/decks/index.js";
 import { renderDeckPreview } from "./views/decks/preview.js";
@@ -104,6 +105,7 @@ function rerenderCurrencyViews({ skipKpis = false } = {}) {
       if (state.deckBuilder.browserPage) renderDeckBrowserGrid(state.deckBuilder.browserPage);
       if (!document.getElementById("deck-stats-modal")?.classList.contains("hidden")) renderDeckStatsModal();
     }
+    rerenderPresetEditorCurrency();
   }
   if (state.activeView === "trading") {
     renderTradesSummary(state.trading.summary);
@@ -178,14 +180,18 @@ function bindGlobalEvents() {
 
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
+    const cardModal = document.getElementById("card-modal-backdrop");
+    if (cardModal && !cardModal.classList.contains("hidden")) {
+      cardModal.classList.add("hidden");
+      return;
+    }
     [
-      "card-modal-backdrop",
       "exchange-rate-modal",
       "shutdown-modal",
       "signout-modal",
       "deck-stats-modal",
       "deck-import-modal",
-      "deck-preset-editor-modal",
+      "preset-mulligan-modal",
       "trade-editor-modal",
       "trade-delete-modal",
       "wishlist-pdf-modal",

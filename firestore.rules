@@ -34,10 +34,13 @@ service cloud.firestore {
     //   - oshiCardNumber: string (required, length <= 32)
     //   - decklogCode: string (required, length <= 32)
     //   - decklogRegion: string (required, one of ['', 'en', 'jp'])
-    //   - summary: string (required, length <= 300)
+    //   - summary: string (required, length <= 400)
     //   - mulligan: string (required, length <= 800)
     //   - gameplan: string (required, length <= 2000)
     //   - upgrades: string (required, length <= 1000)
+    //   - replacementOptions: list (required, size <= 30; items { productId, cardNumber, note })
+    //   - mulliganFirst: list (required, size <= 25; items { productId, cardNumber })
+    //   - mulliganSecond: list (required, size <= 25; items { productId, cardNumber })
     //   - cards: list (required, size <= 100)
     //   - createdAt: string (required, length <= 64, immutable on update)
     //   - updatedAt: string (required, length <= 64)
@@ -309,6 +312,9 @@ service cloud.firestore {
         'mulligan',
         'gameplan',
         'upgrades',
+        'replacementOptions',
+        'mulliganFirst',
+        'mulliganSecond',
         'cards',
         'createdAt',
         'updatedAt'
@@ -330,10 +336,16 @@ service cloud.firestore {
         isBoundedString(data.decklogCode, 0, 32) &&
         data.decklogRegion is string &&
         data.decklogRegion in ['', 'en', 'jp'] &&
-        isBoundedString(data.summary, 0, 300) &&
+        isBoundedString(data.summary, 0, 400) &&
         isBoundedString(data.mulligan, 0, 800) &&
         isBoundedString(data.gameplan, 0, 2000) &&
         isBoundedString(data.upgrades, 0, 1000) &&
+        data.replacementOptions is list &&
+        data.replacementOptions.size() <= 30 &&
+        data.mulliganFirst is list &&
+        data.mulliganFirst.size() <= 25 &&
+        data.mulliganSecond is list &&
+        data.mulliganSecond.size() <= 25 &&
         data.cards is list &&
         data.cards.size() <= 100 &&
         isBoundedString(data.createdAt, 0, 64) &&

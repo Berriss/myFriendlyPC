@@ -136,8 +136,18 @@ export function buildPresetClonePayload(preset) {
   if (String(preset.gameplan || "").trim()) {
     parts.push(`[Gameplan] ${String(preset.gameplan).trim()}`);
   }
+  const techLines = (Array.isArray(preset.replacementOptions) ? preset.replacementOptions : [])
+    .map((item) => {
+      const head = item.cardNumber ? `${item.name} (${item.cardNumber})` : item.name;
+      const note = String(item.note || "").trim();
+      return note ? `• ${head}: ${note}` : `• ${head}`;
+    })
+    .filter(Boolean);
   if (String(preset.upgrades || "").trim()) {
-    parts.push(`[Upgrades] ${String(preset.upgrades).trim()}`);
+    techLines.push(String(preset.upgrades).trim());
+  }
+  if (techLines.length) {
+    parts.push(`[Opciones de Reemplazo]\n${techLines.join("\n")}`);
   }
 
   return {
