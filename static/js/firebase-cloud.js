@@ -326,6 +326,7 @@
     "hBP06-065",
     "hBP06-076",
   ]);
+  const UNLIMITED_DEBUT_OVERRIDES = new Set(["hBP06-015", "hSD10-007"]);
   const CARD_NUMBER_COLOR_RANGES = [
     ["hBP06-", 1, 2, "White"],
     ["hBP06-", 3, 3, "Green"],
@@ -490,12 +491,14 @@
       }
 
       const UNLIM_RULE_TEXT = "[Extra] You may include any number of this holomem in the deck";
-      const hasUnlimitedDebut = group.some(
-        (r) =>
-          (r.cardType === "Holomem" || r.cardType === "Buzz Holomem") &&
-          String(r.bloomLevel || "").trim().toLowerCase() === "debut" &&
-          /you may include any number/i.test(String(r.effectText || ""))
-      );
+      const hasUnlimitedDebut =
+        UNLIMITED_DEBUT_OVERRIDES.has(cn) ||
+        group.some(
+          (r) =>
+            (r.cardType === "Holomem" || r.cardType === "Buzz Holomem") &&
+            String(r.bloomLevel || "").trim().toLowerCase() === "debut" &&
+            /you may include any number/i.test(String(r.effectText || ""))
+        );
       if (hasUnlimitedDebut) {
         for (const r of group) {
           const isDebutHolomem =

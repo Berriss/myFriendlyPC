@@ -7,6 +7,11 @@
 /resources/*.db-shm
 /resources/*.db-journal
 
+# HoloArchive source docs, extracted media, artwork cache & working drafts (heavy binaries)
+/resources/holoarchive/
+/resources/.holoarchive_work/
+/resources/.card_art_cache/
+
 # Runtime logs & PID file
 .hocg.log
 .hocg.pid

@@ -531,14 +531,15 @@ pub fn reconcile_cards_by_number(cards: &mut [CardRecord]) {
         }
 
         const UNLIM_RULE_TEXT: &str = "[Extra] You may include any number of this holomem in the deck";
-        let has_unlimited_debut_rule = idxs.iter().any(|&i| {
-            (cards[i].card_type == "Holomem" || cards[i].card_type == "Buzz Holomem")
-                && cards[i].bloom_level.eq_ignore_ascii_case("Debut")
-                && cards[i]
-                    .effect_text
-                    .to_lowercase()
-                    .contains("you may include any number")
-        });
+        let has_unlimited_debut_rule = matches!(cn.as_str(), "hBP06-015" | "hSD10-007")
+            || idxs.iter().any(|&i| {
+                (cards[i].card_type == "Holomem" || cards[i].card_type == "Buzz Holomem")
+                    && cards[i].bloom_level.eq_ignore_ascii_case("Debut")
+                    && cards[i]
+                        .effect_text
+                        .to_lowercase()
+                        .contains("you may include any number")
+            });
         if has_unlimited_debut_rule {
             for &i in &idxs {
                 let is_debut_holomem = (cards[i].card_type == "Holomem"

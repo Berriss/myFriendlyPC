@@ -124,6 +124,13 @@ CARD_NUMBER_BLOOM_OVERRIDES: dict[str, str] = {
     for cn in numbers
 }
 
+# Verified Debut holomems whose printed card has the [Extra] unlimited rule badge
+# that upstream TCGCSV omitted from effectText.
+UNLIMITED_DEBUT_OVERRIDES: set[str] = {
+    "hBP06-015",
+    "hSD10-007",
+}
+
 
 def slugify(text: str, max_len: int = 48) -> str:
     slug = re.sub(r"[^a-zA-Z0-9]+", "_", text.strip().lower()).strip("_")
@@ -404,7 +411,7 @@ def reconcile_catalog_records(cleaned_records: list[dict[str, Any]]) -> None:
 
         # 1b) Propagate [Extra] unlimited rule across Debut Holomem reprints
         unlim_rule_text = "[Extra] You may include any number of this holomem in the deck"
-        has_unlimited_debut = any(
+        has_unlimited_debut = cn in UNLIMITED_DEBUT_OVERRIDES or any(
             r.get("cardType") in ("Holomem", "Buzz Holomem")
             and str(r.get("bloomLevel") or "").strip().lower() == "debut"
             and "you may include any number" in str(r.get("effectText") or "").lower()
