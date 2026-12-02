@@ -10,6 +10,7 @@ import argparse
 from collections import defaultdict
 import json
 from pathlib import Path
+import re
 
 ROOT = Path(__file__).resolve().parent.parent
 CARDS_JSON = ROOT / "resources" / "cards_cleaned.json"
@@ -116,8 +117,9 @@ def validate_preset(preset: dict, by_pid: dict[int, dict]) -> list[str]:
             continue
         if cobj.get("cardNumber") != cn:
             errors.append(f"card {pid} cardNumber mismatch {cn!r} != {cobj.get('cardNumber')!r}")
-        if qty < 1 or qty > 20:
-            errors.append(f"card {cn} invalid qty {qty}")
+        max_q = 20 if zone == "cheer" else 50
+        if qty < 1 or qty > max_q:
+            errors.append(f"card {cn} invalid qty {qty} for zone {zone}")
         if (pid, zone) in seen_card_keys:
             errors.append(f"duplicate (productId, zone) row {(pid, zone)}")
         seen_card_keys.add((pid, zone))
@@ -228,6 +230,10 @@ def build_color(color: str) -> None:
             if c["zone"] not in ("main", "cheer"):
                 continue
             cn = str(c["match"]["cardNumber"]).strip().upper()
+            if c["zone"] == "cheer" and re.match(r"^HY0[1-6]-(?!001$)", cn):
+                canonical_cn = f"{cn[:4]}-001"
+                if canonical_cn in base_map:
+                    cn = canonical_cn
             base_c = base_map[cn]
             pid = int(base_c["productId"])
             key = (pid, c["zone"])
@@ -306,6 +312,9 @@ def build_color(color: str) -> None:
                 "section": man.get("section_heading") or "",
                 "totalDeckCards": sum(c["quantity"] for c in cards_payload) + 1,
                 "omittedTechs": deck_omitted,
+                "markedOutdatedSet7": bool(man.get("marked_outdated_set7")),
+                "outdatedNote": man.get("outdated_note") or "",
+                "selectedEnRestriction": bool(man.get("selected_en_restriction")),
             },
         }
 
@@ -338,15 +347,20 @@ def build_color(color: str) -> None:
         "",
         "## Mazos `READY` cargables en SQLite local",
         "",
-        "| # | Mazo | Sección | Dificultad | Arquetipo | Cartas (O/M/C) | Techs EN | Techs JP omitidas |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| # | Mazo | Sección | Dificultad | Arquetipo | Cartas (O/M/C) | Techs EN | Techs JP omitidas | Notas |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for idx, p in enumerate(ready_presets, 1):
         m_cnt = sum(c["quantity"] for c in p["cards"] if c["zone"] == "main")
         c_cnt = sum(c["quantity"] for c in p["cards"] if c["zone"] == "cheer")
         om = len(p["meta"]["omittedTechs"])
+        notes = []
+        if p["meta"]["markedOutdatedSet7"]:
+            notes.append(p["meta"]["outdatedNote"] or "Outdated Set 7")
+        if p["meta"]["selectedEnRestriction"]:
+            notes.append("Priorizada variante EN Restriction")
         lines.append(
-            f"| {idx} | {p['name']} | {p['meta']['section']} | {p['difficulty']} | {p['playstyle']} | 1 / {m_cnt} / {c_cnt} | {len(p['replacementOptions'])} | {om} |"
+            f"| {idx} | {p['name']} | {p['meta']['section']} | {p['difficulty']} | {p['playstyle']} | 1 / {m_cnt} / {c_cnt} | {len(p['replacementOptions'])} | {om} | {'; '.join(notes)} |"
         )
 
     lines.extend(["", "## Techs JP / Set 8+ omitidas en `replacementOptions`", ""])
@@ -375,7 +389,9 @@ def build_color(color: str) -> None:
                 lines.append("- Alternativas Tech EN disponibles en el mismo mazo: " + ", ".join(pd["enTechAlternatives"]))
             lines.append("")
     else:
-        lines.append("- **0 mazos en `PENDING_REVIEW`**: los 19 mazos `Set 7` de `white.docx` cuentan con sus 71 cartas (`1 Oshi · 50 Main · 20 Cheer`) 100% disponibles en el catálogo oficial EN.")
+        lines.append(
+            f"- **0 mazos en `PENDING_REVIEW`**: los {len(ready_presets)} mazos `Set 7` de `{color}.docx` cuentan con sus 71 cartas (`1 Oshi · 50 Main · 20 Cheer`) 100% disponibles en el catálogo oficial EN."
+        )
 
     out_report = WORK_ROOT / f"{color}_report.md"
     out_report.write_text("\n".join(lines) + "\n", encoding="utf-8")

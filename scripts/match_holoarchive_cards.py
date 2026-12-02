@@ -263,8 +263,8 @@ def build_digit_templates(work_dir: Path) -> dict[str, np.ndarray]:
                 vec = np.asarray(crop.resize((16, 22), Image.Resampling.BILINEAR), dtype=np.float32) / 255.0
                 templates[str(d)].append(l2_norm(znorm(vec).ravel()))
 
-    # Harvest exact verified pixel templates from holoDelta & DeckLog reference decks if extracted
-    decks_dir = work_dir / "decks"
+    # Harvest exact verified pixel templates from white pilot reference decks
+    decks_dir = WORK_ROOT / "white" / "decks"
 
     def add_pixel_sample(img_name: str, bbox: tuple[int, int, int, int], digit: str, threshold: int = 200, min_px: int = 12):
         p = decks_dir / img_name
@@ -382,9 +382,9 @@ def read_holodelta_quantity(
     h, w, _ = arr.shape
     cx0, cy0, cx1, _ = card_bbox
     py0 = max(0, int(cy0 - 32 * scale))
-    py1 = min(h, int(cy0 + 26 * scale))
-    px0 = max(0, int(cx1 - 50 * scale))
-    px1 = min(w, int(cx1 + 48 * scale))
+    py1 = min(h, int(cy0 + 11 * scale))
+    px0 = max(0, int(cx1 - 62 * scale))
+    px1 = min(w, int(cx1 + 44 * scale))
     patch = arr[py0:py1, px0:px1]
     if patch.size == 0:
         return 1, 0.0
@@ -394,9 +394,9 @@ def read_holodelta_quantity(
     ph, pw = white.shape
 
     glyphs = []
-    for x0, y0, x1, y1, sub, pts in connected_components(white, min_area=max(8, int(10 * scale * scale))):
+    for x0, y0, x1, y1, sub, pts in connected_components(white, min_area=max(10, int(14 * scale * scale))):
         bw, bh = x1 - x0 + 1, y1 - y0 + 1
-        if bh < 8 * scale or bh > 34 * scale or bw < 4 * scale or bw > 30 * scale:
+        if bh < 9 * scale or bh > 34 * scale or bw < 4 * scale or bw > 30 * scale:
             continue
         pt_set = set(pts)
         black_adj = 0
@@ -420,7 +420,7 @@ def read_holodelta_quantity(
     if len(glyphs) >= 2:
         first_h = glyphs[0][3] - glyphs[0][1] + 1
         # 'x' is shorter (~72-82% of digit height) and sits further left than digits
-        if first_h <= max_bh * 0.88 or glyphs[0][0] < pw * 0.38:
+        if first_h <= max_bh * 0.88 or glyphs[0][0] < pw * 0.34:
             digit_glyphs = glyphs[1:]
         else:
             digit_glyphs = glyphs
@@ -438,7 +438,7 @@ def read_holodelta_quantity(
         return 1, 0.0
     try:
         qty = int("".join(digits))
-        if qty < 1 or qty > 20:
+        if qty < 1 or qty > 45:
             return 1, 0.0
         return qty, min(confs)
     except ValueError:
@@ -494,7 +494,7 @@ def read_decklog_quantity(
         confs.append(conf)
     try:
         qty = int("".join(digits))
-        return max(1, min(20, qty)), min(confs)
+        return max(1, min(45, qty)), min(confs)
     except ValueError:
         return 1, 0.0
 
@@ -521,10 +521,10 @@ def segment_deck_image(im: Image.Image) -> tuple[str, list[dict]]:
             if len(cols) >= 4:
                 full_heights.append(ry1 - ry0 + 1)
                 for cx0, cx1 in cols:
-                    if cx1 - cx0 + 1 >= 95:
+                    if cx1 - cx0 + 1 >= int(w * 0.10):
                         full_widths.append(cx1 - cx0 + 1)
-        cw = int(np.median(full_widths)) if full_widths else 111
-        ch = int(np.median(full_heights)) if full_heights else 154
+        cw = int(np.median(full_widths)) if full_widths else int(w * 0.12)
+        ch = int(np.median(full_heights)) if full_heights else int(round(cw * 1.387))
 
         # Canonical grid column anchors from widest rows
         x_anchors = []
@@ -534,7 +534,7 @@ def segment_deck_image(im: Image.Image) -> tuple[str, list[dict]]:
                 x_anchors = [cx1 - cw + 1 for _, cx1 in cols]
                 break
         if not x_anchors:
-            x_anchors = [30 + k * 152 for k in range(6)]
+            x_anchors = [int(w * 0.03) + k * int(w * 0.165) for k in range(6)]
 
         for r_idx, (ry0, ry1, cols) in enumerate(row_cols):
             if r_idx == 0 and len(cols) == 1 and ry0 < h * 0.15:
@@ -618,16 +618,17 @@ def segment_deck_image(im: Image.Image) -> tuple[str, list[dict]]:
                 }
             )
 
-    # 2) Bottom panel: Oshi left (< 24% w), Cheer right (>= 22% w) using strict inner coverage
-    o_rows = find_runs(non_bg[sep_y:, int(w * 0.03):int(w * 0.18)].mean(axis=1) > 0.68, min_len=int(h * 0.08))
+    # 2) Bottom panel: Oshi left (< 22% w / before first Cheer), Cheer right (>= 22% w) using strict inner coverage
+    c_cols = find_runs(non_bg[sep_y + int(h * 0.06):, int(w * 0.22):].mean(axis=0) > 0.45, min_len=int(w * 0.08))
+    max_ox = int(w * 0.22) + c_cols[0][0] - int(10 * scale) if c_cols else int(w * 0.22)
+    o_rows = find_runs(non_bg[sep_y:, int(w * 0.03):min(max_ox, int(w * 0.18))].mean(axis=1) > 0.55, min_len=int(h * 0.08))
     if o_rows:
         oy0 = sep_y + o_rows[0][0]
-        ox_runs = find_runs(
-            non_bg[oy0 + int(18 * scale):min(h, oy0 + int(170 * scale)), :int(w * 0.24)].mean(axis=0) > 0.62,
-            min_len=int(w * 0.08),
-        )
-        if ox_runs:
-            ox0, ox1 = ox_runs[0]
+        # Scan across the full Oshi card height so dark portraits still resolve full card width via top/bottom frame
+        col_cov = non_bg[oy0:min(h, oy0 + int(315 * scale)), :max_ox].mean(axis=0)
+        xs = np.where(col_cov > 0.35)[0]
+        if len(xs):
+            ox0, ox1 = int(xs[0]), int(xs[-1])
             oy1 = min(h - 1, oy0 + int(round((ox1 - ox0 + 1) * 1.392)) - 1)
             cells.append(
                 {
@@ -637,7 +638,6 @@ def segment_deck_image(im: Image.Image) -> tuple[str, list[dict]]:
                 }
             )
 
-    c_cols = find_runs(non_bg[sep_y + int(h * 0.06):, int(w * 0.22):].mean(axis=0) > 0.45, min_len=int(w * 0.08))
     for cc0, cc1 in c_cols:
         ax0 = int(w * 0.22) + cc0
         ax1 = int(w * 0.22) + cc1
@@ -773,6 +773,76 @@ def save_review_contact_sheet(deck_slug: str, cells_info: list[dict], deck_im: I
     return str(dest.relative_to(ROOT))
 
 
+def save_color_audit_sheet(
+    color: str,
+    decks_results: list[dict],
+    manifest_decks: dict[str, dict],
+    out_dir: Path,
+) -> str | None:
+    """Save consolidated side-by-side audit sheet for any cell < 0.80, flagged cell, or low-conf tech."""
+    audit_items = []
+    for d in decks_results:
+        slug = d["slug"]
+        for c in d["cells"]:
+            sc = c["match"].get("score", 0)
+            if c.get("needs_review") or c.get("status") != "matched" or sc < 0.80:
+                audit_items.append(("cell", slug, d["name"], c))
+        for t in d["techs"]:
+            for it in t["items"]:
+                if it.get("status") == "low_confidence":
+                    audit_items.append(("tech", slug, t["title"], it))
+
+    dest = out_dir / "audit_sub80.png"
+    if not audit_items:
+        if dest.is_file():
+            dest.unlink()
+        return None
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    tile_w, tile_h = 380, 210
+    cols = 2
+    rows = (len(audit_items) + cols - 1) // cols
+    canvas = Image.new("RGB", (cols * tile_w, rows * tile_h), (24, 28, 34))
+    draw = ImageDraw.Draw(canvas)
+    try:
+        font = ImageFont.truetype("/usr/share/fonts/TTF/DejaVuSans-Bold.ttf", 11)
+    except Exception:
+        font = ImageFont.load_default()
+
+    for idx, (kind, slug, title, obj) in enumerate(audit_items):
+        r, col = divmod(idx, cols)
+        xo, yo = col * tile_w, r * tile_h
+        if kind == "cell":
+            dim = Image.open(ROOT / manifest_decks[slug]["deck_image"]["path"]).convert("RGB")
+            x0, y0, x1, y1 = obj["bbox"]
+            crop = dim.crop((max(0, x0 - 4), max(0, y0 - 16), min(dim.width, x1 + 12), min(dim.height, y1 + 4)))
+            crop.thumbnail((140, 175), Image.Resampling.BILINEAR)
+            canvas.paste(crop, (xo + 6, yo + 26))
+            pid = obj["match"].get("productId")
+            sc = obj["match"].get("score", 0)
+            mg = obj["match"].get("margin", 0)
+            lbl1 = f"[{slug}] {obj['slot']} q={obj['quantity']} ({obj['status']}) sc={sc:.3f} m={mg:.3f}"
+            lbl2 = f"-> {obj['match'].get('cardNumber')} {str(obj['match'].get('name'))[:24]}"
+        else:
+            tim = Image.open(ROOT / obj["imagePath"]).convert("RGB")
+            tim.thumbnail((140, 175), Image.Resampling.BILINEAR)
+            canvas.paste(tim, (xo + 6, yo + 26))
+            pid = obj.get("productId")
+            sc = obj.get("score", 0) or 0
+            mg = obj.get("margin", 0) or 0
+            lbl1 = f"[TECH {slug}] {title[:26]}"
+            lbl2 = f"sc={sc:.3f} m={mg:.3f} -> {obj.get('cardNumber')} {str(obj.get('name'))[:22]}"
+        if pid and (CACHE_DIR / f"{pid}.jpg").is_file():
+            cim = Image.open(CACHE_DIR / f"{pid}.jpg").convert("RGB")
+            cim.thumbnail((140, 175), Image.Resampling.BILINEAR)
+            canvas.paste(cim, (xo + 165, yo + 26))
+        draw.text((xo + 6, yo + 4), lbl1, fill=(255, 220, 120), font=font)
+        draw.text((xo + 6, yo + 16), lbl2, fill=(180, 230, 255), font=font)
+
+    canvas.save(dest)
+    return str(dest.relative_to(ROOT))
+
+
 def process_color(color: str, overrides_path: Path | None = None) -> dict:
     work_dir = WORK_ROOT / color
     manifest = json.loads((work_dir / "manifest.json").read_text(encoding="utf-8"))
@@ -783,6 +853,9 @@ def process_color(color: str, overrides_path: Path | None = None) -> dict:
     idx_data = load_or_build_catalog_index()
     digit_templates = build_digit_templates(work_dir)
     review_dir = work_dir / "review"
+    if review_dir.is_dir():
+        for old_png in review_dir.glob("*_review.png"):
+            old_png.unlink()
 
     results = []
     for deck in manifest["decks"]:
@@ -858,6 +931,38 @@ def process_color(color: str, overrides_path: Path | None = None) -> dict:
                     "match": match,
                 }
             )
+
+        for extra_idx, ex_item in enumerate(deck_ov.get("extraCells") or []):
+            ex_cn = str(ex_item.get("cardNumber") or "").strip().upper()
+            ex_zone = str(ex_item.get("zone") or "cheer")
+            ex_qty = int(ex_item.get("quantity") or 0)
+            base_c = idx_data["base_map"].get(ex_cn)
+            if base_c and ex_qty > 0:
+                matched_cells.append(
+                    {
+                        "slot": ex_item.get("slot") or f"extra_{ex_zone}_{extra_idx}",
+                        "zone": ex_zone,
+                        "bbox": [0, 0, 1, 1],
+                        "quantity": ex_qty,
+                        "qtyConf": 1.0,
+                        "status": "matched",
+                        "needs_review": False,
+                        "match": {
+                            "matched": True,
+                            "productId": int(base_c["productId"]),
+                            "cardNumber": str(base_c["cardNumber"]),
+                            "name": str(base_c["name"]),
+                            "cardType": str(base_c.get("cardType") or ""),
+                            "bloomLevel": str(base_c.get("bloomLevel") or ""),
+                            "color": str(base_c.get("color") or ""),
+                            "effectText": str(base_c.get("effectText") or ""),
+                            "rarity": str(base_c.get("rarity") or ""),
+                            "score": 1.0,
+                            "margin": 1.0,
+                            "override": True,
+                        },
+                    }
+                )
 
         oshi_count = sum(c["quantity"] for c in matched_cells if c["zone"] == "oshi")
         main_count = sum(c["quantity"] for c in matched_cells if c["zone"] == "main")
@@ -950,12 +1055,15 @@ def process_color(color: str, overrides_path: Path | None = None) -> dict:
             }
         )
 
+    man_by_slug = {d["slug"]: d for d in manifest["decks"]}
+    audit_sheet = save_color_audit_sheet(color, results, man_by_slug, review_dir)
+
     out_path = work_dir / "matched.json"
     out_path.write_text(
-        json.dumps({"color": color, "decks": results}, ensure_ascii=False, indent=2),
+        json.dumps({"color": color, "audit_sheet": audit_sheet, "decks": results}, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
-    return {"color": color, "matched_path": str(out_path.relative_to(ROOT)), "decks": results}
+    return {"color": color, "matched_path": str(out_path.relative_to(ROOT)), "audit_sheet": audit_sheet, "decks": results}
 
 
 def main() -> None:

@@ -30,8 +30,17 @@ RATING_RE = re.compile(
     r"^(Early\s*Strength|Late\s*Strength|Difficulty|Consistency)\s*:\s*(.+)$",
     re.I,
 )
-SET_HEADING_RE = re.compile(r"^Set\s+(\d+)(?:\s*[-~]\s*(\d+))?", re.I)
-ANY_SET_OR_START_RE = re.compile(r"^(?:Set\s+\d|Start\s+deck\b|\(Outdated\b)", re.I)
+SET_HEADING_RE = re.compile(r"^Set\s+(\d+)(?:\s*(?:EN|JP))?(?:\s*[-–~]\s*(\d+))?", re.I)
+ANY_SET_OR_START_RE = re.compile(r"^(?:Set\s+\d|Start\s+deck\b|Live\s+start\s+deck\b|\(Outdated\b)", re.I)
+
+TITLE_DISAMBIGUATIONS = {
+    ("12 fans", "polka"): "Polka 12 Fans",
+    ("8 fans", "polka"): "Polka 8 Fans",
+    ("turbo cheer", "moona"): "Moona Turbo Cheer",
+    ("mono koyori", "koyori 2"): "Mono Koyori 2",
+    ("mono azki", "azki 2"): "Mono Azki 2",
+    ("discard azki", "azki 2"): "Discard Azki 2",
+}
 
 
 def slugify(value: str) -> str:
@@ -39,11 +48,28 @@ def slugify(value: str) -> str:
     return clean or "deck"
 
 
-def clean_deck_title(raw_title: str) -> str:
+def clean_deck_title(raw_title: str, parent_title: str = "", variant: str = "") -> str:
     s = re.sub(r"\s+", " ", raw_title).strip().rstrip("/").strip()
     m = re.match(r"^The\s+(.+?)\s+Deck$", s, re.I)
     if m:
         s = m.group(1).strip()
+    else:
+        m2 = re.match(r"^(.+?)\s+Deck$", s, re.I)
+        if m2:
+            s = m2.group(1).strip()
+
+    p_clean = re.sub(r"\s+", " ", parent_title).strip().rstrip("/").strip()
+    pm = re.match(r"^(?:The\s+)?(.+?)\s+Deck$", p_clean, re.I)
+    if pm:
+        p_clean = pm.group(1).strip()
+
+    disamb = TITLE_DISAMBIGUATIONS.get((s.lower(), p_clean.lower()))
+    if disamb:
+        s = disamb
+
+    if variant:
+        s = f"{s} ({variant})"
+
     base = s[: 120 - len(" [Chocolat]")]
     return f"{base} [Chocolat]"
 
@@ -163,20 +189,13 @@ def covers_target_set(heading: str, target_set: int = 7) -> bool:
 
 def parse_set_sections(lines: list[dict]) -> list[dict]:
     sections: list[dict] = []
-    limit = len(lines)
-    for li, ln in enumerate(lines):
-        if re.match(r"^Available tech options", ln["text"], re.I):
-            limit = li
-            break
-
     section_starts = []
-    for li in range(limit):
-        ln = lines[li]
+    for li, ln in enumerate(lines):
         if ln["is_bold"] and ANY_SET_OR_START_RE.match(ln["text"]):
             section_starts.append(li)
 
     for idx, start_li in enumerate(section_starts):
-        end_li = section_starts[idx + 1] if idx + 1 < len(section_starts) else limit
+        end_li = section_starts[idx + 1] if idx + 1 < len(section_starts) else len(lines)
         heading = lines[start_li]["text"]
         ratings: dict[str, str] = {}
         img_target = None
@@ -186,11 +205,13 @@ def parse_set_sections(lines: list[dict]) -> list[dict]:
 
         for k in range(start_li + 1, end_li):
             cur = lines[k]
+            txt = cur["text"]
+            if re.match(r"^Available tech options", txt, re.I):
+                break
             if not img_target and cur["imgs"]:
                 img_target = cur["imgs"][0]
                 img_li = k
                 continue
-            txt = cur["text"]
             if not txt:
                 continue
             rm = RATING_RE.match(txt)
@@ -217,11 +238,16 @@ def parse_set_sections(lines: list[dict]) -> list[dict]:
 
 
 def parse_tech_options(lines: list[dict]) -> list[dict]:
-    tech_start = None
+    last_set_li = -1
     for li, ln in enumerate(lines):
-        if re.match(r"^Available tech options", ln["text"], re.I):
+        if ln["is_bold"] and ANY_SET_OR_START_RE.match(ln["text"]):
+            last_set_li = li
+
+    tech_start = None
+    for li in range(max(0, last_set_li + 1), len(lines)):
+        if re.match(r"^Available tech options", lines[li]["text"], re.I):
             tech_start = li + 1
-            break
+
     if tech_start is None:
         return []
 
@@ -308,89 +334,129 @@ def extract_color(color: str, target_set: int = 7, work_root: Path = DEFAULT_WOR
             continue
 
         is_standalone_title = bool(re.match(r"^The\s+.+\s+Deck$", title, re.I))
-        if is_standalone_title:
+        same_as_parent = bool(current_parent and current_parent["title"].lower() == title.lower())
+        if is_standalone_title and not same_as_parent:
             current_parent = None
-        parent_ctx = current_parent if not is_standalone_title else None
+        parent_ctx = current_parent if (not is_standalone_title or same_as_parent) else None
 
         set7_candidates = [s for s in sections if s["covers_set7"] and s["image_target"]]
         if not set7_candidates:
             continue
 
-        # Prefer exact `Set 7` if multiple match, otherwise the first matching Set 7 section
-        chosen = next(
-            (s for s in set7_candidates if re.match(r"^Set\s+7\b(?!\s*[-~])", s["heading"], re.I)),
-            set7_candidates[0],
+        outdated_note = next(
+            (s["heading"] for s in sections if "outdated" in s["heading"].lower()),
+            "",
+        )
+        marked_outdated_set7 = bool(
+            outdated_note and re.search(r"outdated\s+(?:by|in)\s+set\s*(?:6|7)\b", outdated_note, re.I)
         )
 
-        # Fallback ratings from closest earlier section if missing in chosen section
-        chosen_idx = sections.index(chosen)
-        ratings = dict(chosen["ratings"])
-        for back_idx in range(chosen_idx - 1, -1, -1):
-            for rk, rv in sections[back_idx]["ratings"].items():
-                ratings.setdefault(rk, rv)
+        # Resolve multiple valid Set 7 candidates:
+        # 1) If an EN / EN Restriction version exists alongside general/JP Set 7, prefer EN only.
+        # 2) Else if multiple candidates carry distinct parenthesized variants (e.g. Mono vs Lui), emit each.
+        en_cands = [s for s in set7_candidates if re.search(r"\bEN\b", s["heading"], re.I)]
+        selected_en_restriction = False
+        chosen_entries: list[tuple[dict, str]] = []
+        if en_cands and len(set7_candidates) > len(en_cands):
+            chosen_entries = [(en_cands[0], "")]
+            selected_en_restriction = bool(re.search(r"restriction", en_cands[0]["heading"], re.I))
+        elif len(set7_candidates) >= 2:
+            variants = []
+            for s in set7_candidates:
+                pm = re.search(r"\(([^)]+)\)", s["heading"])
+                v = re.sub(r"\s+version$", "", pm.group(1), flags=re.I).strip() if pm else ""
+                variants.append(v)
+            if all(variants) and len(set(v.lower() for v in variants)) == len(variants):
+                chosen_entries = list(zip(set7_candidates, variants))
+            else:
+                exact = next(
+                    (s for s in set7_candidates if re.match(r"^Set\s+7\b(?!\s*[-~])", s["heading"], re.I)),
+                    set7_candidates[0],
+                )
+                chosen_entries = [(exact, "")]
+        else:
+            chosen_entries = [(set7_candidates[0], "")]
 
-        deck_name = clean_deck_title(title)
-        slug = slugify(deck_name.removesuffix(" [Chocolat]"))
-        if slug in seen_slugs:
-            slug = f"{slug}_{len(decks_out) + 1}"
-        seen_slugs.add(slug)
+        tech_entries_template = parse_tech_options(lines)
 
-        deck_img_target = chosen["image_target"]
-        deck_img_path = decks_dir / f"{slug}.png"
-        deck_img_size = save_image_bytes(media_cache[deck_img_target], deck_img_path)
+        for chosen, variant_label in chosen_entries:
+            # Fallback ratings from closest earlier section if missing in chosen section
+            chosen_idx = sections.index(chosen)
+            ratings = dict(chosen["ratings"])
+            for back_idx in range(chosen_idx - 1, -1, -1):
+                for rk, rv in sections[back_idx]["ratings"].items():
+                    ratings.setdefault(rk, rv)
 
-        tech_entries = []
-        for t_idx, tech in enumerate(parse_tech_options(lines), start=1):
-            saved_paths = []
-            for img_idx, tgt in enumerate(tech["image_targets"], start=1):
-                raw = media_cache.get(tgt)
-                if not raw:
-                    continue
-                tp = techs_dir / f"{slug}_t{t_idx:02d}_{img_idx}.png"
-                w, h = save_image_bytes(raw, tp)
-                saved_paths.append(
+            deck_name = clean_deck_title(
+                title,
+                parent_title=parent_ctx["title"] if parent_ctx else "",
+                variant=variant_label,
+            )
+            slug = slugify(deck_name.removesuffix(" [Chocolat]"))
+            if slug in seen_slugs:
+                slug = f"{slug}_{len(decks_out) + 1}"
+            seen_slugs.add(slug)
+
+            deck_img_target = chosen["image_target"]
+            deck_img_path = decks_dir / f"{slug}.png"
+            deck_img_size = save_image_bytes(media_cache[deck_img_target], deck_img_path)
+
+            tech_entries = []
+            for t_idx, tech in enumerate(tech_entries_template, start=1):
+                saved_paths = []
+                for img_idx, tgt in enumerate(tech["image_targets"], start=1):
+                    raw = media_cache.get(tgt)
+                    if not raw:
+                        continue
+                    tp = techs_dir / f"{slug}_t{t_idx:02d}_{img_idx}.png"
+                    w, h = save_image_bytes(raw, tp)
+                    saved_paths.append(
+                        {
+                            "path": str(tp.relative_to(ROOT)),
+                            "width": w,
+                            "height": h,
+                            "source_media": tgt,
+                        }
+                    )
+                tech_entries.append(
                     {
-                        "path": str(tp.relative_to(ROOT)),
-                        "width": w,
-                        "height": h,
-                        "source_media": tgt,
+                        "index": t_idx,
+                        "title": tech["title"],
+                        "description_en": tech["description_en"],
+                        "images": saved_paths,
                     }
                 )
-            tech_entries.append(
+
+            decks_out.append(
                 {
-                    "index": t_idx,
-                    "title": tech["title"],
-                    "description_en": tech["description_en"],
-                    "images": saved_paths,
+                    "color": color,
+                    "slug": slug,
+                    "raw_title": title,
+                    "name": deck_name,
+                    "section_heading": chosen["heading"],
+                    "variant": variant_label,
+                    "outdated_note": outdated_note,
+                    "marked_outdated_set7": marked_outdated_set7,
+                    "selected_en_restriction": selected_en_restriction,
+                    "parent_title": parent_ctx["title"] if parent_ctx else "",
+                    "parent_intro": parent_ctx["intro"] if parent_ctx else "",
+                    "deck_intro": intro_text,
+                    "section_notes": chosen["notes"],
+                    "ratings": {
+                        "early_strength": ratings.get("earlystrength", ""),
+                        "late_strength": ratings.get("latestrength", ""),
+                        "difficulty": ratings.get("difficulty", ""),
+                        "consistency": ratings.get("consistency", ""),
+                    },
+                    "deck_image": {
+                        "path": str(deck_img_path.relative_to(ROOT)),
+                        "width": deck_img_size[0],
+                        "height": deck_img_size[1],
+                        "source_media": deck_img_target,
+                    },
+                    "techs": tech_entries,
                 }
             )
-
-        decks_out.append(
-            {
-                "color": color,
-                "slug": slug,
-                "raw_title": title,
-                "name": deck_name,
-                "section_heading": chosen["heading"],
-                "parent_title": parent_ctx["title"] if parent_ctx else "",
-                "parent_intro": parent_ctx["intro"] if parent_ctx else "",
-                "deck_intro": intro_text,
-                "section_notes": chosen["notes"],
-                "ratings": {
-                    "early_strength": ratings.get("earlystrength", ""),
-                    "late_strength": ratings.get("latestrength", ""),
-                    "difficulty": ratings.get("difficulty", ""),
-                    "consistency": ratings.get("consistency", ""),
-                },
-                "deck_image": {
-                    "path": str(deck_img_path.relative_to(ROOT)),
-                    "width": deck_img_size[0],
-                    "height": deck_img_size[1],
-                    "source_media": deck_img_target,
-                },
-                "techs": tech_entries,
-            }
-        )
 
     manifest = {
         "color": color,
