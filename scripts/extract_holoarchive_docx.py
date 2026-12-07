@@ -340,6 +340,15 @@ def extract_color(color: str, target_set: int = 7, work_root: Path = DEFAULT_WOR
         parent_ctx = current_parent if (not is_standalone_title or same_as_parent) else None
 
         set7_candidates = [s for s in sections if s["covers_set7"] and s["image_target"]]
+        if not set7_candidates and target_set == 7:
+            # Summer Extra Booster simultaneous release: accept Set 6 EN when no Set 7 list exists yet
+            set7_candidates = [
+                s
+                for s in sections
+                if re.match(r"^Set\s+6\s+EN\b", s["heading"], re.I)
+                and "outdated" not in s["heading"].lower()
+                and s["image_target"]
+            ]
         if not set7_candidates:
             continue
 
