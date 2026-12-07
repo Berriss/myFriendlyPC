@@ -21,6 +21,23 @@ export const CHEER_COLORS = [
   "Yellow",
 ];
 
+export const CHEER_COLOR_EMOJI = {
+  W: "⚪",
+  White: "⚪",
+  G: "🟢",
+  Green: "🟢",
+  R: "🔴",
+  Red: "🔴",
+  B: "🔵",
+  Blue: "🔵",
+  P: "🟣",
+  Purple: "🟣",
+  Y: "🟡",
+  Yellow: "🟡",
+  N: "🔘",
+  Colorless: "🔘",
+};
+
 export const DECK_COLOR_META = {
   White: { label: "White", hex: "#cbd5e1", barClass: "bar-fill-white", dotClass: "dot-white" },
   Green: { label: "Green", hex: "#22c55e", barClass: "bar-fill-green", dotClass: "dot-green" },

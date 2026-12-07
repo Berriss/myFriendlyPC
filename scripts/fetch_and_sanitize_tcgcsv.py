@@ -201,6 +201,41 @@ def fetch_all() -> None:
     print("Fetch complete.")
 
 
+HTML_TAG_RE = re.compile(
+    r"</?(?:a|b|i|u|em|strong|span|div|ul|ol|li|hr|sup|sub|font|img|h[1-6])(?:\s+[^>]*)?\s*/?>",
+    re.I,
+)
+HTML_BR_RE = re.compile(r"<br\s*/?>", re.I)
+HTML_P_CLOSE_RE = re.compile(r"</p\s*>", re.I)
+HTML_P_OPEN_RE = re.compile(r"<p(?:\s+[^>]*)?>", re.I)
+
+
+def strip_unmatched_gt(text: str) -> str:
+    """Drop stray trailing `>` attached to a word/quote while preserving `<Card Name>` refs."""
+    out_lines: list[str] = []
+    for line in text.split("\n"):
+        chars: list[str] = []
+        in_angle = False
+        prev_alnum = False
+        for ch in line:
+            if ch == "<":
+                in_angle = True
+                chars.append(ch)
+                prev_alnum = False
+            elif ch == ">":
+                if in_angle:
+                    in_angle = False
+                    chars.append(ch)
+                elif not prev_alnum:
+                    chars.append(ch)
+                prev_alnum = False
+            else:
+                chars.append(ch)
+                prev_alnum = ch.isascii() and ch.isalnum()
+        out_lines.append("".join(chars))
+    return "\n".join(out_lines)
+
+
 def clean_html_and_spacing(raw: str | None) -> tuple[str, dict[str, bool]]:
     flags = {
         "had_html": False,
@@ -217,36 +252,62 @@ def clean_html_and_spacing(raw: str | None) -> tuple[str, dict[str, bool]]:
     flags["had_quotes"] = '"' in raw
     flags["had_crlf"] = "\r" in raw
 
-    text = raw.replace("\r\n", "\n").replace("\r", "\n")
-
-    if re.search(r"<[^>]+>", text) or "&amp;" in text or "&quot;" in text or "&#" in text:
+    if (
+        HTML_BR_RE.search(raw)
+        or HTML_P_CLOSE_RE.search(raw)
+        or HTML_P_OPEN_RE.search(raw)
+        or HTML_TAG_RE.search(raw)
+        or any(ent in raw for ent in ("&amp;", "&quot;", "&#", "&lt;", "&gt;", "&nbsp;"))
+    ):
         flags["had_html"] = True
 
-    text = re.sub(r"(?i)<br\s*/?>", "\n", text)
-    text = re.sub(r"(?i)</p\s*>", "\n", text)
-    text = re.sub(r"(?i)<p[^>]*>", "", text)
-    text = re.sub(r"<[^>]+>", "", text)
-    text = html.unescape(text)
+    text = raw.replace("\r\n", "\n").replace("\r", "\n")
+    text = HTML_BR_RE.sub("\n", text)
+    text = HTML_P_CLOSE_RE.sub("\n", text)
+    text = HTML_P_OPEN_RE.sub("", text)
+    text = HTML_TAG_RE.sub("", text)
+    unescaped = html.unescape(text)
 
-    # Fix TCGplayer bracket/quote typos like: "Stone Axe> -> "Stone Axe", ]green cheers] -> [green cheers]
-    typo_fixed = re.sub(r'"([A-Za-z0-9][A-Za-z0-9 \'\-\.!~&]+)>', r'"\1"', text)
-    typo_fixed = re.sub(r'(^|\s)\]([A-Za-z0-9][^\[\]]*\])', r'\1[\2', typo_fixed)
-    typo_fixed = re.sub(r'([A-Za-z0-9])>', r'\1', typo_fixed)
-    if typo_fixed != text:
+    # Fix known TCGCSV C->N corruptions & malformed upstream tokens
+    fixed_up = (
+        unescaped.replace("Nenter Position", "Center Position")
+        .replace("Nollab Position", "Collab Position")
+        .replace("[Nolorless]", "[Colorless]")
+        .replace("#Shirakami's Nharacter", "#Shirakami's Character")
+        .replace("Mori Nalliope", "Mori Calliope")
+        .replace(
+            "[Center PositionCollab Position Only]",
+            "[Center Position·Collab Position Only]",
+        )
+        .replace("[#IDGen 3]", "[#ID Gen 3]")
+        .replace("[+R50]", "[R+50]")
+        .replace("(Mori Calliop)e", "<Mori Calliope>")
+    )
+    fixed_up = re.sub(r"return\s+2\s+holomem\s+with\s+\[1N\]", "return 2 holomem with [#EN]", fixed_up)
+    fixed_up = re.sub(r"\[([WGRBPY])\s+\+(\d+)\]", r"[\1+\2]", fixed_up)
+
+    # Repair unbalanced delimiter typos without stripping valid `<Name>` card references
+    typo_fixed = re.sub(r"<([^<>()]+)\)\s+or\s+\(([^<>()]+)>", r"<\1> or <\2>", fixed_up)
+    typo_fixed = re.sub(r'"([A-Za-z0-9][A-Za-z0-9 \'\-\.!~&]+)>', r'"\1"', typo_fixed)
+    typo_fixed = re.sub(r"\(([A-Za-z0-9][A-Za-z0-9 \'\-\.!~&]+)>", r"<\1>", typo_fixed)
+    typo_fixed = re.sub(r"(^|\s)\]([A-Za-z0-9][^\[\]]*\])", r"\1[\2", typo_fixed)
+    typo_fixed = strip_unmatched_gt(typo_fixed)
+    if typo_fixed != unescaped:
         flags["had_typo_fix"] = True
-    text = typo_fixed
 
     # Fix common TCGplayer concatenation bugs like "LIMITEDUsable" or '"Gift"Overwrite'
-    fixed = re.sub(r"\bLIMITED(?=Usable|You|This|Only|1)", "LIMITED: ", text)
+    fixed = re.sub(r"\bLIMITED(?=Usable|You|This|Only|1)", "LIMITED: ", typo_fixed)
     fixed = re.sub(r'("(?:Gift|Bloom Effect|Collab Effect)")(?=[A-Za-z])', r"\1 ", fixed)
     fixed = re.sub(r"([a-z0-9]):([A-Z])", r"\1: \2", fixed)
-    fixed = re.sub(r"\]([A-Z])", r"] \1", fixed)
-    if fixed != text:
+    fixed = re.sub(r"\]([A-Za-z])", r"] \1", fixed)
+    if fixed != typo_fixed:
         flags["had_spacing_fix"] = True
-    text = fixed
 
-    lines = [re.sub(r"[ \t]+", " ", line).strip() for line in text.split("\n")]
-    cleaned = "\n".join(line for line in lines if line)
+    lines = [re.sub(r"[ \t]+", " ", line).strip() for line in fixed.split("\n")]
+    cleaned_lines = "\n".join(line for line in lines if line and line != "wned).")
+    cleaned = re.sub(r"(?m)^(\[[WGRBPYN]+\])\n([A-Za-z])", r"\1 \2", cleaned_lines)
+    if cleaned != cleaned_lines:
+        flags["had_spacing_fix"] = True
     return cleaned, flags
 
 

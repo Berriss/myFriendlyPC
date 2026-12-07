@@ -94,20 +94,62 @@ pub fn parse_rfc4180_csv(input: &str) -> Vec<HashMap<String, String>> {
     out
 }
 
-/// Sanitize card effect / rule text: clean HTML `<br>` tags, entities, CRLF,
-/// bracket/quote typos, and missing spaces after labels like `LIMITEDUsable`.
+fn strip_unmatched_gt(input: &str) -> String {
+    let mut out_lines = Vec::new();
+    for line in input.split('\n') {
+        let mut line_out = String::with_capacity(line.len());
+        let mut in_angle = false;
+        let mut prev_alnum = false;
+        for ch in line.chars() {
+            match ch {
+                '<' => {
+                    in_angle = true;
+                    line_out.push('<');
+                    prev_alnum = false;
+                }
+                '>' => {
+                    if in_angle {
+                        in_angle = false;
+                        line_out.push('>');
+                        prev_alnum = false;
+                    } else if prev_alnum {
+                        // Drop stray unmatched trailing `>` attached to a word/quote, leaving `<Name>` intact
+                        prev_alnum = false;
+                    } else {
+                        line_out.push('>');
+                        prev_alnum = false;
+                    }
+                }
+                other => {
+                    line_out.push(other);
+                    prev_alnum = other.is_ascii_alphanumeric();
+                }
+            }
+        }
+        out_lines.push(line_out);
+    }
+    out_lines.join("\n")
+}
+
+/// Sanitize card effect / rule text: strip real HTML tags (preserving card references
+/// in `<...>`), decode entities, fix TCGCSV C->N corruptions & unbalanced delimiters,
+/// and repair spacing/concatenation bugs.
 pub fn sanitize_effect_text(raw: &str) -> (String, SanitizeFlags) {
     static RE_BR: OnceLock<Regex> = OnceLock::new();
     static RE_P_CLOSE: OnceLock<Regex> = OnceLock::new();
     static RE_P_OPEN: OnceLock<Regex> = OnceLock::new();
-    static RE_TAGS: OnceLock<Regex> = OnceLock::new();
+    static RE_HTML_TAGS: OnceLock<Regex> = OnceLock::new();
+    static RE_MALLIOPE_SPLIT: OnceLock<Regex> = OnceLock::new();
+    static RE_PLUS_SPACE: OnceLock<Regex> = OnceLock::new();
+    static RE_TYPO_PAIR_OR: OnceLock<Regex> = OnceLock::new();
     static RE_TYPO_QUOTE_GT: OnceLock<Regex> = OnceLock::new();
+    static RE_TYPO_PAREN_GT: OnceLock<Regex> = OnceLock::new();
     static RE_TYPO_BRACKET_OPEN: OnceLock<Regex> = OnceLock::new();
-    static RE_TYPO_TRAIL_GT: OnceLock<Regex> = OnceLock::new();
     static RE_LIMITED: OnceLock<Regex> = OnceLock::new();
     static RE_GIFT_SPACE: OnceLock<Regex> = OnceLock::new();
     static RE_COLON_SPACE: OnceLock<Regex> = OnceLock::new();
     static RE_BRACKET_SPACE: OnceLock<Regex> = OnceLock::new();
+    static RE_ARTS_NEWLINE: OnceLock<Regex> = OnceLock::new();
     static RE_WS: OnceLock<Regex> = OnceLock::new();
 
     if raw.is_empty() {
@@ -116,13 +158,23 @@ pub fn sanitize_effect_text(raw: &str) -> (String, SanitizeFlags) {
 
     let re_br = RE_BR.get_or_init(|| Regex::new(r"(?i)<br\s*/?>").expect("valid regex"));
     let re_p_close = RE_P_CLOSE.get_or_init(|| Regex::new(r"(?i)</p\s*>").expect("valid regex"));
-    let re_p_open = RE_P_OPEN.get_or_init(|| Regex::new(r"(?i)<p[^>]*>").expect("valid regex"));
-    let re_tags = RE_TAGS.get_or_init(|| Regex::new(r"<[^>]+>").expect("valid regex"));
-    let re_typo_quote_gt =
-        RE_TYPO_QUOTE_GT.get_or_init(|| Regex::new(r#""([A-Za-z0-9][A-Za-z0-9 '\-\.!~&]+)>"#).expect("valid regex"));
-    let re_typo_bracket_open =
-        RE_TYPO_BRACKET_OPEN.get_or_init(|| Regex::new(r"(^|\s)\]([A-Za-z0-9][^\[\]]*\])").expect("valid regex"));
-    let re_typo_trail_gt = RE_TYPO_TRAIL_GT.get_or_init(|| Regex::new(r"([A-Za-z0-9])>").expect("valid regex"));
+    let re_p_open = RE_P_OPEN.get_or_init(|| Regex::new(r"(?i)<p(?:\s+[^>]*)?>").expect("valid regex"));
+    let re_html_tags = RE_HTML_TAGS.get_or_init(|| {
+        Regex::new(r"(?i)</?(?:a|b|i|u|em|strong|span|div|ul|ol|li|hr|sup|sub|font|img|h[1-6])(?:\s+[^>]*)?\s*/?>")
+            .expect("valid regex")
+    });
+    let re_malliope_split = RE_MALLIOPE_SPLIT
+        .get_or_init(|| Regex::new(r"return\s+2\s+holomem\s+with\s+\[1N\]").expect("valid regex"));
+    let re_plus_space =
+        RE_PLUS_SPACE.get_or_init(|| Regex::new(r"\[([WGRBPY])\s+\+(\d+)\]").expect("valid regex"));
+    let re_typo_pair_or = RE_TYPO_PAIR_OR
+        .get_or_init(|| Regex::new(r"<([^<>()]+)\)\s+or\s+\(([^<>()]+)>").expect("valid regex"));
+    let re_typo_quote_gt = RE_TYPO_QUOTE_GT
+        .get_or_init(|| Regex::new(r#""([A-Za-z0-9][A-Za-z0-9 '\-\.!~&]+)>"#).expect("valid regex"));
+    let re_typo_paren_gt = RE_TYPO_PAREN_GT
+        .get_or_init(|| Regex::new(r"\(([A-Za-z0-9][A-Za-z0-9 '\-\.!~&]+)>").expect("valid regex"));
+    let re_typo_bracket_open = RE_TYPO_BRACKET_OPEN
+        .get_or_init(|| Regex::new(r"(^|\s)\]([A-Za-z0-9][^\[\]]*\])").expect("valid regex"));
     let re_limited =
         RE_LIMITED.get_or_init(|| Regex::new(r"\bLIMITED(Usable|You|This|Only|1)").expect("valid regex"));
     let re_gift_space = RE_GIFT_SPACE
@@ -130,17 +182,25 @@ pub fn sanitize_effect_text(raw: &str) -> (String, SanitizeFlags) {
     let re_colon_space =
         RE_COLON_SPACE.get_or_init(|| Regex::new(r"([a-z0-9]):([A-Z])").expect("valid regex"));
     let re_bracket_space =
-        RE_BRACKET_SPACE.get_or_init(|| Regex::new(r"\]([A-Z])").expect("valid regex"));
+        RE_BRACKET_SPACE.get_or_init(|| Regex::new(r"\]([A-Za-z])").expect("valid regex"));
+    let re_arts_newline =
+        RE_ARTS_NEWLINE.get_or_init(|| Regex::new(r"(?m)^(\[[WGRBPYN]+\])\n([A-Za-z])").expect("valid regex"));
     let re_ws = RE_WS.get_or_init(|| Regex::new(r"[ \t]+").expect("valid regex"));
 
     let mut flags = SanitizeFlags {
         had_comma: raw.contains(','),
         had_quotes: raw.contains('"'),
         had_crlf: raw.contains('\r'),
-        had_html: re_tags.is_match(raw)
+        had_html: re_br.is_match(raw)
+            || re_p_close.is_match(raw)
+            || re_p_open.is_match(raw)
+            || re_html_tags.is_match(raw)
             || raw.contains("&amp;")
             || raw.contains("&quot;")
-            || raw.contains("&#"),
+            || raw.contains("&#")
+            || raw.contains("&lt;")
+            || raw.contains("&gt;")
+            || raw.contains("&nbsp;"),
         ..Default::default()
     };
 
@@ -148,30 +208,54 @@ pub fn sanitize_effect_text(raw: &str) -> (String, SanitizeFlags) {
     let step1 = re_br.replace_all(&normalized_nl, "\n");
     let step2 = re_p_close.replace_all(&step1, "\n");
     let step3 = re_p_open.replace_all(&step2, "");
-    let step4 = re_tags.replace_all(&step3, "");
+    let step4 = re_html_tags.replace_all(&step3, "");
     let unescaped = decode_html_entities(&step4);
 
-    let typo1 = re_typo_quote_gt.replace_all(&unescaped, r#""$1""#);
-    let typo2 = re_typo_bracket_open.replace_all(&typo1, "$1[$2");
-    let typo3 = re_typo_trail_gt.replace_all(&typo2, "$1");
-    if typo3.as_ref() != unescaped {
+    // Fix known TCGCSV C->N corruptions & malformed upstream tokens
+    let fixed_upstream = unescaped
+        .replace("Nenter Position", "Center Position")
+        .replace("Nollab Position", "Collab Position")
+        .replace("[Nolorless]", "[Colorless]")
+        .replace("#Shirakami's Nharacter", "#Shirakami's Character")
+        .replace("Mori Nalliope", "Mori Calliope")
+        .replace(
+            "[Center PositionCollab Position Only]",
+            "[Center Position·Collab Position Only]",
+        )
+        .replace("[#IDGen 3]", "[#ID Gen 3]")
+        .replace("[+R50]", "[R+50]")
+        .replace("(Mori Calliop)e", "<Mori Calliope>");
+    let fixed_upstream = re_malliope_split.replace_all(&fixed_upstream, "return 2 holomem with [#EN]");
+    let fixed_upstream = re_plus_space.replace_all(&fixed_upstream, "[$1+$2]");
+
+    // Repair unbalanced delimiter typos without removing valid `<Name>` card references
+    let typo0 = re_typo_pair_or.replace_all(&fixed_upstream, "<$1> or <$2>");
+    let typo1 = re_typo_quote_gt.replace_all(&typo0, r#""$1""#);
+    let typo2 = re_typo_paren_gt.replace_all(&typo1, "<$1>");
+    let typo3 = re_typo_bracket_open.replace_all(&typo2, "$1[$2");
+    let typo4 = strip_unmatched_gt(&typo3);
+    if typo4 != unescaped {
         flags.had_typo_fix = true;
     }
 
-    let sp1 = re_limited.replace_all(&typo3, "LIMITED: $1");
+    let sp1 = re_limited.replace_all(&typo4, "LIMITED: $1");
     let sp2 = re_gift_space.replace_all(&sp1, "$1 $2");
     let sp3 = re_colon_space.replace_all(&sp2, "$1: $2");
     let sp4 = re_bracket_space.replace_all(&sp3, "] $1");
-    if sp4.as_ref() != typo3.as_ref() {
+    if sp4.as_ref() != typo4.as_str() {
         flags.had_spacing_fix = true;
     }
 
-    let cleaned = sp4
+    let cleaned_lines = sp4
         .split('\n')
         .map(|line| re_ws.replace_all(line, " ").trim().to_string())
-        .filter(|line| !line.is_empty())
+        .filter(|line| !line.is_empty() && line != "wned).")
         .collect::<Vec<_>>()
         .join("\n");
+    let cleaned = re_arts_newline.replace_all(&cleaned_lines, "$1 $2").into_owned();
+    if cleaned != cleaned_lines {
+        flags.had_spacing_fix = true;
+    }
 
     (cleaned, flags)
 }
@@ -1158,6 +1242,42 @@ mod tests {
         assert!(clean.contains("\"Stone Axe\""));
         assert!(clean.contains("[green cheers]"));
         assert!(!clean.contains("<br>"));
+    }
+
+    #[test]
+    fn sanitize_effect_text_preserves_angle_refs_and_fixes_tcgcsv_corruptions() {
+        let raw1 = "If you would roll a die for <Sakura Miko> or <Aki Rosenthal>, get +70 for each <35P>.";
+        let (clean1, flags1) = sanitize_effect_text(raw1);
+        assert!(!flags1.had_html);
+        assert_eq!(clean1, raw1);
+
+        let raw2 = concat!(
+            "[Nenter Position·Nollab Position Only]Required -1 [Nolorless] with [#Shirakami's Nharacter] ",
+            "and <Mori Nalliope's Scythe) or (Death-sensei>.<br>",
+            "If (Usada Pekora> uses [Center PositionCollab Position Only][+R50] or [R +50] [#IDGen 3], ",
+            "see (Mori Calliop)e and return 2 holomem with [1N].<br>",
+            "\"Bloom Effect\" Gothic Doll><br>",
+            "[GGG]\nSecret Shared Key<br>",
+            "<a href=\"https://en.hololive-official-cardgame.com/errata/007/\">This card has been officially errata'd.</a>\nwned)."
+        );
+        let (clean2, flags2) = sanitize_effect_text(raw2);
+        assert!(flags2.had_html);
+        assert!(flags2.had_typo_fix);
+        assert!(clean2.contains("[Center Position·Collab Position Only]"));
+        assert!(clean2.contains("[Colorless]"));
+        assert!(clean2.contains("[#Shirakami's Character]"));
+        assert!(clean2.contains("<Mori Calliope's Scythe> or <Death-sensei>"));
+        assert!(clean2.contains("<Usada Pekora>"));
+        assert!(clean2.contains("[R+50]"));
+        assert!(clean2.contains("[#ID Gen 3]"));
+        assert!(clean2.contains("<Mori Calliope>"));
+        assert!(clean2.contains("return 2 holomem with [#EN]"));
+        assert!(clean2.contains("\"Bloom Effect\" Gothic Doll"));
+        assert!(!clean2.contains("Gothic Doll>"));
+        assert!(clean2.contains("[GGG] Secret Shared Key"));
+        assert!(clean2.contains("This card has been officially errata'd."));
+        assert!(!clean2.contains("<a href"));
+        assert!(!clean2.contains("wned)."));
     }
 
     #[test]

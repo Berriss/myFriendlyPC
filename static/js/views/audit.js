@@ -1,6 +1,6 @@
 import { actions } from "../core/actions.js";
 import { apiFetch, showSnackbar } from "../core/api.js";
-import { escapeHtml } from "../core/formatters.js";
+import { escapeHtml, formatEffectTextHtml } from "../core/formatters.js";
 import { hasPermission } from "../core/roles.js";
 
 export function clearAuditView() {
@@ -76,7 +76,7 @@ export async function loadAudit() {
             </div>
             <div>
               <div class="kpi-label" style="margin-bottom:4px;">Después (Saneado en SQLite)</div>
-              <div class="audit-box">${escapeHtml(ex.cleanedSnippet)}</div>
+              <div class="audit-box">${formatEffectTextHtml(ex.cleanedSnippet)}</div>
             </div>
           </div>
         </article>`

@@ -1,5 +1,111 @@
-import { FOIL_RARITIES } from "./constants.js";
+import { CHEER_COLOR_EMOJI, FOIL_RARITIES } from "./constants.js";
 import { state } from "./state.js";
+
+const ARTS_CODE_NAME = {
+  W: "White",
+  G: "Green",
+  R: "Red",
+  B: "Blue",
+  P: "Purple",
+  Y: "Yellow",
+  N: "Colorless",
+};
+
+function normalizeColorKey(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  return s.slice(0, 1).toUpperCase() + s.slice(1).toLowerCase();
+}
+
+function replaceOutsideSpans(htmlStr, transformFn) {
+  const parts = String(htmlStr || "").split(/(<span\b[^>]*>[\s\S]*?<\/span>)/g);
+  for (let i = 0; i < parts.length; i += 2) {
+    if (parts[i]) parts[i] = transformFn(parts[i]);
+  }
+  return parts.join("");
+}
+
+/** Format sanitized card effect text with Cheer color emojis and subtle card-reference pills. */
+export function formatEffectTextHtml(text) {
+  if (!text) return "";
+  let html = escapeHtml(text);
+
+  // 1. Arts cost brackets: e.g. [RRRN], [WWN], [N]
+  html = html.replace(/\[([WGRBPYN]{1,6})\]/g, (_, codes) => {
+    const emojis = [...codes].map((ch) => CHEER_COLOR_EMOJI[ch] || ch).join("");
+    const title = `Costo de Arts: ${[...codes].map((ch) => ARTS_CODE_NAME[ch] || ch).join(" + ")}`;
+    return `<span class="cheer-cost-pill" title="${escapeHtml(title)}">${emojis}</span>`;
+  });
+
+  // 2. Color bonus & Critical brackets: e.g. [R+50], [Red Critical+30]
+  html = html.replace(/\[([WGRBPY])\+(\d+)\]/g, (_, col, amt) => {
+    const cname = ARTS_CODE_NAME[col] || col;
+    const emoji = CHEER_COLOR_EMOJI[col] || "";
+    return `<span class="cheer-bonus-pill" title="Bono vs ${cname}">${emoji}+${amt}</span>`;
+  });
+  html = html.replace(
+    /\[(White|Green|Red|Blue|Purple|Yellow)\s+Critical\+(\d+)\]/gi,
+    (_, rawCol, amt) => {
+      const normCol = normalizeColorKey(rawCol);
+      const emoji = CHEER_COLOR_EMOJI[normCol] || "";
+      return `<span class="cheer-bonus-pill" title="Critical vs ${normCol}">${emoji} Critical+${amt}</span>`;
+    }
+  );
+
+  // 3. Cheer / color tokens in brackets: [white] cheer, [red cheer or blue cheer], -1 [Yellow], -1 [Colorless]
+  html = html.replace(
+    /\[(White|Green|Red|Blue|Purple|Yellow)\]\s+(cheers?)\b/gi,
+    (_, rawCol, cheerWord) => {
+      const normCol = normalizeColorKey(rawCol);
+      const emoji = CHEER_COLOR_EMOJI[normCol] || "";
+      return `<span class="cheer-inline-token" title="${normCol} Cheer">${emoji} ${rawCol} ${cheerWord}</span>`;
+    }
+  );
+
+  html = html.replace(
+    /\[((?:(?:White|Green|Red|Blue|Purple|Yellow)\s+cheers?(?:\s+or\s+)?)+)\]/gi,
+    (_, inner) =>
+      inner.replace(
+        /(White|Green|Red|Blue|Purple|Yellow)\s+(cheers?)/gi,
+        (__, rawCol, cheerWord) => {
+          const normCol = normalizeColorKey(rawCol);
+          const emoji = CHEER_COLOR_EMOJI[normCol] || "";
+          return `<span class="cheer-inline-token" title="${normCol} Cheer">${emoji} ${rawCol} ${cheerWord}</span>`;
+        }
+      )
+  );
+
+  html = html.replace(
+    /\[(White|Green|Red|Blue|Purple|Yellow|Colorless)\]/gi,
+    (_, rawCol) => {
+      const normCol = normalizeColorKey(rawCol);
+      const emoji = CHEER_COLOR_EMOJI[normCol] || "";
+      return `<span class="cheer-inline-token" title="${normCol}">${emoji} ${rawCol}</span>`;
+    }
+  );
+
+  // 4. Card / Holomem references in `<Name>` (applied outside spans before prose Cheer phrases)
+  html = replaceOutsideSpans(html, (chunk) =>
+    chunk.replace(/&lt;((?:(?!&lt;|&gt;).){1,100}?)&gt;/g, (_, refText) => {
+      return `<span class="effect-card-ref">&lt;${refText}&gt;</span>`;
+    })
+  );
+
+  // 5. Unbracketed cost reductions (`-1 colorless`) and Cheer mentions (`White cheer`, `Red cheers`)
+  html = replaceOutsideSpans(html, (chunk) =>
+    chunk
+      .replace(/(-\d+\s+)(colorless)\b/gi, (_, prefix, word) => {
+        return `${prefix}<span class="cheer-inline-token" title="Colorless Cheer">${CHEER_COLOR_EMOJI.Colorless} ${word}</span>`;
+      })
+      .replace(/\b(White|Green|Red|Blue|Purple|Yellow)\s+(cheers?)\b/gi, (_, rawCol, cheerWord) => {
+        const normCol = normalizeColorKey(rawCol);
+        const emoji = CHEER_COLOR_EMOJI[normCol] || "";
+        return `<span class="cheer-inline-token" title="${normCol} Cheer">${emoji} ${rawCol} ${cheerWord}</span>`;
+      })
+  );
+
+  return html;
+}
 
 export function isCardFoil(card) {
   if (!card || card.itemCategory === "sealed") return false;

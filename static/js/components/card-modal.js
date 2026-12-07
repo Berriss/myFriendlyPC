@@ -5,6 +5,7 @@ import {
   fmtClp,
   fmtMoney,
   fmtUsd,
+  formatEffectTextHtml,
   getRarityTierLabel,
   isCardFoil,
   wishHeartSvg,
@@ -72,7 +73,7 @@ export async function openCardModal(productId) {
             c.effectText
               ? `<div>
                   <strong>Efectos &amp; Reglas</strong>
-                  <div class="effect-box">${escapeHtml(c.effectText)}</div>
+                  <div class="effect-box">${formatEffectTextHtml(c.effectText)}</div>
                   ${
                     c.rawDescription && c.rawDescription !== c.effectText
                       ? `<details style="font-size:0.8rem;margin-bottom:8px;">
