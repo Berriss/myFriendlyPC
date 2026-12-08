@@ -13,9 +13,23 @@ import {
 import { state } from "../core/state.js";
 import { quickAdjustCard, updateCardWishlist } from "./card-ui.js";
 
+function closeCardModal() {
+  document.getElementById("card-modal-backdrop")?.classList.add("hidden");
+  const deckBar = document.getElementById("modal-deck-studio-bar");
+  if (deckBar) {
+    deckBar.classList.add("hidden");
+    deckBar.innerHTML = "";
+  }
+}
+
 export async function openCardModal(productId) {
   const backdrop = document.getElementById("card-modal-backdrop");
   const body = document.getElementById("modal-body-content");
+  const deckBar = document.getElementById("modal-deck-studio-bar");
+  if (deckBar) {
+    deckBar.classList.add("hidden");
+    deckBar.innerHTML = "";
+  }
   backdrop.classList.remove("hidden");
   body.innerHTML = `<p class="muted-text">Cargando información de la carta...</p>`;
 
@@ -210,7 +224,86 @@ export async function openCardModal(productId) {
       });
     }
 
+    function renderModalDeckStudioBar() {
+      const studioBar = document.getElementById("modal-deck-studio-bar");
+      if (!studioBar) return;
+      const deckState = actions.getEditingDeckCardState?.(c);
+      if (!deckState || !deckState.active) {
+        studioBar.classList.add("hidden");
+        studioBar.innerHTML = "";
+        return;
+      }
+
+      studioBar.classList.remove("hidden");
+      if (deckState.isOshi) {
+        const zonePill = `Oshi ${deckState.zoneCount}/1`;
+        studioBar.innerHTML = `
+          <div class="modal-deck-studio-info">
+            <span class="modal-deck-studio-title">En este mazo</span>
+            <span class="modal-deck-zone-pill">${escapeHtml(zonePill)}</span>
+          </div>
+          <div class="modal-deck-studio-controls">
+            ${
+              deckState.isSelectedOshi
+                ? `<button id="modal-deck-oshi-remove-btn" class="outlined-btn danger modal-deck-oshi-btn" type="button">✓ Oshi actual (Quitar)</button>`
+                : `<button id="modal-deck-oshi-select-btn" class="filled-btn modal-deck-oshi-btn" type="button">★ Elegir como Oshi</button>`
+            }
+          </div>`;
+        document.getElementById("modal-deck-oshi-select-btn")?.addEventListener("click", () => {
+          actions.selectOshiForDeck?.(c);
+          renderModalDeckStudioBar();
+        });
+        document.getElementById("modal-deck-oshi-remove-btn")?.addEventListener("click", () => {
+          actions.adjustCardInEditingDeck?.(c, -1);
+          renderModalDeckStudioBar();
+        });
+        return;
+      }
+
+      const zoneLabel = deckState.zone === "cheer" ? "Cheer" : "Main";
+      const zonePill = `${zoneLabel} ${deckState.zoneCount}/${deckState.zoneMax}`;
+      const qtyLabel = deckState.unlimited ? `${deckState.qty}` : `${deckState.qty}/4`;
+      const quickBtnHtml =
+        deckState.zone === "cheer"
+          ? `<button id="modal-deck-quick-cheer-btn" class="tonal-btn modal-deck-quick-btn" type="button" ${deckState.canAddFiveCheer ? "" : "disabled"}>+5</button>`
+          : deckState.canQuickMax4
+            ? `<button id="modal-deck-quick-max4-btn" class="tonal-btn modal-deck-quick-btn" type="button" ${deckState.max4Delta > 0 ? "" : "disabled"}>×4</button>`
+            : "";
+
+      studioBar.innerHTML = `
+        <div class="modal-deck-studio-info">
+          <span class="modal-deck-studio-title">En este mazo</span>
+          <span class="modal-deck-zone-pill">${escapeHtml(zonePill)}</span>
+        </div>
+        <div class="modal-deck-studio-controls">
+          <div class="modal-deck-stepper" aria-label="Copias en este mazo">
+            <button id="modal-deck-dec-btn" class="step-btn" type="button" ${deckState.qty <= 0 ? "disabled" : ""} aria-label="Quitar copia del mazo">−1</button>
+            <span class="modal-deck-qty" id="modal-deck-qty-val">${escapeHtml(qtyLabel)}</span>
+            <button id="modal-deck-inc-btn" class="step-btn plus" type="button" ${deckState.canAddOne ? "" : "disabled"} aria-label="Sumar copia al mazo">+1</button>
+          </div>
+          ${quickBtnHtml}
+        </div>`;
+
+      document.getElementById("modal-deck-dec-btn")?.addEventListener("click", () => {
+        actions.adjustCardInEditingDeck?.(c, -1);
+        renderModalDeckStudioBar();
+      });
+      document.getElementById("modal-deck-inc-btn")?.addEventListener("click", () => {
+        actions.adjustCardInEditingDeck?.(c, 1);
+        renderModalDeckStudioBar();
+      });
+      document.getElementById("modal-deck-quick-max4-btn")?.addEventListener("click", () => {
+        actions.adjustCardInEditingDeck?.(c, 4, { clampToMax: true });
+        renderModalDeckStudioBar();
+      });
+      document.getElementById("modal-deck-quick-cheer-btn")?.addEventListener("click", () => {
+        actions.adjustCardInEditingDeck?.(c, 5);
+        renderModalDeckStudioBar();
+      });
+    }
+
     renderModalWishControl();
+    renderModalDeckStudioBar();
 
     wishTargetInput?.addEventListener("change", () => {
       const clamped = Math.max(1, Math.min(99, Number(wishTargetInput.value || 1)));
@@ -220,7 +313,7 @@ export async function openCardModal(productId) {
     });
 
     modalTradeBtn?.addEventListener("click", () => {
-      backdrop.classList.add("hidden");
+      closeCardModal();
       const defaultType = c.totalOwned === 0 || modalIsWishlist ? "buy" : "sell";
       actions.openTradeEditor?.(null, defaultType, { ...c, isWishlist: modalIsWishlist });
     });
@@ -261,7 +354,7 @@ export async function openCardModal(productId) {
           method: "POST",
           body: JSON.stringify(payload),
         });
-        backdrop.classList.add("hidden");
+        closeCardModal();
         actions.syncEditingDeckOwnedCount?.(productId, savedCol?.totalOwned);
         const tasks = [actions.loadCards?.(), actions.loadKpis?.(), actions.loadEditions?.()];
         if (state.activeView === "collection") tasks.push(actions.loadCollectionCards?.());
@@ -278,12 +371,10 @@ export async function openCardModal(productId) {
 }
 
 export function bindCardModalEvents() {
-  document.getElementById("modal-close-btn")?.addEventListener("click", () => {
-    document.getElementById("card-modal-backdrop")?.classList.add("hidden");
-  });
+  document.getElementById("modal-close-btn")?.addEventListener("click", closeCardModal);
   document.getElementById("card-modal-backdrop")?.addEventListener("click", (e) => {
     if (e.target.id === "card-modal-backdrop") {
-      e.target.classList.add("hidden");
+      closeCardModal();
     }
   });
 }

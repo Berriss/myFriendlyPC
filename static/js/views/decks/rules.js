@@ -235,3 +235,51 @@ export function groupDeckCards(cards) {
     })
     .filter((g) => g.items.length > 0);
 }
+
+function getHolomemBloomSortRank(item) {
+  if (!item) return 5;
+  const bloom = String(item.bloomLevel || "").trim().toLowerCase();
+  if (bloom === "debut") return 0;
+  if (item.cardType === "Buzz Holomem") return 2;
+  if (bloom === "1st") return 1;
+  if (bloom === "2nd") return 3;
+  if (bloom === "spot") return 4;
+  return 5;
+}
+
+/**
+ * Group Main Deck cards for the Studio Canvas without splitting Debut/1st/Buzz/2nd,
+ * while keeping regular Support and LIMITED Support clearly separated.
+ */
+export function groupStudioMainCards(cards) {
+  const defs = [
+    { id: "holomem", label: "Holomem" },
+    { id: "support", label: "Support" },
+    { id: "limited", label: "Support · LIMITED" },
+  ];
+  const buckets = new Map(defs.map((d) => [d.id, []]));
+  for (const item of cards || []) {
+    if ((item.zone || "main") === "cheer") continue;
+    if (isLimitedSupportCard(item)) {
+      buckets.get("limited").push(item);
+    } else if (item.cardType === "Support") {
+      buckets.get("support").push(item);
+    } else {
+      buckets.get("holomem").push(item);
+    }
+  }
+  return defs
+    .map((d) => {
+      const items = buckets.get(d.id).slice().sort((a, b) => {
+        if (d.id === "holomem") {
+          const rankDiff = getHolomemBloomSortRank(a) - getHolomemBloomSortRank(b);
+          if (rankDiff !== 0) return rankDiff;
+        }
+        return String(a.cardNumber || "").localeCompare(String(b.cardNumber || "")) ||
+          String(a.name || "").localeCompare(String(b.name || ""));
+      });
+      const count = items.reduce((acc, x) => acc + Number(x.quantity || 0), 0);
+      return { ...d, items, count };
+    })
+    .filter((g) => g.items.length > 0);
+}

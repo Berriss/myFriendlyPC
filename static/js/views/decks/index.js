@@ -37,9 +37,11 @@ import {
   renderDeckBrowserGrid,
   renderDeckPanel,
   resetDeckBrowserFilters,
+  resetEditingDeckHistory,
   selectOshiForDeck,
   setDeckDirty,
   setDeckMobilePane,
+  setDeckRightTab,
   setDeckSubView,
   setDeckZoneTab,
   syncDeckBrowserCardsInPlace,
@@ -259,6 +261,7 @@ export async function saveCurrentDeck() {
     document.getElementById("deck-stats-modal")?.classList.add("hidden");
     state.editingDeck = null;
     state.previewDeck = null;
+    resetEditingDeckHistory();
     setDeckDirty(false);
     setDeckSubView("gallery");
     await loadDecks();
@@ -311,6 +314,7 @@ export async function deleteDeckById(deckId) {
     await apiFetch(`/api/decks/${encodeURIComponent(deckId)}`, { method: "DELETE" });
     if (state.editingDeck && String(state.editingDeck.id) === String(deckId)) {
       state.editingDeck = null;
+      resetEditingDeckHistory();
       setDeckDirty(false);
       setDeckSubView("gallery");
     }
@@ -524,10 +528,13 @@ export async function importDeckFromRawInput(rawText) {
   state.editingDeck.description = parsed.description;
   document.getElementById("deck-name-input").value = parsed.name;
   document.getElementById("deck-desc-input").value = parsed.description;
-  if (parsed.oshiCard) selectOshiForDeck(parsed.oshiCard);
+  if (parsed.oshiCard) selectOshiForDeck(parsed.oshiCard, { recordHistory: false });
   state.editingDeck.cards = parsed.cards;
 
+  resetEditingDeckHistory();
   setDeckDirty(true);
+  setDeckRightTab("search");
+  setDeckMobilePane("deck");
   setDeckZoneTab("main");
   renderDeckPanel();
   syncDeckBrowserCardsInPlace();
@@ -547,6 +554,7 @@ export async function cloneDeckPresetToStudio(presetOrId) {
     state.previewDeck = null;
     state.previewDeckMode = "user";
     state.editingDeck = cloned;
+    resetEditingDeckHistory();
     setDeckDirty(true);
 
     const nameEl = document.getElementById("deck-name-input");
@@ -556,6 +564,7 @@ export async function cloneDeckPresetToStudio(presetOrId) {
     document.getElementById("delete-deck-btn")?.classList.add("hidden");
     document.getElementById("duplicate-deck-btn")?.classList.add("hidden");
 
+    setDeckRightTab("search");
     setDeckSubView("studio");
     setDeckMobilePane("deck");
     resetDeckBrowserFilters({ reload: false });

@@ -46,10 +46,14 @@ import {
 } from "./views/decks/index.js";
 import { renderDeckPreview } from "./views/decks/preview.js";
 import {
+  adjustCardInEditingDeck,
+  getEditingDeckCardState,
   renderDeckBrowserGrid,
   renderDeckPanel,
   renderDeckStatsModal,
+  selectOshiForDeck,
   setDeckSubView,
+  syncStudioFocusMode,
   updateDeckDirtyBadge,
 } from "./views/decks/studio.js";
 import { loadKpis, renderKpis } from "./views/kpis.js";
@@ -72,6 +76,7 @@ function switchView(viewName) {
   document.querySelectorAll("[data-view]").forEach((btn) => {
     btn.classList.toggle("active", btn.getAttribute("data-view") === viewName);
   });
+  syncStudioFocusMode();
 
   if (viewName === "collection") {
     loadEditionsAndCollection();
@@ -155,6 +160,10 @@ registerActions({
   loadDeckPresets,
   onAuthRoleChanged: handleDecksAuthRoleChanged,
   setDeckSubView,
+  syncStudioFocusMode,
+  getEditingDeckCardState,
+  adjustCardInEditingDeck,
+  selectOshiForDeck,
   addMissingCardsToWishlistForDeck,
   clearAuditView,
   switchView,
@@ -183,6 +192,11 @@ function bindGlobalEvents() {
     const cardModal = document.getElementById("card-modal-backdrop");
     if (cardModal && !cardModal.classList.contains("hidden")) {
       cardModal.classList.add("hidden");
+      const deckBar = document.getElementById("modal-deck-studio-bar");
+      if (deckBar) {
+        deckBar.classList.add("hidden");
+        deckBar.innerHTML = "";
+      }
       return;
     }
     [
