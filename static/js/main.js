@@ -44,6 +44,7 @@ import {
   rerenderPresetEditorCurrency,
   syncEditingDeckOwnedCount,
 } from "./views/decks/index.js";
+import { openDeckPdfModal } from "./views/decks/deck-pdf.js";
 import { renderDeckPreview } from "./views/decks/preview.js";
 import {
   adjustCardInEditingDeck,
@@ -165,6 +166,7 @@ registerActions({
   adjustCardInEditingDeck,
   selectOshiForDeck,
   addMissingCardsToWishlistForDeck,
+  openDeckPdfModal,
   clearAuditView,
   switchView,
 });
@@ -205,6 +207,7 @@ function bindGlobalEvents() {
       "signout-modal",
       "deck-stats-modal",
       "deck-import-modal",
+      "deck-pdf-modal",
       "preset-mulligan-modal",
       "trade-editor-modal",
       "trade-delete-modal",

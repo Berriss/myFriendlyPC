@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Hololive OCG Tracker — Colección &amp; Catálogo</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <link rel="stylesheet" href="/css/styles.css?v=20261208-3" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261208-5" />
 </head>
 <body>
   <div class="app-shell">
@@ -658,6 +658,7 @@
               <button id="preview-edit-btn" class="filled-btn" type="button">Editar mazo</button>
               <button id="preview-duplicate-btn" class="outlined-btn" type="button">Duplicar</button>
               <button id="preview-copy-btn" class="outlined-btn" type="button">Copiar lista</button>
+              <button id="preview-export-pdf-btn" class="tonal-btn" type="button">📄 Exportar PDF</button>
               <button id="preview-export-btn" class="outlined-btn hide-sm" type="button">Exportar JSON</button>
               <button id="preview-delete-btn" class="text-btn danger" type="button">Eliminar</button>
             </div>
@@ -702,12 +703,14 @@
               </div>
               <button id="open-deck-stats-btn" class="tonal-btn hide-sm" type="button">Estadísticas</button>
               <button id="copy-deck-text-btn" class="outlined-btn hide-sm" type="button">Copiar lista</button>
+              <button id="studio-export-pdf-btn" class="outlined-btn hide-sm" type="button">📄 PDF</button>
               <button id="export-deck-json-btn" class="outlined-btn hide-sm" type="button">Exportar JSON</button>
               <button id="save-deck-btn" class="filled-btn" type="button">Guardar<span class="hide-sm"> Mazo</span></button>
               <div id="deck-mobile-more-wrap" class="deck-mobile-more-wrap">
                 <button id="deck-mobile-more-btn" class="icon-btn deck-mobile-more-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Más opciones del mazo">⋮</button>
                 <div id="deck-mobile-more-menu" class="deck-mobile-more-menu hidden" role="menu">
                   <button id="mobile-menu-notes-btn" class="deck-more-item" type="button" role="menuitem">📝 Notas del mazo</button>
+                  <button id="mobile-menu-pdf-btn" class="deck-more-item" type="button" role="menuitem">📄 Exportar PDF</button>
                   <button id="mobile-menu-copy-btn" class="deck-more-item" type="button" role="menuitem">📋 Copiar lista</button>
                   <button id="mobile-menu-export-btn" class="deck-more-item" type="button" role="menuitem">⬇ Exportar JSON</button>
                   <button id="mobile-menu-duplicate-btn" class="deck-more-item hidden" type="button" role="menuitem">⧉ Duplicar mazo</button>
@@ -1729,6 +1732,148 @@
     </div>
   </div>
 
+  <!-- Deck Sheet + Printable Proxies PDF Export Modal -->
+  <div id="deck-pdf-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="dpdf-modal-title">
+    <div class="modal-sheet modal-sheet-wide dpdf-modal-sheet">
+      <div class="modal-header">
+        <div>
+          <span class="modal-kicker">Mazos · Deck Sheet &amp; Proxies 63×88 mm</span>
+          <h2 id="dpdf-modal-title">Exportar Mazo a PDF</h2>
+        </div>
+        <button id="dpdf-modal-close" class="icon-btn" aria-label="Cerrar exportador PDF de mazo" type="button">
+          <svg viewBox="0 0 24 24" class="icon"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </div>
+
+      <div class="modal-body dpdf-modal-body">
+        <div class="dpdf-mode-bar">
+          <div class="segmented-view mode-switch" id="dpdf-mode-switch" role="group" aria-label="Modo de exportación">
+            <button class="seg-btn active" data-dpdf-mode="sheet" type="button">📄 Solo Deck Sheet</button>
+            <button class="seg-btn" data-dpdf-mode="both" type="button">📄 + ✂ Sheet + Proxies</button>
+            <button class="seg-btn" data-dpdf-mode="proxies" type="button">✂ Solo Proxies (63×88 mm)</button>
+          </div>
+        </div>
+
+        <div class="dpdf-workspace">
+          <aside class="dpdf-config-pane" aria-label="Configuración de PDF">
+            <section id="dpdf-sheet-config" class="dpdf-config-card">
+              <h3 class="dpdf-config-title">Deck Sheet Póster (1 página)</h3>
+              <div class="field-group">
+                <label for="dpdf-title-input">Título del mazo</label>
+                <input id="dpdf-title-input" type="text" maxlength="100" placeholder="Nombre del mazo..." />
+              </div>
+              <div class="field-group">
+                <label for="dpdf-subtitle-input">Subtítulo / Autor (opcional)</label>
+                <input id="dpdf-subtitle-input" type="text" maxlength="100" value="Hololive OCG Tracker" placeholder="Ej: Torneos / @tu_nick (opcional)" />
+              </div>
+              <div class="field-group">
+                <label>Tema visual</label>
+                <div class="chip-row" id="dpdf-theme-chips">
+                  <button class="filter-chip active" data-dpdf-theme="oshi" type="button">Pastel del Oshi</button>
+                  <button class="filter-chip" data-dpdf-theme="classic" type="button">Pastel Hololive</button>
+                  <button class="filter-chip" data-dpdf-theme="ink_saver" type="button">Blanco (ahorro de tinta)</button>
+                </div>
+              </div>
+              <div class="dpdf-checks-stack">
+                <label class="dpdf-checkbox-row">
+                  <input id="dpdf-show-codes" type="checkbox" />
+                  <span>Mostrar códigos de carta (hBP01-...)</span>
+                </label>
+                <label class="dpdf-checkbox-row">
+                  <input id="dpdf-show-ownership" type="checkbox" />
+                  <span>Mostrar posesión (Tienes X/Y)</span>
+                </label>
+              </div>
+            </section>
+
+            <section id="dpdf-proxy-config" class="dpdf-config-card hidden">
+              <div class="dpdf-config-head">
+                <h3 class="dpdf-config-title">Proxies 3×3 Imprimibles</h3>
+                <span id="dpdf-proxy-selected-badge" class="chip-count">0 cartas</span>
+              </div>
+
+              <div class="field-group">
+                <label>Selección rápida</label>
+                <div class="chip-row" id="dpdf-proxy-presets">
+                  <button class="filter-chip active" data-dpdf-preset="missing" type="button">Solo faltantes</button>
+                  <button class="filter-chip" data-dpdf-preset="no_cheers" type="button">Sin Cheers</button>
+                  <button class="filter-chip" data-dpdf-preset="full" type="button">Mazo completo (71)</button>
+                </div>
+              </div>
+
+              <div class="dpdf-physical-grid">
+                <div class="field-group">
+                  <label for="dpdf-paper-size">Papel</label>
+                  <select id="dpdf-paper-size">
+                    <option value="letter">Carta (Letter)</option>
+                    <option value="a4">A4</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="dpdf-card-size">Medida física</label>
+                  <select id="dpdf-card-size">
+                    <option value="standard">63 × 88 mm</option>
+                    <option value="sleeve">62 × 87 mm (Sleeve)</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="dpdf-gap-mm">Espaciado</label>
+                  <select id="dpdf-gap-mm">
+                    <option value="0">0 mm (Corte continuo)</option>
+                    <option value="2">2 mm (Separadas)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="dpdf-checks-stack">
+                <label class="dpdf-checkbox-row">
+                  <input id="dpdf-cut-lines" type="checkbox" checked />
+                  <span>Líneas guía de corte</span>
+                </label>
+                <label class="dpdf-checkbox-row">
+                  <input id="dpdf-watermark" type="checkbox" />
+                  <span>Marca sutil "PROXY"</span>
+                </label>
+              </div>
+
+              <div class="field-group">
+                <label>Ajustar copias por carta</label>
+                <div class="chip-row" id="dpdf-proxy-zone-chips">
+                  <button class="filter-chip active" data-dpdf-pzone="all" type="button">Todas</button>
+                  <button class="filter-chip" data-dpdf-pzone="oshi" type="button">Oshi</button>
+                  <button class="filter-chip" data-dpdf-pzone="main" type="button">Main</button>
+                  <button class="filter-chip" data-dpdf-pzone="cheer" type="button">Cheer</button>
+                </div>
+                <div id="dpdf-proxy-checklist" class="dpdf-proxy-checklist"></div>
+              </div>
+            </section>
+          </aside>
+
+          <section class="dpdf-preview-pane" aria-label="Vista previa PDF del mazo">
+            <div class="dpdf-preview-bar">
+              <div id="dpdf-preview-switch-wrap" class="hidden">
+                <div class="segmented-view mode-switch" id="dpdf-preview-switch" role="group" aria-label="Cambiar vista previa">
+                  <button class="seg-btn active" data-dpdf-ptab="sheet" type="button">Ver Deck Sheet</button>
+                  <button id="dpdf-ptab-proxies-btn" class="seg-btn" data-dpdf-ptab="proxies" type="button">Ver Hojas Proxies</button>
+                </div>
+              </div>
+              <p class="dpdf-print-tip">
+                En el diálogo de impresión elige <strong>Guardar como PDF</strong>, Escala <strong>100% (Tamaño real)</strong> y activa <strong>Gráficos de fondo</strong>.
+              </p>
+            </div>
+            <div id="dpdf-preview-stage" class="dpdf-preview-stage"></div>
+          </section>
+        </div>
+      </div>
+
+      <div class="modal-footer-bar">
+        <span id="dpdf-export-summary" class="muted-text" style="margin-right:auto;font-weight:700;">1 pág. Deck Sheet</span>
+        <button id="dpdf-cancel-btn" class="outlined-btn" type="button">Cancelar</button>
+        <button id="dpdf-export-btn" class="filled-btn" type="button">📄 Exportar / Guardar PDF</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Selective Wishlist PDF Export Modal -->
   <div id="wishlist-pdf-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="wpdf-modal-title">
     <div class="modal-sheet modal-sheet-wide">
@@ -1846,11 +1991,12 @@
   <!-- MD3 Snackbar -->
   <div id="snackbar" class="snackbar hidden" role="status" aria-live="polite"></div>
 
-  <!-- Dedicated Print Root (Rendered cleanly for @media print -> PDF) -->
+  <!-- Dedicated Print Roots (Rendered cleanly for @media print -> PDF) -->
+  <div id="deck-pdf-print-root" class="dpdf-print-root" aria-hidden="true"></div>
   <div id="wishlist-pdf-print-root" class="wpdf-print-root" aria-hidden="true"></div>
 
   <script src="/js/firebase-config.js?v=20261121-2"></script>
   <script src="/js/firebase-cloud.js?v=20261202-1"></script>
-  <script type="module" src="/js/main.js?v=20261208-3"></script>
+  <script type="module" src="/js/main.js?v=20261208-5"></script>
 </body>
 </html>

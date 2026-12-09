@@ -10,6 +10,9 @@ import { downloadJsonFile, escapeHtml, fmtMoney } from "../../core/formatters.js
 import { hasPermission } from "../../core/roles.js";
 import { state } from "../../core/state.js";
 import {
+  bindDeckPdfEvents,
+} from "./deck-pdf.js";
+import {
   bindPresetEditorEvents,
   closeDeckPresetEditor,
   openDeckPresetEditor,
@@ -636,6 +639,7 @@ export async function addMissingCardsToWishlistForDeck(deck, btnId) {
 export function bindDecksEvents() {
   bindDeckStudioEvents();
   bindDeckPreviewEvents();
+  bindDeckPdfEvents();
   bindDeckPresetsEvents({
     onOpenPreview: openDeckPresetPreview,
     onClonePreset: cloneDeckPresetToStudio,

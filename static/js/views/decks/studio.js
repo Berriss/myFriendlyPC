@@ -667,11 +667,26 @@ export function bindDeckStudioEvents() {
     e.currentTarget.setAttribute("aria-expanded", willOpen ? "true" : "false");
   });
 
+  const openPdfFromEditingDeck = () => {
+    if (!state.editingDeck) return;
+    const titleVal = document.getElementById("deck-name-input")?.value.trim();
+    actions.openDeckPdfModal?.({
+      ...state.editingDeck,
+      name: titleVal || state.editingDeck.name || "Mi Mazo",
+    });
+  };
+
+  document.getElementById("studio-export-pdf-btn")?.addEventListener("click", openPdfFromEditingDeck);
+
   document.getElementById("mobile-menu-notes-btn")?.addEventListener("click", () => {
     closeStudioPopovers();
     setDeckRightTab("notes");
     setDeckMobilePane("browser");
     document.getElementById("deck-desc-input")?.focus();
+  });
+  document.getElementById("mobile-menu-pdf-btn")?.addEventListener("click", () => {
+    closeStudioPopovers();
+    openPdfFromEditingDeck();
   });
   document.getElementById("mobile-menu-copy-btn")?.addEventListener("click", () => {
     closeStudioPopovers();
@@ -729,6 +744,7 @@ export function bindDeckStudioEvents() {
     const blockingModalOpen = [
       "card-modal-backdrop",
       "deck-import-modal",
+      "deck-pdf-modal",
       "exchange-rate-modal",
       "shutdown-modal",
       "signout-modal",

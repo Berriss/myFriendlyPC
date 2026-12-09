@@ -568,4 +568,8 @@ export function bindDeckPreviewEvents() {
     if (!zoomBtn) return;
     actions.openCardModal?.(Number(zoomBtn.getAttribute("data-mulligan-card-zoom")));
   });
+
+  document.getElementById("preview-export-pdf-btn")?.addEventListener("click", () => {
+    if (state.previewDeck) actions.openDeckPdfModal?.(state.previewDeck);
+  });
 }
