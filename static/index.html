@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Hololive OCG Tracker — Colección &amp; Catálogo</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <link rel="stylesheet" href="/css/styles.css?v=20261208-5" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261211-2" />
 </head>
 <body>
   <div class="app-shell">
@@ -658,6 +658,7 @@
               <button id="preview-edit-btn" class="filled-btn" type="button">Editar mazo</button>
               <button id="preview-duplicate-btn" class="outlined-btn" type="button">Duplicar</button>
               <button id="preview-copy-btn" class="outlined-btn" type="button">Copiar lista</button>
+              <button id="preview-compare-btn" class="outlined-btn" type="button">⇄ Comparar</button>
               <button id="preview-export-pdf-btn" class="tonal-btn" type="button">📄 Exportar PDF</button>
               <button id="preview-export-btn" class="outlined-btn hide-sm" type="button">Exportar JSON</button>
               <button id="preview-delete-btn" class="text-btn danger" type="button">Eliminar</button>
@@ -877,6 +878,10 @@
                     <span>Notas</span>
                     <span id="deck-notes-indicator" class="deck-notes-dot hidden" title="Este mazo tiene notas"></span>
                   </button>
+                  <button class="seg-btn" data-right-tab="compare" role="tab" aria-selected="false" type="button">
+                    <span>⇄ Comparar</span>
+                    <span id="deck-compare-indicator" class="deck-notes-dot hidden" title="Comparando contra otro mazo"></span>
+                  </button>
                 </div>
               </div>
 
@@ -1008,6 +1013,9 @@
                   </div>
                   <p class="muted-text" style="font-size:0.8rem;">Estas notas se guardan junto al mazo, se sincronizan con Cloud Firestore y se muestran en la Vista Previa.</p>
                 </div>
+
+                <!-- 3rd Right Tab: Live Compare Pane -->
+                <div id="deck-right-compare-pane" class="deck-right-compare-pane hidden"></div>
               </div>
             </aside>
           </div>
@@ -1034,6 +1042,25 @@
               <span>Stats</span>
             </button>
           </nav>
+        </div>
+
+        <!-- Inline Visual Deck Comparison Sub-view -->
+        <div id="deck-compare-view" class="hidden">
+          <div class="deck-studio-topbar dcmp-topbar">
+            <div class="deck-studio-left">
+              <button id="compare-back-btn" class="outlined-btn" type="button">← Volver</button>
+              <div class="preset-editor-heading">
+                <span class="modal-kicker">Comparador de Mazos</span>
+                <h2>Comparar Mazos</h2>
+              </div>
+            </div>
+            <div class="deck-studio-actions">
+              <button id="compare-edit-deck-btn" class="filled-btn hidden" type="button">✎ Editar mi mazo con esta comparación</button>
+              <button id="compare-swap-btn" class="tonal-btn" type="button">↺ Invertir A ⇄ B</button>
+              <button id="compare-change-b-btn" class="outlined-btn" type="button">⇄ Cambiar mazo B</button>
+            </div>
+          </div>
+          <div id="deck-compare-body" class="dcmp-body"></div>
         </div>
 
         <!-- Admin Trial / Recommended Preset Inline Editor Sub-view -->
@@ -1769,7 +1796,7 @@
               <div class="field-group">
                 <label>Tema visual</label>
                 <div class="chip-row" id="dpdf-theme-chips">
-                  <button class="filter-chip active" data-dpdf-theme="oshi" type="button">Pastel del Oshi</button>
+                  <button class="filter-chip active" data-dpdf-theme="oshi" type="button">Pastel de la Oshi</button>
                   <button class="filter-chip" data-dpdf-theme="classic" type="button">Pastel Hololive</button>
                   <button class="filter-chip" data-dpdf-theme="ink_saver" type="button">Blanco (ahorro de tinta)</button>
                 </div>
@@ -1870,6 +1897,39 @@
         <span id="dpdf-export-summary" class="muted-text" style="margin-right:auto;font-weight:700;">1 pág. Deck Sheet</span>
         <button id="dpdf-cancel-btn" class="outlined-btn" type="button">Cancelar</button>
         <button id="dpdf-export-btn" class="filled-btn" type="button">📄 Exportar / Guardar PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Deck Compare Target Picker Modal -->
+  <div id="deck-compare-picker-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="compare-picker-title">
+    <div class="modal-sheet dcmp-picker-sheet">
+      <div class="modal-header">
+        <div>
+          <span class="modal-kicker">Comparador Visual de Mazos</span>
+          <h2 id="compare-picker-title">Elegir mazo para comparar</h2>
+          <p id="compare-picker-subtitle" class="dcmp-picker-subtitle"></p>
+        </div>
+        <button id="compare-picker-close" class="icon-btn" aria-label="Cerrar selector de comparación" type="button">
+          <svg viewBox="0 0 24 24" class="icon"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </div>
+      <div class="modal-body dcmp-picker-body">
+        <div class="dcmp-picker-controls">
+          <div class="search-field">
+            <svg viewBox="0 0 24 24" class="search-icon"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+            <input id="compare-picker-search" type="search" placeholder="Buscar por nombre, Oshi, código o color..." autocomplete="off" />
+          </div>
+          <div class="chip-row" id="compare-picker-source-tabs">
+            <button class="filter-chip active" data-compare-source="all" type="button">Todos</button>
+            <button class="filter-chip" data-compare-source="preset" type="button">Trial &amp; Recomendados</button>
+            <button class="filter-chip" data-compare-source="user" type="button">Mis Mazos</button>
+          </div>
+        </div>
+        <div id="compare-picker-list" class="dcmp-picker-list"></div>
+      </div>
+      <div class="modal-footer-bar">
+        <button id="compare-picker-cancel" class="outlined-btn" type="button">Cancelar</button>
       </div>
     </div>
   </div>
@@ -1997,6 +2057,6 @@
 
   <script src="/js/firebase-config.js?v=20261121-2"></script>
   <script src="/js/firebase-cloud.js?v=20261202-1"></script>
-  <script type="module" src="/js/main.js?v=20261208-5"></script>
+  <script type="module" src="/js/main.js?v=20261211-2"></script>
 </body>
 </html>

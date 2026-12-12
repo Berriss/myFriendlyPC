@@ -32,6 +32,12 @@ import {
   resetDeckHistory,
   undoDeckSnapshot,
 } from "./studio-history.js";
+import { normalizeCardCompareKey } from "./compare-rules.js";
+import {
+  bindStudioCompareEvents,
+  renderStudioComparePane,
+  updateStudioCompareIndicator,
+} from "./studio-compare.js";
 
 let deckBrowserSearchTimer = null;
 let deckStudioEventsBound = false;
@@ -106,6 +112,7 @@ export function syncStudioFocusMode() {
 export function setDeckSubView(mode) {
   document.getElementById("decks-gallery-view")?.classList.toggle("hidden", mode !== "gallery");
   document.getElementById("deck-preview-view")?.classList.toggle("hidden", mode !== "preview");
+  document.getElementById("deck-compare-view")?.classList.toggle("hidden", mode !== "compare");
   document.getElementById("deck-builder-studio")?.classList.toggle("hidden", mode !== "studio");
   document.getElementById("deck-preset-editor-view")?.classList.toggle("hidden", mode !== "preset-editor");
   syncStudioFocusMode();
@@ -138,7 +145,7 @@ export function updateDeckDirtyBadge() {
 }
 
 export function setDeckRightTab(tab) {
-  const resolved = tab === "notes" ? "notes" : "search";
+  const resolved = tab === "notes" || tab === "compare" ? tab : "search";
   state.deckBuilder.rightTab = resolved;
   document.querySelectorAll("#deck-right-tabs [data-right-tab]").forEach((btn) => {
     const active = btn.getAttribute("data-right-tab") === resolved;
@@ -147,6 +154,10 @@ export function setDeckRightTab(tab) {
   });
   document.getElementById("deck-right-search-pane")?.classList.toggle("hidden", resolved !== "search");
   document.getElementById("deck-right-notes-pane")?.classList.toggle("hidden", resolved !== "notes");
+  document.getElementById("deck-right-compare-pane")?.classList.toggle("hidden", resolved !== "compare");
+  if (resolved === "compare") {
+    renderStudioComparePane();
+  }
 }
 
 export function setDeckMobilePane(pane) {
@@ -266,6 +277,9 @@ export async function openDeckEditor(deckId) {
 
   state.deckBuilder.mobileFiltersOpen = false;
   document.getElementById("deck-more-filters")?.classList.add("hidden");
+  state.deckCompare.studioRefDeck = null;
+  state.deckCompare.studioRefMode = "preset";
+  updateStudioCompareIndicator();
   setDeckRightTab("search");
   setDeckSubView("studio");
 
@@ -301,6 +315,9 @@ export function closeDeckEditor() {
     if (!ok) return;
   }
   state.editingDeck = null;
+  state.deckCompare.studioRefDeck = null;
+  state.deckCompare.studioRefMode = "preset";
+  updateStudioCompareIndicator();
   resetEditingDeckHistory();
   setDeckDirty(false);
   closeStudioPopovers();
@@ -349,6 +366,10 @@ export function renderDeckBrowserGrid(pageData) {
 export function renderDeckPanel() {
   renderDeckCanvas(state.editingDeck, getCanvasCallbacks());
   updateDeckNotesIndicator();
+  updateStudioCompareIndicator();
+  if (state.deckBuilder.rightTab === "compare") {
+    renderStudioComparePane();
+  }
 }
 
 export function removeOshiFromEditingDeck({ recordHistory = true } = {}) {
@@ -395,10 +416,10 @@ export function selectOshiForDeck(card, { recordHistory = true } = {}) {
   }
   if (state.deckBuilder.filters.zone === "oshi") {
     setDeckZoneTab("main");
-    showSnackbar(`★ Oshi elegido: ${card.name} — ahora arma tu Main Deck (50)`);
+    showSnackbar(`★ Oshi elegida: ${card.name} — ahora arma tu Main Deck (50)`);
   } else {
     syncDeckBrowserCardsInPlace();
-    showSnackbar(`★ Oshi actualizado: ${card.name}`);
+    showSnackbar(`★ Oshi actualizada: ${card.name}`);
   }
 }
 
@@ -512,6 +533,122 @@ export function adjustCardInEditingDeck(
   syncDeckBrowserCardsInPlace();
   if (!document.getElementById("deck-stats-modal")?.classList.contains("hidden")) {
     renderDeckStatsModal();
+  }
+}
+
+/**
+ * Ajusta una entrada del comparador preservando la rareza existente del usuario y unificando el paso de historial.
+ */
+export function applyCompareTargetQtyInEditingDeck({ item, targetQty }) {
+  const deck = state.editingDeck;
+  if (!deck || !item) return;
+
+  const zone = item.zone === "cheer" ? "cheer" : "main";
+  const compareKey = item.key || normalizeCardCompareKey(item.displayCard, zone);
+  const matchingEntries = (deck.cards || []).filter(
+    (c) => normalizeCardCompareKey(c, c.zone || "main") === compareKey
+  );
+  const currentTotal = matchingEntries.reduce((sum, c) => sum + Number(c.quantity || 0), 0);
+  const desired = Math.max(0, Number(targetQty || 0));
+  let delta = desired - currentTotal;
+  if (delta === 0) return;
+
+  const refCard = item.cardA || item.cardB || item.displayCard;
+  if (!refCard) return;
+
+  if (delta > 0) {
+    const rules = evaluateDeckRules(deck);
+    if (zone === "cheer") {
+      const freeCheer = Math.max(0, 20 - rules.cheerCount);
+      if (freeCheer <= 0) {
+        showSnackbar("Cheer Deck completo (máximo 20 cartas).");
+        return;
+      }
+      delta = Math.min(delta, freeCheer);
+    } else {
+      const freeMain = Math.max(0, 50 - rules.mainCount);
+      if (freeMain <= 0) {
+        showSnackbar("Main Deck completo (máximo 50 cartas).");
+        return;
+      }
+      const unlimited = isUnlimitedCopyCard(refCard);
+      const maxCopyRoom = unlimited ? 50 : Math.max(0, 4 - currentTotal);
+      if (maxCopyRoom <= 0) {
+        showSnackbar(`Límite oficial: máximo 4 copias de ${refCard.cardNumber || refCard.name}.`);
+        return;
+      }
+      delta = Math.min(delta, freeMain, maxCopyRoom);
+    }
+    if (delta <= 0) return;
+
+    pushDeckHistorySnapshot(deck);
+    if (matchingEntries.length > 0) {
+      const primaryEntry = matchingEntries.slice().sort((a, b) => (b.quantity || 0) - (a.quantity || 0))[0];
+      primaryEntry.quantity = Number(primaryEntry.quantity || 0) + delta;
+    } else {
+      const newCard = item.cardB || refCard;
+      deck.cards.push({
+        productId: Number(newCard.productId),
+        zone,
+        quantity: delta,
+        ownedQuantity: item.ownedQuantity ?? newCard.ownedQuantity ?? 0,
+        name: newCard.name,
+        cardNumber: newCard.cardNumber || "",
+        cardType: newCard.cardType || "",
+        bloomLevel: newCard.bloomLevel || "",
+        color: newCard.color || "",
+        rarity: newCard.rarity || "",
+        effectText: newCard.effectText || "",
+        imageUrl: newCard.imageUrl || "",
+        marketPrice: newCard.marketPrice ?? newCard.foilMarketPrice ?? null,
+      });
+    }
+  } else {
+    let toRemove = Math.min(currentTotal, Math.abs(delta));
+    if (toRemove <= 0) return;
+    pushDeckHistorySnapshot(deck);
+
+    for (let i = deck.cards.length - 1; i >= 0 && toRemove > 0; i--) {
+      const entry = deck.cards[i];
+      if (normalizeCardCompareKey(entry, entry.zone || "main") !== compareKey) continue;
+      const qty = Number(entry.quantity || 0);
+      if (qty <= toRemove) {
+        toRemove -= qty;
+        deck.cards.splice(i, 1);
+      } else {
+        entry.quantity = qty - toRemove;
+        toRemove = 0;
+      }
+    }
+  }
+
+  setDeckDirty(true);
+  renderDeckPanel();
+  syncDeckBrowserCardsInPlace();
+  if (!document.getElementById("deck-stats-modal")?.classList.contains("hidden")) {
+    renderDeckStatsModal();
+  }
+}
+
+export function renderStudioCompare() {
+  renderStudioComparePane();
+}
+
+export function setStudioCompareRef(refDeck, refMode = "preset") {
+  state.deckCompare.studioRefDeck = refDeck || null;
+  state.deckCompare.studioRefMode = refMode === "user" ? "user" : "preset";
+  updateStudioCompareIndicator();
+  setDeckRightTab("compare");
+  if (refDeck && window.matchMedia("(max-width: 899px)").matches) {
+    setDeckMobilePane("browser");
+  }
+}
+
+export async function openDeckEditorWithCompare(deckId, refDeck, refMode = "preset") {
+  state.deckCompare.studioRefDeck = null;
+  await openDeckEditor(deckId);
+  if (state.editingDeck && refDeck) {
+    setStudioCompareRef(refDeck, refMode);
   }
 }
 
@@ -745,6 +882,7 @@ export function bindDeckStudioEvents() {
       "card-modal-backdrop",
       "deck-import-modal",
       "deck-pdf-modal",
+      "deck-compare-picker-modal",
       "exchange-rate-modal",
       "shutdown-modal",
       "signout-modal",
@@ -903,6 +1041,24 @@ export function bindDeckStudioEvents() {
   });
   document.getElementById("deck-stats-modal")?.addEventListener("click", (e) => {
     if (e.target.id === "deck-stats-modal") e.target.classList.add("hidden");
+  });
+
+  bindStudioCompareEvents({
+    onUseOshi: (oshiCard) => selectOshiForDeck(oshiCard),
+    onApplyTargetQty: ({ item, targetQty }) => applyCompareTargetQtyInEditingDeck({ item, targetQty }),
+    onPickRef: () => actions.openDeckComparePicker?.(state.editingDeck, "user", "studio"),
+    onClearRef: () => setStudioCompareRef(null),
+    onQuickPick: async (mode, id) => {
+      try {
+        const endpoint = mode === "preset"
+          ? `/api/deck-presets/${encodeURIComponent(id)}`
+          : `/api/decks/${encodeURIComponent(id)}`;
+        const detail = await apiFetch(endpoint);
+        setStudioCompareRef(detail, mode);
+      } catch (err) {
+        showSnackbar(`Error al cargar referencia: ${err.message}`);
+      }
+    },
   });
 
   window.addEventListener("resize", () => {

@@ -127,7 +127,7 @@ export function getDeckQtyForBrowserCard(card) {
 function renderDeckPickerActionHtml(card) {
   if (card.cardType === "Oshi Holomem") {
     const selected = Number(state.editingDeck?.oshiProductId) === Number(card.productId);
-    return `<button class="deck-add-btn ${selected ? "is-oshi-selected" : ""}" data-pick-oshi="${card.productId}" type="button">${selected ? "✓ Oshi elegido" : "★ Elegir Oshi"}</button>`;
+    return `<button class="deck-add-btn ${selected ? "is-oshi-selected" : ""}" data-pick-oshi="${card.productId}" type="button">${selected ? "✓ Oshi elegida" : "★ Elegir Oshi"}</button>`;
   }
 
   const qty = getDeckQtyForBrowserCard(card);
@@ -297,7 +297,7 @@ export function renderDeckBrowserCards(pageData, callbacks = {}) {
       const isLimited = isLimitedSupportCard(card);
       const artTitle =
         card.cardType === "Oshi Holomem"
-          ? "Clic izquierdo: elegir Oshi · Clic derecho: quitar si está seleccionado"
+          ? "Clic izquierdo: elegir Oshi · Clic derecho: quitar si está seleccionada"
           : "Clic izquierdo: +1 (Shift: ×4 / +5) · Clic derecho: −1 (Shift: quitar todas)";
       return `
         <article class="deck-pick-card ${inDeck ? "in-deck" : ""}" data-browser-pid="${card.productId}">

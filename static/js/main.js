@@ -44,16 +44,24 @@ import {
   rerenderPresetEditorCurrency,
   syncEditingDeckOwnedCount,
 } from "./views/decks/index.js";
+import {
+  openDeckComparePicker,
+  openDeckCompareView,
+  renderDeckCompareView,
+} from "./views/decks/compare.js";
 import { openDeckPdfModal } from "./views/decks/deck-pdf.js";
 import { renderDeckPreview } from "./views/decks/preview.js";
 import {
   adjustCardInEditingDeck,
   getEditingDeckCardState,
+  openDeckEditorWithCompare,
   renderDeckBrowserGrid,
   renderDeckPanel,
   renderDeckStatsModal,
+  renderStudioCompare,
   selectOshiForDeck,
   setDeckSubView,
+  setStudioCompareRef,
   syncStudioFocusMode,
   updateDeckDirtyBadge,
 } from "./views/decks/studio.js";
@@ -106,10 +114,14 @@ function rerenderCurrencyViews({ skipKpis = false } = {}) {
     if (state.previewDeck && !document.getElementById("deck-preview-view")?.classList.contains("hidden")) {
       renderDeckPreview(state.previewDeck);
     }
+    if (!document.getElementById("deck-compare-view")?.classList.contains("hidden")) {
+      renderDeckCompareView();
+    }
     if (state.editingDeck && !document.getElementById("deck-builder-studio")?.classList.contains("hidden")) {
       renderDeckPanel();
       if (state.deckBuilder.browserPage) renderDeckBrowserGrid(state.deckBuilder.browserPage);
       if (!document.getElementById("deck-stats-modal")?.classList.contains("hidden")) renderDeckStatsModal();
+      if (state.deckBuilder.rightTab === "compare") renderStudioCompare();
     }
     rerenderPresetEditorCurrency();
   }
@@ -167,6 +179,11 @@ registerActions({
   selectOshiForDeck,
   addMissingCardsToWishlistForDeck,
   openDeckPdfModal,
+  openDeckComparePicker,
+  openDeckCompareView,
+  renderDeckCompareView,
+  openDeckEditorWithCompare,
+  setStudioCompareRef,
   clearAuditView,
   switchView,
 });
@@ -208,6 +225,7 @@ function bindGlobalEvents() {
       "deck-stats-modal",
       "deck-import-modal",
       "deck-pdf-modal",
+      "deck-compare-picker-modal",
       "preset-mulligan-modal",
       "trade-editor-modal",
       "trade-delete-modal",

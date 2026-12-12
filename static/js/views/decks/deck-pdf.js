@@ -260,7 +260,7 @@ export function buildDeckSheetPageHtml(deck, opts = state.deckPdf) {
                       : `<span class="muted-text">Sin habilidades registradas.</span>`
                   }</div>
                 </div>`
-              : `<div class="dpdf-zone-empty-note">Sin Oshi Holomem seleccionado</div>`
+              : `<div class="dpdf-zone-empty-note">Sin Oshi Holomem seleccionada</div>`
           }
         </div>
 

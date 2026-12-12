@@ -13,6 +13,10 @@ import {
   bindDeckPdfEvents,
 } from "./deck-pdf.js";
 import {
+  bindDeckCompareEvents,
+  renderDeckCompareView,
+} from "./compare.js";
+import {
   bindPresetEditorEvents,
   closeDeckPresetEditor,
   openDeckPresetEditor,
@@ -80,6 +84,9 @@ export function syncEditingDeckOwnedCount(productId, nextOwned) {
   if (nextOwned === undefined || nextOwned === null) return;
   const touchedStudio = syncDeckOwnedInCollectionObject(state.editingDeck, productId, nextOwned);
   const touchedPreview = syncDeckOwnedInCollectionObject(state.previewDeck, productId, nextOwned);
+  const touchedCompareA = syncDeckOwnedInCollectionObject(state.deckCompare.deckA, productId, nextOwned);
+  const touchedCompareB = syncDeckOwnedInCollectionObject(state.deckCompare.deckB, productId, nextOwned);
+  const touchedStudioRef = syncDeckOwnedInCollectionObject(state.deckCompare.studioRefDeck, productId, nextOwned);
   let touchedBrowser = false;
   if (state.deckBuilder.browserPage?.items) {
     for (const card of state.deckBuilder.browserPage.items) {
@@ -90,12 +97,15 @@ export function syncEditingDeckOwnedCount(productId, nextOwned) {
     }
   }
   if (state.activeView === "decks") {
-    if ((touchedStudio || touchedBrowser) && state.editingDeck && !document.getElementById("deck-builder-studio")?.classList.contains("hidden")) {
+    if ((touchedStudio || touchedBrowser || touchedStudioRef) && state.editingDeck && !document.getElementById("deck-builder-studio")?.classList.contains("hidden")) {
       renderDeckPanel();
       if (state.deckBuilder.browserPage) renderDeckBrowserGrid(state.deckBuilder.browserPage);
     }
     if (touchedPreview && state.previewDeck && !document.getElementById("deck-preview-view")?.classList.contains("hidden")) {
       renderDeckPreview(state.previewDeck);
+    }
+    if ((touchedCompareA || touchedCompareB) && !document.getElementById("deck-compare-view")?.classList.contains("hidden")) {
+      renderDeckCompareView();
     }
   }
 }
@@ -640,6 +650,10 @@ export function bindDecksEvents() {
   bindDeckStudioEvents();
   bindDeckPreviewEvents();
   bindDeckPdfEvents();
+  bindDeckCompareEvents({
+    onBackToPreview: (deck, mode) =>
+      mode === "preset" ? openDeckPresetPreview(deck.id) : openDeckPreview(deck.id),
+  });
   bindDeckPresetsEvents({
     onOpenPreview: openDeckPresetPreview,
     onClonePreset: cloneDeckPresetToStudio,

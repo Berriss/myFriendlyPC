@@ -151,7 +151,7 @@ function renderOshiSlotHtml(deck, oshi) {
     <div class="deck-oshi-empty-card">
       <div class="deck-oshi-empty-icon" aria-hidden="true">★</div>
       <div class="deck-oshi-empty-copy">
-        <strong>Sin Oshi seleccionado</strong>
+        <strong>Sin Oshi seleccionada</strong>
         <p class="muted-text" style="font-size:0.78rem;margin:4px 0 0;">Elige o arrastra 1 carta Oshi Holomem para definir tu estrategia.</p>
       </div>
       <button class="filled-btn" id="oshi-slot-pick-btn" type="button">★ Elegir Oshi</button>

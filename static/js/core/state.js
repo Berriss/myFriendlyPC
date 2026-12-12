@@ -121,6 +121,22 @@ export const state = {
     previewTab: "sheet",
     activePreset: "missing",
   },
+  deckCompare: {
+    deckA: null,
+    modeA: "user",
+    deckB: null,
+    modeB: "preset",
+    showUnchanged: false,
+    showOwnership: true,
+    picker: {
+      targetSlot: "B",
+      sourceFilter: "all",
+      q: "",
+      context: "compare-view",
+    },
+    studioRefDeck: null,
+    studioRefMode: "preset",
+  },
   filters: {
     q: "",
     group_id: "",

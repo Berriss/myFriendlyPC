@@ -572,4 +572,10 @@ export function bindDeckPreviewEvents() {
   document.getElementById("preview-export-pdf-btn")?.addEventListener("click", () => {
     if (state.previewDeck) actions.openDeckPdfModal?.(state.previewDeck);
   });
+
+  document.getElementById("preview-compare-btn")?.addEventListener("click", () => {
+    if (state.previewDeck) {
+      actions.openDeckComparePicker?.(state.previewDeck, state.previewDeckMode || "user", "compare-view");
+    }
+  });
 }
