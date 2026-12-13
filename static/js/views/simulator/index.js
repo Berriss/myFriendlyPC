@@ -57,7 +57,8 @@ function dealNewInteractiveHand() {
   const nextHand = createInteractiveHand(expanded);
   const openingEval = evaluateCurrentHandStatus(nextHand);
   state.simulator.session.handsDealt += 1;
-  if (openingEval.hasLimited) {
+  const useEngineLim = (state.simulator.analysis?.totals?.limitedEngine || 0) > 0;
+  if (useEngineLim ? openingEval.hasLimitedEngine : openingEval.hasLimited) {
     state.simulator.session.limitedOpeningHits += 1;
   }
   state.simulator.handState = nextHand;

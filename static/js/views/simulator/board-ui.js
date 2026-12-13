@@ -10,6 +10,69 @@ function formatBadgeText(deck, mode) {
   return "Mi Mazo";
 }
 
+function fmtPctPair(val) {
+  const num = Number(val || 0);
+  return `<strong>${Math.round(num)}%</strong> <span class="sim-exact">(${num.toFixed(1)}%)</span>`;
+}
+
+function fmtApproxCards(val) {
+  const num = Number(val || 0);
+  const rounded = Math.round(num);
+  const unit = rounded === 1 ? "carta" : "cartas";
+  return `~${rounded} ${unit} <span class="sim-kpi-exact">(${num.toFixed(1)} prom.)</span>`;
+}
+
+function buildTurnCardSpec(col, useLimEngine) {
+  const limVal = useLimEngine ? col.limitedEnginePct : col.limitedPct;
+  const limLabel = useLimEngine ? "LIMITED 🔍" : "LIMITED";
+  if (col.turn === 0) {
+    return {
+      goal: "Mulligan",
+      primaryLabel: "Mano ideal",
+      primaryVal: col.strongKeepPct,
+      barClass: "is-bar-opening",
+      sec1Label: "Mesa ≥2/PC",
+      sec1Val: col.stableStagePct,
+      sec2Label: "PC setup",
+      sec2Val: col.debutPcPct,
+    };
+  }
+  if (col.turn === 1) {
+    return {
+      goal: "Setup",
+      primaryLabel: limLabel,
+      primaryVal: limVal,
+      barClass: "is-bar-limited",
+      sec1Label: "Mesa ≥2/PC",
+      sec1Val: col.stableStagePct,
+      sec2Label: "1st lista",
+      sec2Val: col.line1stPct,
+    };
+  }
+  if (col.turn === 2) {
+    return {
+      goal: "Bloom 1st",
+      primaryLabel: "Conectar 1st",
+      primaryVal: col.line1stPct,
+      barClass: "is-bar-first",
+      sec1Label: "2nd lista",
+      sec1Val: col.line2ndPct,
+      sec2Label: limLabel,
+      sec2Val: limVal,
+    };
+  }
+  return {
+    goal: "Bloom 2nd",
+    primaryLabel: "Conectar 2nd",
+    primaryVal: col.line2ndPct,
+    barClass: "is-bar-second",
+    sec1Label: "Bloom 1st",
+    sec1Val: col.line1stPct,
+    sec2Label: limLabel,
+    sec2Val: limVal,
+  };
+}
+
 function getTurnGuideText(handState) {
   if (!handState) return "";
   if (handState.phase === "mulligan_decision") {
@@ -65,7 +128,7 @@ function renderEmptySimulatorBoard(quickPicks = []) {
   return `
     <section class="panel-card sim-empty-card">
       <div class="sim-empty-hero">
-        <div class="sim-deck-back is-large" aria-hidden="true"><span>◇</span></div>
+        <div class="sim-deck-back is-large"><img src="/img/card-back-hocg.png" alt="Dorso Hololive OCG" /></div>
         <div>
           <span class="modal-kicker">Main Deck (50) · Mulligan Oficial · Curva T1 → T3</span>
           <h2>Simulador de Mano Inicial</h2>
@@ -264,49 +327,59 @@ export function renderSimulatorBoard(simState, { quickPicks = [] } = {}) {
     <section class="sim-kpi-grid" aria-label="KPIs de probabilidad del mazo">
       <article class="sim-kpi-card is-kpi-debut">
         <div class="sim-kpi-head">
-          <span class="sim-kpi-title">Debut · Apertura</span>
+          <span class="sim-kpi-title">Apertura y Mulligan</span>
           <span class="sim-kpi-badge">Exacto · 7 cartas</span>
         </div>
-        <div class="sim-kpi-value">${analysis.avgDebutOpening.toFixed(1)} cartas</div>
-        <div class="sim-kpi-sub">≥1 Debut inicial: <strong>${analysis.openingHasDebutPct.toFixed(1)}%</strong> · ≤6 cartas: <strong>${analysis.forcedPenalty6OrLessPct.toFixed(1)}%</strong></div>
-        <div class="sim-kpi-session">En tus pruebas (≤6): <strong>${session.forced6Count}</strong> de <strong>${session.handsCompleted}</strong></div>
+        <div class="sim-kpi-value">${fmtApproxCards(analysis.avgDebutOpening)}</div>
+        <div class="sim-kpi-sub">Mesa segura (≥2 Debut o PC): ${fmtPctPair(analysis.stableOpeningPct)} · Riesgo ≤6: ${fmtPctPair(analysis.forcedPenalty6OrLessPct)}</div>
+        <div class="sim-kpi-session">Partes con Debut: ${fmtPctPair(analysis.openingHasDebutPct)} · Tus pruebas (≤6): <strong>${session.forced6Count} de ${session.handsCompleted}</strong></div>
       </article>
 
       <article class="sim-kpi-card is-kpi-curve">
         <div class="sim-kpi-head">
-          <span class="sim-kpi-title">Curva 1st en Turno 2</span>
+          <span class="sim-kpi-title">Curva de Evolución (Bloom)</span>
           <span class="sim-kpi-badge">15k manos · hOCG</span>
         </div>
-        <div class="sim-kpi-value">${analysis.connect1stByT2Pct.toFixed(1)}%</div>
-        <div class="sim-kpi-sub">Debut T1 → 1st T2 · Curva 2nd T3: <strong>${analysis.connect2ndByT3Pct.toFixed(1)}%</strong></div>
-        <div class="sim-kpi-session">En tus pruebas (T2 / T3): <strong>${session.t2HitCount}/${session.t2Reached}</strong> · <strong>${session.t3HitCount}/${session.t3Reached}</strong></div>
+        <div class="sim-kpi-value"><strong>${Math.round(analysis.connect1stByT2Pct)}%</strong> <span class="sim-kpi-exact">(${analysis.connect1stByT2Pct.toFixed(1)}%)</span></div>
+        <div class="sim-kpi-sub">Conectar 1st en T2 · Llegar a 2nd en T3: ${fmtPctPair(analysis.connect2ndByT3Pct)}</div>
+        <div class="sim-kpi-session">En tus pruebas: <strong>T2 ${session.t2HitCount}/${session.t2Reached}</strong> · <strong>T3 ${session.t3HitCount}/${session.t3Reached}</strong></div>
       </article>
 
       <article class="sim-kpi-card is-kpi-limited">
         <div class="sim-kpi-head">
-          <span class="sim-kpi-title">LIMITED · Apertura</span>
+          <span class="sim-kpi-title">${totals.limitedEngine > 0 ? "Motor LIMITED (Búsqueda/Robo)" : "LIMITED en Apertura"}</span>
           <span class="sim-kpi-badge">Exacto + T1</span>
         </div>
-        <div class="sim-kpi-value">${analysis.avgLimitedOpening.toFixed(1)} cartas</div>
-        <div class="sim-kpi-sub">≥1 LIMITED inicial: <strong>${analysis.openingHasLimitedPct.toFixed(1)}%</strong> (en T1: <strong>${analysis.t1HasLimitedPct.toFixed(1)}%</strong>)</div>
-        <div class="sim-kpi-session">En tus pruebas: <strong>${session.limitedOpeningHits}</strong> de <strong>${session.handsDealt}</strong></div>
+        <div class="sim-kpi-value">${fmtApproxCards(totals.limitedEngine > 0 ? analysis.avgLimitedEngineOpening : analysis.avgLimitedOpening)}</div>
+        <div class="sim-kpi-sub">En 7 cartas: ${fmtPctPair(totals.limitedEngine > 0 ? analysis.openingHasLimitedEnginePct : analysis.openingHasLimitedPct)} · En T1: ${fmtPctPair(totals.limitedEngine > 0 ? analysis.t1HasLimitedEnginePct : analysis.t1HasLimitedPct)}</div>
+        <div class="sim-kpi-session">Mano ideal (Mesa + LIM 🔍): ${fmtPctPair(analysis.strongOpeningPct)} · Tus pruebas: <strong>${session.limitedOpeningHits} de ${session.handsDealt}</strong></div>
       </article>
     </section>
 
-    <section class="sim-turn-strip" aria-label="Progresión de probabilidades por turno">
+    <section class="sim-turn-strip" aria-label="Progresión táctica por turno">
       ${turnTable
-        .map(
-          (col) => `
+        .map((col) => {
+          const spec = buildTurnCardSpec(col, totals.limitedEngine > 0);
+          const barWidth = Math.max(0, Math.min(100, Number(spec.primaryVal || 0))).toFixed(1);
+          return `
           <div class="sim-turn-col ${col.turn === handState.currentTurn ? "is-active" : ""}">
-            <div class="sim-turn-col-head">${escapeHtml(col.label)}</div>
-            <div class="sim-turn-col-metrics">
-              <span>Debut <b>${col.debutPct.toFixed(0)}%</b></span>
-              <span>1st <b>${col.line1stPct.toFixed(1)}%</b></span>
-              <span>2nd <b>${col.line2ndPct.toFixed(1)}%</b></span>
-              <span>LIM <b>${col.limitedPct.toFixed(1)}%</b></span>
+            <div class="sim-turn-head-row">
+              <span class="sim-turn-col-head">${escapeHtml(col.label)}</span>
+              <span class="sim-turn-goal-pill">${escapeHtml(spec.goal)}</span>
             </div>
-          </div>`
-        )
+            <div class="sim-turn-primary">
+              <span>${escapeHtml(spec.primaryLabel)}</span>
+              <span class="sim-turn-primary-val">${fmtPctPair(spec.primaryVal)}</span>
+            </div>
+            <div class="sim-turn-bar-track" aria-hidden="true">
+              <div class="sim-turn-bar-fill ${spec.barClass}" style="width:${barWidth}%"></div>
+            </div>
+            <div class="sim-turn-secondary">
+              <span>${escapeHtml(spec.sec1Label)} <b>${Math.round(spec.sec1Val)}%</b> <em class="sim-exact">(${spec.sec1Val.toFixed(1)}%)</em></span>
+              <span>${escapeHtml(spec.sec2Label)} <b>${Math.round(spec.sec2Val)}%</b> <em class="sim-exact">(${spec.sec2Val.toFixed(1)}%)</em></span>
+            </div>
+          </div>`;
+        })
         .join("")}
     </section>
 
@@ -328,7 +401,7 @@ export function renderSimulatorBoard(simState, { quickPicks = [] } = {}) {
 
       <div class="sim-stage-footer">
         <div class="sim-deck-counter-wrap">
-          <div class="sim-deck-back" aria-hidden="true"><span>◇</span></div>
+          <div class="sim-deck-back"><img src="/img/card-back-hocg.png" alt="Dorso Hololive OCG" /></div>
           <div class="sim-deck-counter-text">
             <strong>Mazo: ${handState.deckRemaining.length}</strong>
             <span>${escapeHtml(getTurnGuideText(handState))}</span>

@@ -20,7 +20,7 @@ const DUO_LINEAGE_MAP = new Map([
 ]);
 
 const SEARCH_OR_DRAW_RE =
-  /\b(draw \d+|look at the top \d+|reveal [^\n]* from your deck|search [^\n]* from your deck|search your deck)\b/i;
+  /\b(draw \d+|look at the top \d+|reveal the top \d+|reveal [^\n]* from your deck|search [^\n]* from your deck|search your deck)\b/i;
 
 const LIMITED_RULE_RE = /(?:^|\r?\n)\s*LIMITED\s*:/i;
 
@@ -86,6 +86,26 @@ export function hasSearchOrDrawEffect(card) {
 }
 
 /**
+ * Detecta PCs de Soporte no limitados que bajan o buscan Debut al Stage (Normal PC, Friendly PC, Summer PC).
+ */
+export function isNonLimitedDebutPc(card) {
+  if (!card) return false;
+  if (String(card.cardType || "").trim() !== "Support") return false;
+  if (isSimLimitedCard(card)) return false;
+  const cleanName = String(card.name || "").replace(/\s*\([^)]*\)/g, "").trim();
+  if (!/\bpc\b/i.test(cleanName)) return false;
+  const eff = String(card.effectText || "");
+  return /\bdebut\b/i.test(eff) && /\bplace\b[^\n]*\bstage\b/i.test(eff);
+}
+
+/**
+ * Detecta soportes LIMITED enfocados en robo o búsqueda en el mazo.
+ */
+export function isLimitedSearchOrDraw(card) {
+  return isSimLimitedCard(card) && hasSearchOrDrawEffect(card);
+}
+
+/**
  * Normaliza el nombre base de personaje (desde `card.name`) y resuelve typos/dúos 1st.
  * Cartas `Spot` devuelven `[]` porque no participan en cadenas de Bloom.
  */
@@ -134,6 +154,8 @@ export function expandMainDeckCards(deckOrCards) {
     const bloomLevel = String(item.bloomLevel || "").trim();
     const isSpot = bloomLevel.toLowerCase() === "spot";
     const hasSearchOrDraw = hasSearchOrDrawEffect(item);
+    const isDebutPc = isNonLimitedDebutPc(item);
+    const isLimitedEngine = isLimitedSearchOrDraw(item);
     const lineageKeys = getHolomemLineageKeys(item);
 
     for (let i = 0; i < qty; i++) {
@@ -152,6 +174,8 @@ export function expandMainDeckCards(deckOrCards) {
         category,
         isSpot,
         hasSearchOrDraw,
+        isDebutPc,
+        isLimitedEngine,
         lineageKeys,
       });
     }
@@ -171,6 +195,8 @@ export function computeDeckCategoryTotals(expandedCards = []) {
     second: 0,
     support: 0,
     limited: 0,
+    debutPc: 0,
+    limitedEngine: 0,
   };
   for (const c of expandedCards) {
     if (c.category === "debut") totals.debut += 1;
@@ -178,6 +204,8 @@ export function computeDeckCategoryTotals(expandedCards = []) {
     else if (c.category === "second") totals.second += 1;
     else if (c.category === "limited") totals.limited += 1;
     else totals.support += 1;
+    if (c.isDebutPc) totals.debutPc += 1;
+    if (c.isLimitedEngine) totals.limitedEngine += 1;
   }
   return totals;
 }
@@ -313,14 +341,16 @@ export function analyzeDeckProbabilities(
 
   const avgDebutOpening = N > 0 ? (openN * totals.debut) / N : 0;
   const avgLimitedOpening = N > 0 ? (openN * totals.limited) / N : 0;
+  const avgLimitedEngineOpening = N > 0 ? (openN * totals.limitedEngine) / N : 0;
   const openingHasDebutPct = hypergeomAtLeastOne(N, totals.debut, openN);
   const openingHasLimitedPct = hypergeomAtLeastOne(N, totals.limited, openN);
+  const openingHasLimitedEnginePct = hypergeomAtLeastOne(N, totals.limitedEngine, openN);
 
   const emptyTurnTable = [
-    { turn: 0, label: `Apertura (${openN})`, handCount: openN, debutPct: 0, line1stPct: 0, line2ndPct: 0, limitedPct: 0 },
-    { turn: 1, label: `Turno 1 (${Math.min(N, openN + 1)})`, handCount: Math.min(N, openN + 1), debutPct: 0, line1stPct: 0, line2ndPct: 0, limitedPct: 0 },
-    { turn: 2, label: `Turno 2 (${Math.min(N, openN + 2)})`, handCount: Math.min(N, openN + 2), debutPct: 0, line1stPct: 0, line2ndPct: 0, limitedPct: 0 },
-    { turn: 3, label: `Turno 3 (${Math.min(N, openN + 3)})`, handCount: Math.min(N, openN + 3), debutPct: 0, line1stPct: 0, line2ndPct: 0, limitedPct: 0 },
+    { turn: 0, label: `Apertura (${openN})`, handCount: openN, debutPct: 0, twoDebutsPct: 0, debutPcPct: 0, stableStagePct: 0, limitedEnginePct: 0, strongKeepPct: 0, line1stPct: 0, line2ndPct: 0, limitedPct: 0 },
+    { turn: 1, label: `Turno 1 (${Math.min(N, openN + 1)})`, handCount: Math.min(N, openN + 1), debutPct: 0, twoDebutsPct: 0, debutPcPct: 0, stableStagePct: 0, limitedEnginePct: 0, strongKeepPct: 0, line1stPct: 0, line2ndPct: 0, limitedPct: 0 },
+    { turn: 2, label: `Turno 2 (${Math.min(N, openN + 2)})`, handCount: Math.min(N, openN + 2), debutPct: 0, twoDebutsPct: 0, debutPcPct: 0, stableStagePct: 0, limitedEnginePct: 0, strongKeepPct: 0, line1stPct: 0, line2ndPct: 0, limitedPct: 0 },
+    { turn: 3, label: `Turno 3 (${Math.min(N, openN + 3)})`, handCount: Math.min(N, openN + 3), debutPct: 0, twoDebutsPct: 0, debutPcPct: 0, stableStagePct: 0, limitedEnginePct: 0, strongKeepPct: 0, line1stPct: 0, line2ndPct: 0, limitedPct: 0 },
   ];
 
   if (N < 7 || iterations <= 0) {
@@ -331,10 +361,15 @@ export function analyzeDeckProbabilities(
       openingHasDebutPct,
       avgLimitedOpening,
       openingHasLimitedPct,
+      avgLimitedEngineOpening,
+      openingHasLimitedEnginePct,
       forcedPenalty6OrLessPct: 0,
       connect1stByT2Pct: 0,
       connect2ndByT3Pct: 0,
       t1HasLimitedPct: 0,
+      t1HasLimitedEnginePct: 0,
+      stableOpeningPct: 0,
+      strongOpeningPct: 0,
       turnTable: emptyTurnTable,
     };
   }
@@ -343,6 +378,8 @@ export function analyzeDeckProbabilities(
   const lineageIdMap = new Map();
   let nextLineageId = 0;
   const catCode = new Uint8Array(N); // 0=other, 1=debut, 2=first, 3=second, 4=limited
+  const isDebutPcArr = new Uint8Array(N);
+  const isLimEngArr = new Uint8Array(N);
   const lin1 = new Int16Array(N);
   const lin2 = new Int16Array(N);
 
@@ -358,6 +395,8 @@ export function analyzeDeckProbabilities(
             : c.category === "limited"
               ? 4
               : 0;
+    isDebutPcArr[i] = c.isDebutPc ? 1 : 0;
+    isLimEngArr[i] = c.isLimitedEngine ? 1 : 0;
     const keys = c.lineageKeys || [];
     const getLid = (k) => {
       let id = lineageIdMap.get(k);
@@ -383,6 +422,11 @@ export function analyzeDeckProbabilities(
 
   let forced6Count = 0;
   const debutHits = [0, 0, 0, 0];
+  const twoDebutsHits = [0, 0, 0, 0];
+  const debutPcHits = [0, 0, 0, 0];
+  const stableStageHits = [0, 0, 0, 0];
+  const limEngHits = [0, 0, 0, 0];
+  const strongKeepHits = [0, 0, 0, 0];
   const line1stHits = [0, 0, 0, 0];
   const line2ndHits = [0, 0, 0, 0];
   const limitedHits = [0, 0, 0, 0];
@@ -439,6 +483,10 @@ export function analyzeDeckProbabilities(
     linSecondTurn.fill(9);
 
     let firstDebutTurn = 9;
+    let secondDebutTurn = 9;
+    let debutSeenCount = 0;
+    let firstDebutPcTurn = 9;
+    let firstLimEngTurn = 9;
     let firstLimitedTurn = 9;
     const totalCardsDrawn = handLen + availableTurns;
 
@@ -448,7 +496,9 @@ export function analyzeDeckProbabilities(
       const cat = catCode[cardIdx];
 
       if (cat === 1) {
+        debutSeenCount += 1;
         if (turn < firstDebutTurn) firstDebutTurn = turn;
+        if (debutSeenCount === 2 && turn < secondDebutTurn) secondDebutTurn = turn;
         const a = lin1[cardIdx];
         if (a >= 0 && turn < linDebutTurn[a]) linDebutTurn[a] = turn;
         const b = lin2[cardIdx];
@@ -466,11 +516,29 @@ export function analyzeDeckProbabilities(
       } else if (cat === 4) {
         if (turn < firstLimitedTurn) firstLimitedTurn = turn;
       }
+
+      if (isDebutPcArr[cardIdx] === 1 && turn < firstDebutPcTurn) {
+        firstDebutPcTurn = turn;
+      }
+      if (isLimEngArr[cardIdx] === 1 && turn < firstLimEngTurn) {
+        firstLimEngTurn = turn;
+      }
     }
 
     for (let t = 0; t <= 3; t++) {
       if (firstDebutTurn <= t) debutHits[t] += 1;
       if (firstLimitedTurn <= t) limitedHits[t] += 1;
+
+      const hasTwoDebut = secondDebutTurn <= t;
+      const hasPc = firstDebutPcTurn <= t;
+      const hasStable = hasTwoDebut || (firstDebutTurn <= t && hasPc);
+      const hasLimEng = firstLimEngTurn <= t;
+
+      if (hasTwoDebut) twoDebutsHits[t] += 1;
+      if (hasPc) debutPcHits[t] += 1;
+      if (hasStable) stableStageHits[t] += 1;
+      if (hasLimEng) limEngHits[t] += 1;
+      if (hasStable && hasLimEng) strongKeepHits[t] += 1;
 
       const debutLimit = t === 0 ? 0 : 1;
       const firstLimit = t <= 2 ? t : 2;
@@ -497,6 +565,11 @@ export function analyzeDeckProbabilities(
       label: `Apertura (${openN})`,
       handCount: openN,
       debutPct: pct(debutHits[0]),
+      twoDebutsPct: pct(twoDebutsHits[0]),
+      debutPcPct: pct(debutPcHits[0]),
+      stableStagePct: pct(stableStageHits[0]),
+      limitedEnginePct: pct(limEngHits[0]),
+      strongKeepPct: pct(strongKeepHits[0]),
       line1stPct: pct(line1stHits[0]),
       line2ndPct: pct(line2ndHits[0]),
       limitedPct: pct(limitedHits[0]),
@@ -506,6 +579,11 @@ export function analyzeDeckProbabilities(
       label: `Turno 1 (${Math.min(N, openN + 1)})`,
       handCount: Math.min(N, openN + 1),
       debutPct: pct(debutHits[1]),
+      twoDebutsPct: pct(twoDebutsHits[1]),
+      debutPcPct: pct(debutPcHits[1]),
+      stableStagePct: pct(stableStageHits[1]),
+      limitedEnginePct: pct(limEngHits[1]),
+      strongKeepPct: pct(strongKeepHits[1]),
       line1stPct: pct(line1stHits[1]),
       line2ndPct: pct(line2ndHits[1]),
       limitedPct: pct(limitedHits[1]),
@@ -515,6 +593,11 @@ export function analyzeDeckProbabilities(
       label: `Turno 2 (${Math.min(N, openN + 2)})`,
       handCount: Math.min(N, openN + 2),
       debutPct: pct(debutHits[2]),
+      twoDebutsPct: pct(twoDebutsHits[2]),
+      debutPcPct: pct(debutPcHits[2]),
+      stableStagePct: pct(stableStageHits[2]),
+      limitedEnginePct: pct(limEngHits[2]),
+      strongKeepPct: pct(strongKeepHits[2]),
       line1stPct: pct(line1stHits[2]),
       line2ndPct: pct(line2ndHits[2]),
       limitedPct: pct(limitedHits[2]),
@@ -524,6 +607,11 @@ export function analyzeDeckProbabilities(
       label: `Turno 3 (${Math.min(N, openN + 3)})`,
       handCount: Math.min(N, openN + 3),
       debutPct: pct(debutHits[3]),
+      twoDebutsPct: pct(twoDebutsHits[3]),
+      debutPcPct: pct(debutPcHits[3]),
+      stableStagePct: pct(stableStageHits[3]),
+      limitedEnginePct: pct(limEngHits[3]),
+      strongKeepPct: pct(strongKeepHits[3]),
       line1stPct: pct(line1stHits[3]),
       line2ndPct: pct(line2ndHits[3]),
       limitedPct: pct(limitedHits[3]),
@@ -537,10 +625,15 @@ export function analyzeDeckProbabilities(
     openingHasDebutPct,
     avgLimitedOpening,
     openingHasLimitedPct,
+    avgLimitedEngineOpening,
+    openingHasLimitedEnginePct,
     forcedPenalty6OrLessPct: pct(forced6Count),
     connect1stByT2Pct: turnTable[2].line1stPct,
     connect2ndByT3Pct: turnTable[3].line2ndPct,
     t1HasLimitedPct: turnTable[1].limitedPct,
+    t1HasLimitedEnginePct: turnTable[1].limitedEnginePct,
+    stableOpeningPct: turnTable[0].stableStagePct,
+    strongOpeningPct: turnTable[0].strongKeepPct,
     turnTable,
   };
 }
@@ -699,6 +792,8 @@ export function evaluateCurrentHandStatus(handState) {
     support: 0,
     limited: 0,
   };
+  let debutPcCount = 0;
+  let limitedEngineCount = 0;
   const hand = handState?.hand || [];
   const debutByT1 = new Set();
   const firstByT2 = new Set();
@@ -706,6 +801,8 @@ export function evaluateCurrentHandStatus(handState) {
 
   for (const c of hand) {
     counts[c.category] = (counts[c.category] || 0) + 1;
+    if (c.isDebutPc) debutPcCount += 1;
+    if (c.isLimitedEngine) limitedEngineCount += 1;
     const t = Number(c.drawnAtTurn || 0);
     const keys = c.lineageKeys || [];
     if (c.category === "debut" && t <= 1) {
@@ -716,6 +813,9 @@ export function evaluateCurrentHandStatus(handState) {
       for (const k of keys) secondByT3.add(k);
     }
   }
+
+  const hasStableStage = counts.debut >= 2 || (counts.debut >= 1 && debutPcCount >= 1);
+  const hasLimitedEngine = limitedEngineCount > 0;
 
   const connected1stNames = [];
   const connected2ndNames = [];
@@ -765,22 +865,32 @@ export function evaluateCurrentHandStatus(handState) {
     }
   } else {
     const penaltyNote = handState?.hadForcedPenalty ? ` (${hand.length} cartas)` : "";
-    if (connected2ndNames.length > 0) {
+    if (turn === 0 && hasStableStage && hasLimitedEngine) {
+      statusTone = "great";
+      const curveSuffix = connected1stNames.length > 0 ? " · 1st lista" : "";
+      statusText = `✓ Apertura ideal (Mesa segura + LIMITED 🔍)${curveSuffix}${penaltyNote}`;
+    } else if (turn === 0 && counts.debut === 1 && debutPcCount === 0) {
+      statusTone = "ok";
+      statusText = `○ Solo 1 Debut — evalúa Mulligan por mesa/PC o LIMITED${penaltyNote}`;
+    } else if (connected2ndNames.length > 0) {
       statusTone = "great";
       statusText = `✓ Curva Debut → 1st → 2nd lista (${connected2ndNames[0]})${penaltyNote}`;
     } else if (connected1stNames.length > 0) {
       statusTone = "great";
       statusText = `✓ Debut + 1st listas (${connected1stNames[0]})${penaltyNote}`;
     } else {
-      statusTone = "ok";
       statusText = `✓ Debut lista para T1${penaltyNote}`;
     }
   }
 
   return {
     counts,
+    debutPcCount,
+    limitedEngineCount,
+    hasStableStage,
     hasDebut: counts.debut > 0,
     hasLimited: counts.limited > 0,
+    hasLimitedEngine,
     connected1stNames,
     connected2ndNames,
     hasConnected1st: connected1stNames.length > 0,
