@@ -143,6 +143,12 @@ export const state = {
     expandedCards: [],
     analysis: null,
     handState: null,
+    turnOrder: "first",
+    simMode: "natural",
+    keyTargets: [],
+    keyPiecesDrawerOpen: false,
+    keyPiecesQuery: "",
+    usedExpanded: false,
     session: {
       handsDealt: 0,
       handsCompleted: 0,
@@ -155,6 +161,7 @@ export const state = {
     },
     picker: {
       sourceFilter: "all",
+      color: "",
       q: "",
     },
     initialized: false,

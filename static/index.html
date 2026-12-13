@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Hololive OCG Tracker — Colección &amp; Catálogo</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <link rel="stylesheet" href="/css/styles.css?v=20261212-2" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261213-1" />
 </head>
 <body>
   <div class="app-shell">
@@ -1976,6 +1976,15 @@
             <button class="filter-chip" data-sim-source="user" type="button">Mis Mazos</button>
             <button class="filter-chip" data-sim-source="preset" type="button">Trial &amp; Recomendados</button>
           </div>
+          <div class="chip-row sim-picker-colors" id="sim-picker-color-chips">
+            <button class="filter-chip active" data-sim-picker-color="" type="button">Todos los colores</button>
+            <button class="filter-chip" data-sim-picker-color="White" type="button">🤍 White</button>
+            <button class="filter-chip" data-sim-picker-color="Blue" type="button">💙 Blue</button>
+            <button class="filter-chip" data-sim-picker-color="Green" type="button">💚 Green</button>
+            <button class="filter-chip" data-sim-picker-color="Purple" type="button">💜 Purple</button>
+            <button class="filter-chip" data-sim-picker-color="Red" type="button">❤️ Red</button>
+            <button class="filter-chip" data-sim-picker-color="Yellow" type="button">💛 Yellow</button>
+          </div>
         </div>
         <div id="sim-picker-list" class="dcmp-picker-list"></div>
       </div>
@@ -2108,6 +2117,6 @@
 
   <script src="/js/firebase-config.js?v=20261121-2"></script>
   <script src="/js/firebase-cloud.js?v=20261202-1"></script>
-  <script type="module" src="/js/main.js?v=20261212-2"></script>
+  <script type="module" src="/js/main.js?v=20261213-1"></script>
 </body>
 </html>
