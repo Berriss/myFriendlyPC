@@ -578,4 +578,10 @@ export function bindDeckPreviewEvents() {
       actions.openDeckComparePicker?.(state.previewDeck, state.previewDeckMode || "user", "compare-view");
     }
   });
+
+  document.getElementById("preview-simulate-btn")?.addEventListener("click", () => {
+    if (state.previewDeck) {
+      actions.openSimulatorWithDeck?.(state.previewDeck, state.previewDeckMode || "user");
+    }
+  });
 }

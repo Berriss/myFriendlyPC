@@ -66,6 +66,7 @@ import {
   updateDeckDirtyBadge,
 } from "./views/decks/studio.js";
 import { loadKpis, renderKpis } from "./views/kpis.js";
+import { bindSimulatorEvents, initSimulatorView, openSimulatorWithDeck } from "./views/simulator/index.js";
 import { bindTradingEvents, loadTrades, openTradeEditor, renderTradeEditorLiveVerdict, renderTradeEditorSideItems, renderTradesList, renderTradesSummary } from "./views/trading/index.js";
 import { bindWishlistEvents, loadWishlist, renderWishlistView } from "./views/wishlist/index.js";
 import { bindWishlistPdfEvents, openWishlistPdfModal } from "./views/wishlist-pdf.js";
@@ -85,6 +86,7 @@ function switchView(viewName) {
   document.querySelectorAll("[data-view]").forEach((btn) => {
     btn.classList.toggle("active", btn.getAttribute("data-view") === viewName);
   });
+  document.body.classList.toggle("is-simulator-focus", viewName === "simulator");
   syncStudioFocusMode();
 
   if (viewName === "collection") {
@@ -94,6 +96,8 @@ function switchView(viewName) {
   } else if (viewName === "decks") {
     loadDecks();
     loadDeckPresets();
+  } else if (viewName === "simulator") {
+    initSimulatorView();
   } else if (viewName === "trading") {
     loadTrades();
   } else if (viewName === "audit") {
@@ -184,6 +188,7 @@ registerActions({
   renderDeckCompareView,
   openDeckEditorWithCompare,
   setStudioCompareRef,
+  openSimulatorWithDeck,
   clearAuditView,
   switchView,
 });
@@ -199,6 +204,7 @@ function bindGlobalEvents() {
   bindWishlistEvents();
   bindWishlistPdfEvents();
   bindDecksEvents();
+  bindSimulatorEvents();
   bindTradingEvents();
   bindAuditEvents();
 
@@ -226,6 +232,7 @@ function bindGlobalEvents() {
       "deck-import-modal",
       "deck-pdf-modal",
       "deck-compare-picker-modal",
+      "simulator-deck-picker-modal",
       "preset-mulligan-modal",
       "trade-editor-modal",
       "trade-delete-modal",

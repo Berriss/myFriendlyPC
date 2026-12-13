@@ -24,6 +24,10 @@ Aplicación web en **Rust + SQLite 3** (modo local) y **Firebase Hosting + Cloud
   - CTA prominente en Studio y Vista Previa para enviar de una vez todas las cartas faltantes del mazo a tu **Wishlist** con la cantidad requerida.
   - **Exportador PDF de Mazos (`📄 Exportar PDF`):** genera un **Deck Sheet Póster en 1 página** adaptado al color pastel de la Oshi (con `Oshi Holomem`, `Oshi Skills`, grilla Main adaptativa y cascada continua del `Cheer Deck`) y/o hojas de **Proxies imprimibles 3×3 a escala real (`63×88 mm` o `62×87 mm`)** en papel Carta/A4 con líneas guía de corte y presets (*Solo faltantes*, *Sin Cheers*, *Mazo completo*).
   - **Comparador Visual de Mazos (`⇄ Comparar`):** compara cualquiera de tus mazos o recomendados lado a lado (`%` de similitud, curvas comparadas, cartas que entran/salen/sin cambios unificando distintas rarezas del mismo `cardNumber`, envío de faltantes nuevas a Wishlist) y abre el Studio en la pestaña en vivo `⇄ Comparar` para aplicar ajustes en 1 clic preservando tus rarezas y con soporte Undo/Redo.
+- **Simulador de Mano Inicial (`Simulador`):**
+  - Vista independiente accesible desde la barra de navegación o en 1 clic con **`🎲 Simular`** desde *Mis Mazos* y *Trial & Recomendados*.
+  - Simula tu **Main Deck (50)** aplicando la regla oficial de Mulligan de *hololive OCG* (1° mulligan libre a 7 y mulligan forzado a `6`, `5`, `4`... ante `0 Debut`), avance interactivo hasta 3 turnos (`T1`, `T2`, `T3`) sobre abanico animado con halos por categoría (`Debut`, `1st`, `2nd`, `Support`, `LIMITED`) y badges `🔍` de búsqueda/robo.
+  - KPIs en vivo de probabilidad exacta e iteración Monte Carlo (`15.000` manos): promedio y `%` de `Debut` inicial, riesgo de empezar con `<= 6` cartas, conexión real de curva por personaje (`Debut en T1 → 1st en T2 → 2nd en T3`) y progresión turno a turno.
 - **Trading (Analítica Worth):**
   - Registro de compras, ventas e intercambios con buscador paginado de cartas, evaluación automática (`Worth` / `Parejo` / `No Worth`) comparando precios de hoy vs. fecha del trato, y sincronización/reversión sobre tu Colección y Wishlist.
 - **Auditoría TCGCSV (solo Administrador):**
@@ -81,7 +85,7 @@ Solo necesitas un comando desde la carpeta del proyecto (o usar el acceso direct
 
 ## Arquitectura y Desarrollo
 
-- **Frontend:** ES Modules nativos en `static/js/` sin bundlers ni paso de compilación (`core/`, `components/`, `views/{kpis,catalog,collection,wishlist-pdf,audit,decks/*,trading/*,wishlist/*}`, `main.js`), además de `firebase-config.js` y `firebase-cloud.js` para modo Cloud Firestore.
+- **Frontend:** ES Modules nativos en `static/js/` sin bundlers ni paso de compilación (`core/`, `components/`, `views/{kpis,catalog,collection,wishlist-pdf,audit,decks/*,simulator/*,trading/*,wishlist/*}`, `main.js`), además de `firebase-config.js` y `firebase-cloud.js` para modo Cloud Firestore.
 - **Backend local:** Servidor **Rust + Axum + SQLite 3** (`src/api.rs`, `src/db/`, `src/importer.rs`, `src/models.rs`, `src/sanitizer.rs`).
 - **Tests:** `cargo test --offline` ejecuta pruebas unitarias del saneador y pruebas de integración con SQLite. Consulta [AGENTS.md](AGENTS.md) para ver todas las reglas de arquitectura modular y la lista de verificación obligatoria.
 

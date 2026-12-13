@@ -14,6 +14,7 @@ export const VIEW_PERMISSIONS = Object.freeze({
   collection: null,
   wishlist: null,
   decks: null,
+  simulator: null,
   trading: null,
   audit: "audit:access",
 });

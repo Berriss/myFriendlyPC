@@ -194,6 +194,7 @@ export function renderDecksList(decks) {
           <div class="deck-gallery-actions">
             <button class="deck-mini-btn" data-deck-action="preview" data-deck-id="${escapeHtml(String(d.id))}" type="button">Ver</button>
             <button class="deck-mini-btn" data-deck-action="edit" data-deck-id="${escapeHtml(String(d.id))}" type="button">Editar</button>
+            <button class="deck-mini-btn" data-deck-action="simulate" data-deck-id="${escapeHtml(String(d.id))}" type="button">Simular</button>
             <button class="deck-mini-btn" data-deck-action="duplicate" data-deck-id="${escapeHtml(String(d.id))}" type="button">Duplicar</button>
             <button class="deck-mini-btn" data-deck-action="copy" data-deck-id="${escapeHtml(String(d.id))}" type="button">Copiar</button>
             <button class="deck-mini-btn danger" data-deck-action="delete" data-deck-id="${escapeHtml(String(d.id))}" type="button">Eliminar</button>
@@ -218,6 +219,8 @@ export function renderDecksList(decks) {
         await openDeckPreview(deckId);
       } else if (action === "edit") {
         await openDeckEditor(deckId);
+      } else if (action === "simulate") {
+        await actions.openSimulatorWithDeck?.({ id: deckId }, "user");
       } else if (action === "duplicate") {
         await duplicateDeckById(deckId);
       } else if (action === "copy") {

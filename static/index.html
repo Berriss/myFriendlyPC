@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Hololive OCG Tracker — Colección &amp; Catálogo</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <link rel="stylesheet" href="/css/styles.css?v=20261211-2" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261212-1" />
 </head>
 <body>
   <div class="app-shell">
@@ -39,6 +39,12 @@
             <svg viewBox="0 0 24 24" class="icon"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 14H7v-2h10v2zm0-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
           </span>
           <span class="rail-label">Mazos</span>
+        </button>
+        <button class="rail-btn" data-view="simulator" aria-label="Simulador">
+          <span class="rail-pill">
+            <svg viewBox="0 0 24 24" class="icon"><path d="M21.47 4.35l-1.34-.56v9.03l2.43-5.86c.41-1.02-.06-2.19-1.09-2.61zm-19.5 3.7L6.93 20a2.01 2.01 0 0 0 1.81 1.26c.26 0 .53-.05.79-.16l7.37-3.05a2.02 2.02 0 0 0 1.07-2.62L13 3.47a2.008 2.008 0 0 0-2.62-1.07L3.01 5.45a2.01 2.01 0 0 0-1.04 2.6zM11 4.2l4.94 11.95-7.37 3.05L3.63 7.25 11 4.2z"/></svg>
+          </span>
+          <span class="rail-label">Simulador</span>
         </button>
         <button class="rail-btn" data-view="trading" aria-label="Trading">
           <span class="rail-pill">
@@ -659,6 +665,7 @@
               <button id="preview-duplicate-btn" class="outlined-btn" type="button">Duplicar</button>
               <button id="preview-copy-btn" class="outlined-btn" type="button">Copiar lista</button>
               <button id="preview-compare-btn" class="outlined-btn" type="button">⇄ Comparar</button>
+              <button id="preview-simulate-btn" class="tonal-btn" type="button">🎲 Simular</button>
               <button id="preview-export-pdf-btn" class="tonal-btn" type="button">📄 Exportar PDF</button>
               <button id="preview-export-btn" class="outlined-btn hide-sm" type="button">Exportar JSON</button>
               <button id="preview-delete-btn" class="text-btn danger" type="button">Eliminar</button>
@@ -1260,6 +1267,11 @@
         </div>
       </main>
 
+      <!-- VIEW: SIMULATOR (OPENING HAND, MULLIGAN & 3-TURN CURVE) -->
+      <main id="view-simulator" class="view-section">
+        <div id="simulator-root" class="sim-root"></div>
+      </main>
+
       <!-- VIEW 4: TRADING (BUY / SELL / SWAP & WORTH ANALYTICS) -->
       <main id="view-trading" class="view-section">
         <div class="section-header-card trading-header-card">
@@ -1376,6 +1388,12 @@
           <svg viewBox="0 0 24 24" class="icon"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 14H7v-2h10v2zm0-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
         </span>
         <span>Mazos</span>
+      </button>
+      <button class="bottom-nav-btn" data-view="simulator" type="button">
+        <span class="bottom-pill">
+          <svg viewBox="0 0 24 24" class="icon"><path d="M21.47 4.35l-1.34-.56v9.03l2.43-5.86c.41-1.02-.06-2.19-1.09-2.61zm-19.5 3.7L6.93 20a2.01 2.01 0 0 0 1.81 1.26c.26 0 .53-.05.79-.16l7.37-3.05a2.02 2.02 0 0 0 1.07-2.62L13 3.47a2.008 2.008 0 0 0-2.62-1.07L3.01 5.45a2.01 2.01 0 0 0-1.04 2.6zM11 4.2l4.94 11.95-7.37 3.05L3.63 7.25 11 4.2z"/></svg>
+        </span>
+        <span>Simulador</span>
       </button>
       <button class="bottom-nav-btn" data-view="trading" type="button">
         <span class="bottom-pill">
@@ -1934,6 +1952,39 @@
     </div>
   </div>
 
+  <!-- Simulator Deck Picker Modal -->
+  <div id="simulator-deck-picker-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sim-picker-title">
+    <div class="modal-sheet dcmp-picker-sheet">
+      <div class="modal-header">
+        <div>
+          <span class="modal-kicker">Simulador de Mano Inicial</span>
+          <h2 id="sim-picker-title">Elegir mazo para simular</h2>
+          <p class="dcmp-picker-subtitle">Selecciona cualquiera de tus mazos o recetas recomendadas (Main Deck).</p>
+        </div>
+        <button id="sim-picker-close" class="icon-btn" aria-label="Cerrar selector de simulador" type="button">
+          <svg viewBox="0 0 24 24" class="icon"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </div>
+      <div class="modal-body dcmp-picker-body">
+        <div class="dcmp-picker-controls">
+          <div class="search-field">
+            <svg viewBox="0 0 24 24" class="search-icon"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+            <input id="sim-picker-search" type="search" placeholder="Buscar por nombre, Oshi, color o tier..." autocomplete="off" />
+          </div>
+          <div class="chip-row" id="sim-picker-source-tabs">
+            <button class="filter-chip active" data-sim-source="all" type="button">Todos</button>
+            <button class="filter-chip" data-sim-source="user" type="button">Mis Mazos</button>
+            <button class="filter-chip" data-sim-source="preset" type="button">Trial &amp; Recomendados</button>
+          </div>
+        </div>
+        <div id="sim-picker-list" class="dcmp-picker-list"></div>
+      </div>
+      <div class="modal-footer-bar">
+        <button id="sim-picker-cancel" class="outlined-btn" type="button">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Selective Wishlist PDF Export Modal -->
   <div id="wishlist-pdf-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="wpdf-modal-title">
     <div class="modal-sheet modal-sheet-wide">
@@ -2057,6 +2108,6 @@
 
   <script src="/js/firebase-config.js?v=20261121-2"></script>
   <script src="/js/firebase-cloud.js?v=20261202-1"></script>
-  <script type="module" src="/js/main.js?v=20261211-2"></script>
+  <script type="module" src="/js/main.js?v=20261212-1"></script>
 </body>
 </html>
