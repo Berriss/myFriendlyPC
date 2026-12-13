@@ -36,6 +36,27 @@ const CATEGORY_ORDER = new Map([
 ]);
 
 /**
+ * Devuelve la etiqueta de nivel oficial para Holomems (Debut, 1st, 1st Buzz, 2nd, Spot),
+ * o "" si la carta no es una Holomem.
+ */
+export function getHolomemLevelLabel(card) {
+  if (!card) return "";
+  const cardType = String(card.cardType || "").trim();
+  if (cardType !== "Holomem" && cardType !== "Buzz Holomem") return "";
+  const rawBloom = String(card.bloomLevel || "").trim();
+  const lower = rawBloom.toLowerCase();
+  if (cardType === "Buzz Holomem") {
+    if (lower === "1st" || !rawBloom) return "1st Buzz";
+    return `${rawBloom} Buzz`;
+  }
+  if (lower === "debut") return "Debut";
+  if (lower === "1st") return "1st";
+  if (lower === "2nd") return "2nd";
+  if (lower === "spot") return "Spot";
+  return rawBloom;
+}
+
+/**
  * Construye el catálogo de piezas elegibles del Main Deck sin duplicar impresiones/rarezas.
  */
 export function buildEligibleKeyPieces(expandedCards = []) {
@@ -51,11 +72,15 @@ export function buildEligibleKeyPieces(expandedCards = []) {
       if (!existing.imageUrl && c.imageUrl) existing.imageUrl = c.imageUrl;
       if (c.isUnlimitedDebut) existing.isUnlimitedDebut = true;
     } else {
+      const baseName = String(c.name || code).replace(/\s*\([^)]*\)/g, "").trim();
+      const levelLabel = getHolomemLevelLabel(c);
       cardMap.set(code, {
         id: `card:${code}`,
         kind: "card",
         cardNumber: code,
-        label: String(c.name || code).replace(/\s*\([^)]*\)/g, "").trim(),
+        baseName,
+        levelLabel,
+        label: levelLabel ? `${baseName} (${levelLabel})` : baseName,
         fullName: String(c.name || code),
         category: c.category || "support",
         bloomLevel: c.bloomLevel || "",

@@ -712,6 +712,8 @@ export function matchesBucketFilter(candidateCard, filter, contextSelections = {
   const isHolomem = cardType === "Holomem" || cardType === "Buzz Holomem";
 
   switch (filter.kind) {
+    case "any":
+      return true;
     case "debut":
       return isHolomem && bloomLevel === "Debut";
     case "unlimited_debut":

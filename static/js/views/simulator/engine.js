@@ -1291,6 +1291,53 @@ export function drawExtraInteractiveCard(handState) {
 }
 
 /**
+ * Abre una búsqueda libre sobre todo el mazo restante para simular efectos de holomems en campo.
+ */
+export function openExtraDeckSearch(handState) {
+  if (!handState) return handState;
+  if (handState.pendingAction) return handState;
+  if (handState.mustMulligan) return handState;
+  if (!handState.deckRemaining || handState.deckRemaining.length === 0) return handState;
+
+  const spec = {
+    pattern: "search_deck",
+    limited: false,
+    dest: "hand",
+    shuffleAfter: true,
+    totalPickMax: 1,
+    isExtraSearch: true,
+    shortLabel: "Buscar en todo el mazo",
+    buckets: [
+      {
+        id: "any",
+        label: "Elige 1 carta de tu mazo para añadir a la mano y barajar",
+        min: 0,
+        max: 1,
+        filter: { kind: "any" },
+      },
+    ],
+  };
+
+  return {
+    ...handState,
+    undoStack: pushUndo(handState),
+    phase: handState.phase === "mulligan_decision" ? "turns" : handState.phase,
+    selectedCardUid: null,
+    pendingAction: {
+      type: "search_deck",
+      sourceCard: { name: "Búsqueda extra (Campo)" },
+      spec,
+      candidates: [...handState.deckRemaining],
+      selectedByBucket: { any: [] },
+      message:
+        "Efecto de holomem en campo: elige 1 carta cualquiera del mazo para llevarla a tu mano y barajar.",
+    },
+    lastAction: "open_extra_search",
+    lastLog: "Buscando 1 carta extra en todo el mazo...",
+  };
+}
+
+/**
  * Selecciona o deselecciona una carta en la mano actual para mostrar acciones inline.
  */
 export function selectInteractiveCard(handState, uid) {
@@ -1804,6 +1851,7 @@ export function confirmPendingAction(handState, rng = Math.random) {
 
     let nextHand = [...(handState.hand || [])];
     let nextUsed = [...(handState.used || [])];
+    const isExtraSearch = Boolean(pa.spec?.isExtraSearch);
     if (pa.spec?.dest === "stage") {
       for (const c of chosen) {
         nextUsed.push({
@@ -1818,8 +1866,8 @@ export function confirmPendingAction(handState, rng = Math.random) {
         nextHand.push({
           ...c,
           drawnAtTurn: handState.currentTurn,
-          isExtraDraw: false,
-          viaSupport: true,
+          isExtraDraw: isExtraSearch,
+          viaSupport: !isExtraSearch,
         });
       }
     }
@@ -1844,15 +1892,24 @@ export function confirmPendingAction(handState, rng = Math.random) {
     }
 
     const destLabel = pa.spec?.dest === "stage" ? "en Mesa / Stage" : "a tu mano";
+    const nextExtraCount = isExtraSearch
+      ? Number(handState.extraDrawsCount || 0) + chosen.length
+      : Number(handState.extraDrawsCount || 0);
+    const searchLog = isExtraSearch
+      ? chosen.length > 0
+        ? `Búsqueda extra: agregaste ${chosen[0].name} a tu mano y barajaste el mazo.`
+        : "Búsqueda extra sin selección; mazo barajado."
+      : `${pa.sourceCard?.name || "Soporte"}: ${chosen.length > 0 ? `colocaste ${chosen.length} ${destLabel} y barajaste.` : "sin selección; mazo barajado."}`;
     return {
       ...handState,
       undoStack: pushUndo(handState),
       hand: nextHand,
       used: nextUsed,
       deckRemaining: remainingDeck,
+      extraDrawsCount: nextExtraCount,
       pendingAction: null,
       lastAction: "confirm_search_deck",
-      lastLog: `${pa.sourceCard?.name || "Soporte"}: ${chosen.length > 0 ? `colocaste ${chosen.length} ${destLabel} y barajaste.` : "sin selección; mazo barajado."}`,
+      lastLog: searchLog,
     };
   }
 

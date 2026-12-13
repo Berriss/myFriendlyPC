@@ -16,6 +16,7 @@ import {
   createInteractiveHand,
   drawInteractiveTurn,
   drawExtraInteractiveCard,
+  openExtraDeckSearch,
   evaluateCurrentHandStatus,
   expandMainDeckCards,
   keepInteractiveHand,
@@ -282,6 +283,23 @@ async function activateDeckInSimulator(deckOrRef, mode = "user") {
 }
 
 /**
+ * Vuelve a la vista inicial de bienvenida/descripción del Simulador sin cargar un mazo automáticamente.
+ */
+function exitSimulatorToWelcome() {
+  clearKeyPieceSensitivityCache();
+  state.simulator.deck = null;
+  state.simulator.expandedCards = [];
+  state.simulator.analysis = null;
+  state.simulator.handState = null;
+  state.simulator.keyTargets = [];
+  state.simulator.keyPiecesDrawerOpen = false;
+  state.simulator.keyPiecesQuery = "";
+  state.simulator.usedExpanded = false;
+  resetSimulatorSession();
+  renderSimulator();
+}
+
+/**
  * Redirecciona desde Mazos o desde el selector hacia el módulo Simulador cargando el mazo elegido.
  */
 export async function openSimulatorWithDeck(deckOrRef, mode = "user") {
@@ -294,6 +312,7 @@ export async function openSimulatorWithDeck(deckOrRef, mode = "user") {
 
 /**
  * Inicializa la vista Simulador al navegar desde el rail lateral o barra inferior.
+ * Siempre inicia en la pantalla de bienvenida/descripción salvo que ya haya un mazo activo en sesión.
  */
 export async function initSimulatorView() {
   state.simulator.initialized = true;
@@ -305,16 +324,6 @@ export async function initSimulatorView() {
   try {
     await ensureDeckSourcesLoaded();
   } catch (_) {}
-
-  if (!state.simulator.deck) {
-    const preferredUser =
-      (state.decks || []).find((d) => Number(d.mainCount || 0) >= 7) ||
-      (state.decks || [])[0];
-    if (preferredUser) {
-      await activateDeckInSimulator(preferredUser, "user");
-      return;
-    }
-  }
 
   renderSimulator();
 }
@@ -471,6 +480,17 @@ function handleActionExtraDraw() {
   renderSimulator();
 }
 
+function handleActionExtraSearch() {
+  const hs = state.simulator.handState;
+  if (!hs || hs.pendingAction || hs.mustMulligan || !(hs.deckRemaining?.length > 0)) return;
+  if (hs.phase === "mulligan_decision") {
+    state.simulator.handState = keepInteractiveHand(hs);
+    finalizeOpeningIfReady();
+  }
+  state.simulator.handState = openExtraDeckSearch(state.simulator.handState);
+  renderSimulator();
+}
+
 function handleActionUndo() {
   const hs = state.simulator.handState;
   if (!hs || !canUndoInteractive(hs)) return;
@@ -581,10 +601,20 @@ export function bindSimulatorEvents() {
   root?.addEventListener("input", (e) => {
     if (e.target.id === "sim-key-search-input") {
       filterKeyDrawerGridInPlace(e.target.value);
+    } else if (e.target.id === "sim-res-search-input") {
+      const q = String(e.target.value || "").trim().toLowerCase();
+      root.querySelectorAll(".sim-resolution-tray .sim-res-group-tile").forEach((el) => {
+        const hay = el.getAttribute("data-sim-res-hay") || "";
+        el.classList.toggle("hidden", Boolean(q) && !hay.includes(q));
+      });
     }
   });
 
   root?.addEventListener("click", (e) => {
+    if (e.target.closest("#sim-back-home-btn")) {
+      exitSimulatorToWelcome();
+      return;
+    }
     if (e.target.closest("#sim-open-picker-btn") || e.target.closest("#sim-change-deck-btn")) {
       openSimulatorDeckPicker();
       return;
@@ -607,6 +637,10 @@ export function bindSimulatorEvents() {
     }
     if (e.target.closest("#sim-extra-draw-btn")) {
       handleActionExtraDraw();
+      return;
+    }
+    if (e.target.closest("#sim-extra-search-btn")) {
+      handleActionExtraSearch();
       return;
     }
     if (e.target.closest("#sim-undo-btn")) {

@@ -19,6 +19,7 @@ import {
   buildEligibleKeyPieces,
   cardMatchesKeyTarget,
   computeKeyPieceSensitivity,
+  getHolomemLevelLabel,
 } from "./key-pieces.js";
 
 function formatBadgeText(deck, mode) {
@@ -172,10 +173,10 @@ function renderEmptySimulatorBoard(quickPicks = []) {
       <div class="sim-empty-hero">
         <div class="sim-deck-back is-large"><img src="/img/card-back-hocg.png" alt="Dorso Hololive OCG" /></div>
         <div>
-          <span class="modal-kicker">Main Deck (50) · Mulligan Oficial · Curva T1 → T3</span>
+          <span class="modal-kicker">Main Deck (50) · Mulligan Oficial · Curva T1 → T3 · Piezas Clave</span>
           <h2>Simulador de Mano Inicial</h2>
           <p class="muted-text">
-            Evalúa probabilidades reales e interactivas de tu mazo: apertura de 7 cartas, 1° Mulligan libre y forzado oficial, resolución de Soportes de robo/búsqueda, comparación Ir 1° / Ir 2° y conexión para hacer Bloom <strong>Debut → 1st → 2nd</strong>.
+            Evalúa probabilidades reales e interactivas de tu mazo: apertura de 7 cartas, 1° Mulligan libre y forzado oficial, resolución de Soportes de robo/búsqueda, comparación Ir 1° / Ir 2°, seguimiento de Piezas Clave y conexión para hacer Bloom <strong>Debut → 1st → 2nd</strong>.
           </p>
           <div class="sim-empty-actions">
             <button id="sim-open-picker-btn" class="filled-btn" type="button">Elegir mazo para simular</button>
@@ -203,6 +204,7 @@ function renderTooSmallDeckState(deck, mode, totalMainCount) {
             Este mazo tiene <strong>${totalMainCount}</strong> cartas en el Main Deck. Necesitas al menos <strong>7 cartas</strong> para repartir una mano inicial (y 50 cartas para probabilidades estándar oficiales).
           </p>
           <div class="sim-empty-actions">
+            <button id="sim-back-home-btn" class="outlined-btn" type="button">← Volver</button>
             <button id="sim-change-deck-btn" class="filled-btn" type="button">Elegir otro mazo</button>
           </div>
         </div>
@@ -271,7 +273,7 @@ function renderKeyPiecesDrawer(simState) {
           id="sim-key-search-input"
           type="search"
           value="${escapeHtml(simState.keyPiecesQuery || "")}"
-          placeholder="Buscar carta del mazo por nombre o código..."
+          placeholder="Buscar carta del mazo (nombre, Debut, 1st, 2nd, Spot, código)..."
         />
       </div>
 
@@ -480,6 +482,7 @@ function renderResolutionTray(handState) {
   const maxTotal = pa.spec?.totalPickMax;
 
   let cardsHtml = "";
+  let searchFilterHtml = "";
   if (pa.type === "look_top") {
     cardsHtml = (pa.candidates || [])
       .map((c) => {
@@ -516,10 +519,35 @@ function renderResolutionTray(handState) {
       if (chosenSet.has(c.uid)) g.pickedUids.push(c.uid);
     }
 
-    if (groupsMap.size === 0) {
+    const catOrder = new Map([
+      ["debut", 1],
+      ["first", 2],
+      ["second", 3],
+      ["limited", 4],
+      ["support", 5],
+    ]);
+    const sortedGroups = Array.from(groupsMap.values()).sort((a, b) => {
+      const ca = catOrder.get(a.sample.category) || 9;
+      const cb = catOrder.get(b.sample.category) || 9;
+      if (ca !== cb) return ca - cb;
+      return String(a.sample.name || "").localeCompare(String(b.sample.name || ""), "es");
+    });
+
+    if (pa.spec?.isExtraSearch || sortedGroups.length > 6) {
+      searchFilterHtml = `
+        <div class="sim-res-search-row">
+          <input
+            id="sim-res-search-input"
+            type="search"
+            placeholder="Filtrar mazo (nombre, Debut, 1st, 2nd, Spot, código)..."
+          />
+        </div>`;
+    }
+
+    if (sortedGroups.length === 0) {
       cardsHtml = `<p class="muted-text" style="margin:6px 0;">No quedan cartas elegibles en el mazo.</p>`;
     } else {
-      cardsHtml = Array.from(groupsMap.values())
+      cardsHtml = sortedGroups
         .map((g) => {
           const pickedCount = g.pickedUids.length;
           const nextUnpickedUid = g.uids.find((id) => !chosenSet.has(id));
@@ -528,14 +556,21 @@ function renderResolutionTray(handState) {
               ? g.pickedUids[g.pickedUids.length - 1]
               : nextUnpickedUid || g.pickedUids[0];
           const lastPickedUid = g.pickedUids[g.pickedUids.length - 1] || "";
+          const levelLabel = getHolomemLevelLabel(g.sample);
+          const hay = `${g.sample.name || ""} ${levelLabel} ${g.sample.cardNumber || ""} ${g.sample.category || ""}`
+            .trim()
+            .toLowerCase();
 
           return `
-            <div class="sim-res-group-tile ${pickedCount > 0 ? "is-picked" : "is-eligible"}">
+            <div
+              class="sim-res-group-tile ${pickedCount > 0 ? "is-picked" : "is-eligible"}"
+              data-sim-res-hay="${escapeHtml(hay)}"
+            >
               <button
                 type="button"
                 class="sim-res-card-inner"
                 data-sim-toggle-candidate="${escapeHtml(toggleUid)}"
-                title="${escapeHtml(g.sample.name)} (×${g.uids.length} en mazo)"
+                title="${escapeHtml(g.sample.name)}${levelLabel ? ` (${escapeHtml(levelLabel)})` : ""} (×${g.uids.length} en mazo)"
               >
                 <span class="sim-res-copies-pill">×${g.uids.length}</span>
                 ${pickedCount > 0 ? `<span class="sim-res-check">✓ ${pickedCount}</span>` : ""}
@@ -544,6 +579,7 @@ function renderResolutionTray(handState) {
                     ? `<img src="${escapeHtml(g.sample.imageUrl)}" alt="${escapeHtml(g.sample.name)}" />`
                     : `<span class="sim-res-fallback">${escapeHtml(g.sample.name)}</span>`
                 }
+                ${levelLabel ? `<span class="sim-res-level-tag">${escapeHtml(levelLabel)}</span>` : ""}
                 <span class="sim-res-name">${escapeHtml(g.sample.name)}</span>
               </button>
               ${
@@ -566,6 +602,7 @@ function renderResolutionTray(handState) {
         </div>
         <span class="sim-res-counter">${totalSelected}${maxTotal ? ` / ${maxTotal}` : ""} selec.</span>
       </div>
+      ${searchFilterHtml}
       <div class="sim-res-grid">
         ${cardsHtml}
       </div>
@@ -737,6 +774,7 @@ export function renderSimulatorBoard(simState, { quickPicks = [] } = {}) {
     primaryActionsHtml = `
       <button id="sim-draw-turn-btn" class="filled-btn sim-btn-turn" type="button" ${canDrawNext ? "" : "disabled"}>${drawLabel}</button>
       <button id="sim-extra-draw-btn" class="outlined-btn sim-btn-extra" type="button" ${!pendingLock && (handState.deckRemaining?.length || 0) > 0 ? "" : "disabled"}>+1 Carta extra${handState.extraDrawsCount > 0 ? ` (${handState.extraDrawsCount})` : ""}</button>
+      <button id="sim-extra-search-btn" class="outlined-btn sim-btn-extra-search" type="button" ${!pendingLock && (handState.deckRemaining?.length || 0) > 0 ? "" : "disabled"} title="Simular búsqueda libre en todo el mazo por efecto de una holomem en el campo">🔍 Buscar carta extra</button>
       <button id="sim-undo-btn" class="tonal-btn sim-btn-undo" type="button" ${canUndoInteractive(handState) ? "" : "disabled"} title="Deshacer última acción (Z o Ctrl+Z)">↶ Deshacer</button>`;
   }
 
@@ -748,6 +786,7 @@ export function renderSimulatorBoard(simState, { quickPicks = [] } = {}) {
   root.innerHTML = `
     <section class="sim-header-card">
       <div class="sim-header-deck">
+        <button id="sim-back-home-btn" class="outlined-btn compact-action-btn sim-back-btn" type="button" title="Volver a la vista inicial del Simulador">← Volver</button>
         <div class="sim-header-thumb" ${deck?.oshiProductId ? `data-sim-card-zoom="${Number(deck.oshiProductId)}"` : ""}>
           ${
             oshiImg
@@ -780,7 +819,7 @@ export function renderSimulatorBoard(simState, { quickPicks = [] } = {}) {
           <button type="button" class="seg-btn ${turnOrder === "second" ? "active" : ""}" data-sim-turn-order="second">2° Segundo</button>
         </div>
       </div>
-      <div class="sim-toolbar-group">
+      <div class="sim-toolbar-group sim-toolbar-calc-group">
         <span class="sim-toolbar-label">Cálculo</span>
         <div class="segmented-view sim-segmented" role="group" aria-label="Modo de cálculo">
           <button type="button" class="seg-btn ${simMode === "natural" ? "active" : ""}" data-sim-mode="natural">Robo natural</button>
@@ -904,15 +943,28 @@ export function renderSimulatorBoard(simState, { quickPicks = [] } = {}) {
       </div>
 
       <div class="sim-stage-footer">
-        <div class="sim-deck-counter-wrap">
-          <div class="sim-deck-back"><img src="/img/card-back-hocg.png" alt="Dorso Hololive OCG" /></div>
-          <div class="sim-deck-counter-text">
-            <strong>Mazo: ${handState.deckRemaining.length}</strong>
-            <span>${escapeHtml(handState.lastLog || getTurnGuideText(handState, turnOrder))}</span>
-            <button id="sim-toggle-used-btn" class="sim-used-pill-btn ${simState.usedExpanded ? "is-open" : ""}" type="button">
-              📋 Usadas / En mesa (${used.length})
-            </button>
+        <div class="sim-deck-zones-row">
+          <div class="sim-deck-counter-wrap">
+            <div class="sim-deck-back"><img src="/img/card-back-hocg.png" alt="Dorso Hololive OCG" /></div>
+            <div class="sim-deck-counter-text">
+              <strong>Mazo: ${handState.deckRemaining.length}</strong>
+              <span>${escapeHtml(handState.lastLog || getTurnGuideText(handState, turnOrder))}</span>
+            </div>
           </div>
+
+          <button
+            id="sim-toggle-used-btn"
+            class="sim-used-zone-btn ${simState.usedExpanded ? "is-open" : ""} ${used.length > 0 ? "has-cards" : ""}"
+            type="button"
+            aria-expanded="${simState.usedExpanded ? "true" : "false"}"
+          >
+            <span class="sim-used-zone-icon" aria-hidden="true">📋</span>
+            <span class="sim-used-zone-text">
+              <strong>Usadas / En mesa</strong>
+              <span>${simState.usedExpanded ? "Ocultar cartas ▴" : "Desplegar zona ▾"}</span>
+            </span>
+            <span class="sim-used-zone-count">${used.length}</span>
+          </button>
         </div>
 
         <div class="sim-controls-stack">
