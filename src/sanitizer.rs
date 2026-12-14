@@ -684,6 +684,221 @@ pub fn reconcile_cards_by_number(cards: &mut [CardRecord]) {
             }
         }
     }
+
+    reconcile_tags_and_subtypes(cards);
+}
+
+fn normalize_holomem_base_name(raw_name: &str) -> String {
+    static RE_PARENS: OnceLock<Regex> = OnceLock::new();
+    static RE_CODE_SUFFIX: OnceLock<Regex> = OnceLock::new();
+    static RE_WS: OnceLock<Regex> = OnceLock::new();
+
+    let re_parens = RE_PARENS.get_or_init(|| Regex::new(r"\s*\([^)]*\)").expect("valid regex"));
+    let re_code = RE_CODE_SUFFIX
+        .get_or_init(|| Regex::new(r"(?i)\s*-\s*h[a-z]{2}\d+-\d+.*$").expect("valid regex"));
+    let re_ws = RE_WS.get_or_init(|| Regex::new(r"\s+").expect("valid regex"));
+
+    let stripped = re_parens.replace_all(raw_name, "");
+    let no_code = re_code.replace_all(&stripped, "");
+    let clean = re_ws.replace_all(no_code.trim(), " ").trim().to_string();
+    if clean.eq_ignore_ascii_case("Ouro Kuronii") {
+        return "Ouro Kronii".to_string();
+    }
+    clean
+}
+
+fn parse_tag_tokens(raw_tags: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut seen: Vec<String> = Vec::new();
+    for part in raw_tags.split([';', ',']) {
+        let trimmed = part.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let with_hash = if trimmed.starts_with('#') {
+            trimmed.to_string()
+        } else {
+            format!("#{trimmed}")
+        };
+        let norm = with_hash.to_lowercase();
+        if !seen.contains(&norm) {
+            seen.push(norm);
+            out.push(with_hash);
+        }
+    }
+    out
+}
+
+fn reconcile_tags_and_subtypes(cards: &mut [CardRecord]) {
+    // 1) Exact overrides for new cards whose TCGCSV rows omit tags/subtypes
+    for c in cards.iter_mut() {
+        if c.item_category != "card" {
+            continue;
+        }
+        let cn_upper = c.card_number.trim().to_ascii_uppercase();
+        match cn_upper.as_str() {
+            "HBP06-084" => {
+                if c.tags.trim().is_empty() {
+                    c.tags = "#JP;#holoX;#Kemomimi".to_string();
+                    c.sanitized_flag = true;
+                }
+            }
+            "HBP06-083" => {
+                if c.tags.trim().is_empty() {
+                    c.tags = "#JP;#Gen 2;#Gen 4;#Bird;#Kemomimi;#Singing".to_string();
+                    c.sanitized_flag = true;
+                }
+            }
+            "HBP06-097" => {
+                if c.tags.trim().is_empty() {
+                    c.tags = "#Buzz Merch".to_string();
+                    c.sanitized_flag = true;
+                }
+                if c.subtype.trim().is_empty() {
+                    c.subtype = "Tool".to_string();
+                    c.sanitized_flag = true;
+                }
+            }
+            "HBP06-085" => {
+                if c.subtype.trim().is_empty() {
+                    c.subtype = "Item".to_string();
+                    c.sanitized_flag = true;
+                }
+            }
+            _ => {}
+        }
+    }
+
+    // 2) Propagate tags and Support subtypes across sibling printings sharing `card_number`
+    let mut by_cn: HashMap<String, Vec<usize>> = HashMap::new();
+    for (idx, c) in cards.iter().enumerate() {
+        if c.item_category != "card" {
+            continue;
+        }
+        let cn = c.card_number.trim().to_ascii_uppercase();
+        if !cn.is_empty() {
+            by_cn.entry(cn).or_default().push(idx);
+        }
+    }
+
+    for idxs in by_cn.values() {
+        let mut tag_counts: HashMap<String, usize> = HashMap::new();
+        let mut subtype_counts: HashMap<String, usize> = HashMap::new();
+        for &i in idxs {
+            let tg = cards[i].tags.trim();
+            if !tg.is_empty() {
+                *tag_counts.entry(tg.to_string()).or_insert(0) += 1;
+            }
+            if cards[i].card_type == "Support" {
+                let st = cards[i].subtype.trim();
+                if !st.is_empty() {
+                    *subtype_counts.entry(st.to_string()).or_insert(0) += 1;
+                }
+            }
+        }
+        if let Some((winning_tags, _)) = tag_counts
+            .into_iter()
+            .max_by_key(|(t, cnt)| (*cnt, parse_tag_tokens(t).len(), t.len()))
+        {
+            for &i in idxs {
+                if cards[i].tags.trim().is_empty() {
+                    cards[i].tags = winning_tags.clone();
+                    cards[i].sanitized_flag = true;
+                }
+            }
+        }
+        if let Some((winning_sub, _)) = subtype_counts.into_iter().max_by_key(|(_, cnt)| *cnt) {
+            for &i in idxs {
+                if cards[i].card_type == "Support" && cards[i].subtype.trim().is_empty() {
+                    cards[i].subtype = winning_sub.clone();
+                    cards[i].sanitized_flag = true;
+                }
+            }
+        }
+    }
+
+    // 3) Holomem / Buzz Holomem base-name tag intersection fallback
+    let mut tag_sets_by_name: HashMap<String, Vec<Vec<String>>> = HashMap::new();
+    for c in cards.iter() {
+        if c.item_category != "card" {
+            continue;
+        }
+        if c.card_type != "Holomem" && c.card_type != "Buzz Holomem" {
+            continue;
+        }
+        let toks = parse_tag_tokens(&c.tags);
+        if toks.is_empty() {
+            continue;
+        }
+        let base_low = normalize_holomem_base_name(&c.name).to_lowercase();
+        if !base_low.is_empty() {
+            tag_sets_by_name.entry(base_low).or_default().push(toks);
+        }
+    }
+
+    let mut common_tags_by_name: HashMap<String, String> = HashMap::new();
+    for (base_low, sets) in tag_sets_by_name {
+        if let Some(first) = sets.first() {
+            let common: Vec<String> = first
+                .iter()
+                .filter(|tok| {
+                    let t_low = tok.to_lowercase();
+                    sets.iter()
+                        .all(|other| other.iter().any(|o| o.to_lowercase() == t_low))
+                })
+                .cloned()
+                .collect();
+            if !common.is_empty() {
+                common_tags_by_name.insert(base_low, common.join(";"));
+            }
+        }
+    }
+
+    for c in cards.iter_mut() {
+        if c.item_category != "card" {
+            continue;
+        }
+        if (c.card_type == "Holomem" || c.card_type == "Buzz Holomem") && c.tags.trim().is_empty() {
+            let base_low = normalize_holomem_base_name(&c.name).to_lowercase();
+            let resolved = common_tags_by_name.get(&base_low).cloned().or_else(|| {
+                match base_low.as_str() {
+                    "isaki riona" | "kikirara vivi" | "mizumiya su" => {
+                        Some("#DEV_IS;#FLOW GLOW".to_string())
+                    }
+                    "lambduck" => Some("#JP;#Gen 2;#Gen 4;#Bird;#Kemomimi;#Singing".to_string()),
+                    "ai koyori" => Some("#JP;#holoX;#Kemomimi".to_string()),
+                    _ => None,
+                }
+            });
+            if let Some(tags) = resolved {
+                c.tags = tags;
+                c.sanitized_flag = true;
+            }
+        }
+
+        // 4) Support subtype inference fallback
+        if c.card_type == "Support" && c.subtype.trim().is_empty() {
+            let eff_low = c.effect_text.to_lowercase();
+            let base_name = normalize_holomem_base_name(&c.name);
+            let inferred = if contains_word_ascii_ci(&eff_low, "this tool") {
+                "Tool"
+            } else if contains_word_ascii_ci(&eff_low, "this mascot") {
+                "Mascot"
+            } else if contains_word_ascii_ci(&eff_low, "this fan") {
+                "Fan"
+            } else if contains_word_ascii_ci(&eff_low, "this staff") {
+                "Staff"
+            } else if contains_word_ascii_ci(&eff_low, "this item")
+                || contains_word_ascii_ci(&base_name, "pc")
+            {
+                "Item"
+            } else {
+                "Event"
+            };
+            c.subtype = inferred.to_string();
+            c.sanitized_flag = true;
+        }
+    }
 }
 
 fn capitalize_first(s: &str) -> String {
@@ -1378,5 +1593,89 @@ mod tests {
         assert_eq!(list[8].bloom_level, "2nd");
         assert!(list[10].effect_text.to_lowercase().contains("you may include any number"));
         assert!(list[10].sanitized_flag);
+    }
+
+    #[test]
+    fn reconciles_missing_tags_and_support_subtypes_across_sets() {
+        let base_template = |pid: i64, name: &str, cn: &str, ct: &str, bl: &str| CardRecord {
+            product_id: pid,
+            group_id: 1,
+            edition_name: "Test".into(),
+            edition_abbr: "TST".into(),
+            name: name.into(),
+            clean_name: name.into(),
+            image_url: String::new(),
+            url: String::new(),
+            item_category: "card".into(),
+            card_number: cn.into(),
+            rarity: "RR".into(),
+            rarity_name: "Double Rare".into(),
+            card_type: ct.into(),
+            subtype: String::new(),
+            color: "Green".into(),
+            bloom_level: bl.into(),
+            hp: Some(200),
+            life: None,
+            baton_pass: "1".into(),
+            tags: String::new(),
+            oshi_skill: String::new(),
+            sp_oshi_skill: String::new(),
+            keyword_text: String::new(),
+            arts1: String::new(),
+            arts2: String::new(),
+            special_rules: String::new(),
+            description_text: String::new(),
+            effect_text: String::new(),
+            raw_description: String::new(),
+            market_price: None,
+            low_price: None,
+            mid_price: None,
+            high_price: None,
+            direct_low_price: None,
+            foil_market_price: None,
+            foil_low_price: None,
+            price_subtype: "Normal".into(),
+            sanitized_flag: false,
+            had_comma_or_html: false,
+            modified_on: String::new(),
+        };
+
+        let mut iroha_src = base_template(1, "Kazama Iroha (C) (hSD06-002)", "hSD06-002", "Holomem", "Debut");
+        iroha_src.tags = "#JP;#holoX".into();
+
+        let iroha_2nd_hbp06 = base_template(2, "Kazama Iroha (UR)", "hBP06-027", "Holomem", "2nd");
+
+        let mut bae_src = base_template(3, "Hakos Baelz (S) (hBP01-073)", "hBP01-073", "Holomem", "1st");
+        bae_src.tags = "#EN;#Promise;#Kemomimi".into();
+
+        let bae_2nd_hbp06 = base_template(4, "Hakos Baelz (UR)", "hBP06-045", "Holomem", "2nd");
+        let ai_koyori = base_template(5, "AI Koyori (C)", "hBP06-084", "Holomem", "Spot");
+        let riona = base_template(6, "Isaki Riona (C)", "hBP06-015", "Holomem", "Debut");
+
+        let mut stadium = base_template(7, "Cute Stadium Jacket (C)", "hBP06-097", "Support", "");
+        stadium.effect_text = "The holomem this tool is attached to gets +30 HP.".into();
+
+        let mut lui_lim = base_template(8, "Yamada Lui the 54th (U)", "hBP06-093", "Support", "");
+        lui_lim.effect_text = "LIMITED: Usable only 1 per turn.\nReveal 2 holomem with [#holoX]...".into();
+
+        let mut records = vec![
+            iroha_src,
+            iroha_2nd_hbp06,
+            bae_src,
+            bae_2nd_hbp06,
+            ai_koyori,
+            riona,
+            stadium,
+            lui_lim,
+        ];
+        reconcile_cards_by_number(&mut records);
+
+        assert_eq!(records[1].tags, "#JP;#holoX");
+        assert_eq!(records[3].tags, "#EN;#Promise;#Kemomimi");
+        assert_eq!(records[4].tags, "#JP;#holoX;#Kemomimi");
+        assert_eq!(records[5].tags, "#DEV_IS;#FLOW GLOW");
+        assert_eq!(records[6].tags, "#Buzz Merch");
+        assert_eq!(records[6].subtype, "Tool");
+        assert_eq!(records[7].subtype, "Event");
     }
 }

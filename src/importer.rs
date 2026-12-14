@@ -309,9 +309,10 @@ fn load_from_cleaned_json(
         })
         .collect();
 
-    let cards: Vec<CardRecord> =
+    let mut cards: Vec<CardRecord> =
         serde_json::from_str(&fs::read_to_string(&cards_path)?)
             .context("Parsing cards_cleaned.json")?;
+    crate::sanitizer::reconcile_cards_by_number(&mut cards);
 
     let audit_path = resources_dir.join("audit_report.json");
     let report: AuditReport = if audit_path.exists() {

@@ -594,6 +594,162 @@
         c.color = "Colorless";
       }
     }
+
+    reconcileTagsAndSubtypes(cards);
+  }
+
+  function normalizeHolomemBaseName(rawName) {
+    const clean = String(rawName || "")
+      .replace(/\s*\([^)]*\)/g, "")
+      .replace(/\s*-\s*h[a-z]{2}\d+-\d+.*$/i, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (/^ouro kuronii$/i.test(clean)) return "Ouro Kronii";
+    return clean;
+  }
+
+  function parseCardTagTokens(rawTags) {
+    const out = [];
+    const seen = new Set();
+    for (const part of String(rawTags || "").split(/[;,]/)) {
+      const trimmed = part.trim();
+      if (!trimmed) continue;
+      const withHash = trimmed.startsWith("#") ? trimmed : `#${trimmed}`;
+      const low = withHash.toLowerCase();
+      if (!seen.has(low)) {
+        seen.add(low);
+        out.push(withHash);
+      }
+    }
+    return out;
+  }
+
+  function reconcileTagsAndSubtypes(cards) {
+    for (const c of cards) {
+      if (!c || c.itemCategory === "sealed") continue;
+      const cnUpper = String(c.cardNumber || "").trim().toUpperCase();
+      if (cnUpper === "HBP06-084" && !String(c.tags || "").trim()) {
+        c.tags = "#JP;#holoX;#Kemomimi";
+        c.sanitizedFlag = true;
+      } else if (cnUpper === "HBP06-083" && !String(c.tags || "").trim()) {
+        c.tags = "#JP;#Gen 2;#Gen 4;#Bird;#Kemomimi;#Singing";
+        c.sanitizedFlag = true;
+      } else if (cnUpper === "HBP06-097") {
+        if (!String(c.tags || "").trim()) {
+          c.tags = "#Buzz Merch";
+          c.sanitizedFlag = true;
+        }
+        if (!String(c.subtype || "").trim()) {
+          c.subtype = "Tool";
+          c.sanitizedFlag = true;
+        }
+      } else if (cnUpper === "HBP06-085" && !String(c.subtype || "").trim()) {
+        c.subtype = "Item";
+        c.sanitizedFlag = true;
+      }
+    }
+
+    const byCn = new Map();
+    for (const c of cards) {
+      if (!c || c.itemCategory === "sealed") continue;
+      const cnUpper = String(c.cardNumber || "").trim().toUpperCase();
+      if (!cnUpper) continue;
+      if (!byCn.has(cnUpper)) byCn.set(cnUpper, []);
+      byCn.get(cnUpper).push(c);
+    }
+
+    for (const group of byCn.values()) {
+      const tagCounts = new Map();
+      const subCounts = new Map();
+      for (const r of group) {
+        const tg = String(r.tags || "").trim();
+        if (tg) tagCounts.set(tg, (tagCounts.get(tg) || 0) + 1);
+        if (r.cardType === "Support") {
+          const st = String(r.subtype || "").trim();
+          if (st) subCounts.set(st, (subCounts.get(st) || 0) + 1);
+        }
+      }
+      if (tagCounts.size > 0) {
+        const winningTags = Array.from(tagCounts.entries()).sort((a, b) => {
+          if (b[1] !== a[1]) return b[1] - a[1];
+          const ta = parseCardTagTokens(a[0]).length;
+          const tb = parseCardTagTokens(b[0]).length;
+          if (tb !== ta) return tb - ta;
+          return b[0].length - a[0].length;
+        })[0][0];
+        for (const r of group) {
+          if (!String(r.tags || "").trim()) {
+            r.tags = winningTags;
+            r.sanitizedFlag = true;
+          }
+        }
+      }
+      if (subCounts.size > 0) {
+        const winningSub = Array.from(subCounts.entries()).sort((a, b) => b[1] - a[1])[0][0];
+        for (const r of group) {
+          if (r.cardType === "Support" && !String(r.subtype || "").trim()) {
+            r.subtype = winningSub;
+            r.sanitizedFlag = true;
+          }
+        }
+      }
+    }
+
+    const tagSetsByName = new Map();
+    for (const c of cards) {
+      if (!c || c.itemCategory === "sealed") continue;
+      if (c.cardType !== "Holomem" && c.cardType !== "Buzz Holomem") continue;
+      const toks = parseCardTagTokens(c.tags);
+      if (!toks.length) continue;
+      const baseLow = normalizeHolomemBaseName(c.name).toLowerCase();
+      if (!baseLow) continue;
+      if (!tagSetsByName.has(baseLow)) tagSetsByName.set(baseLow, []);
+      tagSetsByName.get(baseLow).push(toks);
+    }
+
+    const commonTagsByName = new Map();
+    for (const [baseLow, sets] of tagSetsByName.entries()) {
+      const first = sets[0];
+      const common = first.filter((tok) => {
+        const tLow = tok.toLowerCase();
+        return sets.every((other) => other.some((o) => o.toLowerCase() === tLow));
+      });
+      if (common.length) {
+        commonTagsByName.set(baseLow, common.join(";"));
+      }
+    }
+
+    const fallbackByName = new Map([
+      ["isaki riona", "#DEV_IS;#FLOW GLOW"],
+      ["kikirara vivi", "#DEV_IS;#FLOW GLOW"],
+      ["mizumiya su", "#DEV_IS;#FLOW GLOW"],
+      ["lambduck", "#JP;#Gen 2;#Gen 4;#Bird;#Kemomimi;#Singing"],
+      ["ai koyori", "#JP;#holoX;#Kemomimi"],
+    ]);
+
+    for (const c of cards) {
+      if (!c || c.itemCategory === "sealed") continue;
+      if ((c.cardType === "Holomem" || c.cardType === "Buzz Holomem") && !String(c.tags || "").trim()) {
+        const baseLow = normalizeHolomemBaseName(c.name).toLowerCase();
+        const resolved = commonTagsByName.get(baseLow) || fallbackByName.get(baseLow);
+        if (resolved) {
+          c.tags = resolved;
+          c.sanitizedFlag = true;
+        }
+      }
+      if (c.cardType === "Support" && !String(c.subtype || "").trim()) {
+        const effLow = String(c.effectText || "").toLowerCase();
+        const baseLow = normalizeHolomemBaseName(c.name).toLowerCase();
+        let inferred = "Event";
+        if (/\bthis tool\b/.test(effLow)) inferred = "Tool";
+        else if (/\bthis mascot\b/.test(effLow)) inferred = "Mascot";
+        else if (/\bthis fan\b/.test(effLow)) inferred = "Fan";
+        else if (/\bthis staff\b/.test(effLow)) inferred = "Staff";
+        else if (/\bthis item\b/.test(effLow) || /\bpc\b/.test(baseLow)) inferred = "Item";
+        c.subtype = inferred;
+        c.sanitizedFlag = true;
+      }
+    }
   }
 
   function applyPricesOverlay(cards, pricesMap) {

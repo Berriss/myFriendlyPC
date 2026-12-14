@@ -527,6 +527,158 @@ def reconcile_catalog_records(cleaned_records: list[dict[str, Any]]) -> None:
                     r["color"] = winning_color
                     r["sanitizedFlag"] = True
 
+    reconcile_tags_and_subtypes(cleaned_records)
+
+
+def _normalize_holomem_base_name(raw_name: str) -> str:
+    stripped = re.sub(r"\s*\([^)]*\)", "", raw_name or "")
+    stripped = re.sub(r"\s*-\s*h[a-z]{2}\d+-\d+.*$", "", stripped, flags=re.I)
+    clean = re.sub(r"\s+", " ", stripped).strip()
+    if clean.lower() == "ouro kuronii":
+        return "Ouro Kronii"
+    return clean
+
+
+def _parse_tag_tokens(raw_tags: str) -> list[str]:
+    out: list[str] = []
+    seen: set[str] = set()
+    for part in re.split(r"[;,]", raw_tags or ""):
+        trimmed = part.strip()
+        if not trimmed:
+            continue
+        with_hash = trimmed if trimmed.startswith("#") else f"#{trimmed}"
+        norm = with_hash.lower()
+        if norm not in seen:
+            seen.add(norm)
+            out.append(with_hash)
+    return out
+
+
+def reconcile_tags_and_subtypes(cleaned_records: list[dict[str, Any]]) -> None:
+    """Restore missing #Tags and Support subtypes across hBP06/hSD10/hSD11, reprints, and Promos."""
+    # 1) Exact overrides by cardNumber
+    for rec in cleaned_records:
+        if rec.get("itemCategory") != "card":
+            continue
+        cn_upper = str(rec.get("cardNumber") or "").strip().upper()
+        if cn_upper == "HBP06-084":
+            if not str(rec.get("tags") or "").strip():
+                rec["tags"] = "#JP;#holoX;#Kemomimi"
+                rec["sanitizedFlag"] = True
+        elif cn_upper == "HBP06-083":
+            if not str(rec.get("tags") or "").strip():
+                rec["tags"] = "#JP;#Gen 2;#Gen 4;#Bird;#Kemomimi;#Singing"
+                rec["sanitizedFlag"] = True
+        elif cn_upper == "HBP06-097":
+            if not str(rec.get("tags") or "").strip():
+                rec["tags"] = "#Buzz Merch"
+                rec["sanitizedFlag"] = True
+            if not str(rec.get("subtype") or "").strip():
+                rec["subtype"] = "Tool"
+                rec["sanitizedFlag"] = True
+        elif cn_upper == "HBP06-085":
+            if not str(rec.get("subtype") or "").strip():
+                rec["subtype"] = "Item"
+                rec["sanitizedFlag"] = True
+
+    # 2) Sibling propagation sharing exact cardNumber
+    by_cn: dict[str, list[dict[str, Any]]] = {}
+    for rec in cleaned_records:
+        if rec.get("itemCategory") != "card":
+            continue
+        cn = str(rec.get("cardNumber") or "").strip().upper()
+        if cn:
+            by_cn.setdefault(cn, []).append(rec)
+
+    for group in by_cn.values():
+        tag_counts: dict[str, int] = {}
+        subtype_counts: dict[str, int] = {}
+        for r in group:
+            tg = str(r.get("tags") or "").strip()
+            if tg:
+                tag_counts[tg] = tag_counts.get(tg, 0) + 1
+            if r.get("cardType") == "Support":
+                st = str(r.get("subtype") or "").strip()
+                if st:
+                    subtype_counts[st] = subtype_counts.get(st, 0) + 1
+        if tag_counts:
+            winning_tags = max(
+                tag_counts.keys(),
+                key=lambda t: (tag_counts[t], len(_parse_tag_tokens(t)), len(t)),
+            )
+            for r in group:
+                if not str(r.get("tags") or "").strip():
+                    r["tags"] = winning_tags
+                    r["sanitizedFlag"] = True
+        if subtype_counts:
+            winning_sub = max(subtype_counts.keys(), key=lambda s: subtype_counts[s])
+            for r in group:
+                if r.get("cardType") == "Support" and not str(r.get("subtype") or "").strip():
+                    r["subtype"] = winning_sub
+                    r["sanitizedFlag"] = True
+
+    # 3) Holomem / Buzz Holomem base-name intersection fallback
+    tag_sets_by_name: dict[str, list[list[str]]] = {}
+    for rec in cleaned_records:
+        if rec.get("itemCategory") != "card":
+            continue
+        if rec.get("cardType") not in ("Holomem", "Buzz Holomem"):
+            continue
+        toks = _parse_tag_tokens(rec.get("tags") or "")
+        if not toks:
+            continue
+        base_low = _normalize_holomem_base_name(rec.get("name") or "").lower()
+        if base_low:
+            tag_sets_by_name.setdefault(base_low, []).append(toks)
+
+    common_tags_by_name: dict[str, str] = {}
+    for base_low, sets in tag_sets_by_name.items():
+        first = sets[0]
+        common = [
+            tok
+            for tok in first
+            if all(any(o.lower() == tok.lower() for o in other) for other in sets)
+        ]
+        if common:
+            common_tags_by_name[base_low] = ";".join(common)
+
+    fallback_by_name = {
+        "isaki riona": "#DEV_IS;#FLOW GLOW",
+        "kikirara vivi": "#DEV_IS;#FLOW GLOW",
+        "mizumiya su": "#DEV_IS;#FLOW GLOW",
+        "lambduck": "#JP;#Gen 2;#Gen 4;#Bird;#Kemomimi;#Singing",
+        "ai koyori": "#JP;#holoX;#Kemomimi",
+    }
+
+    for rec in cleaned_records:
+        if rec.get("itemCategory") != "card":
+            continue
+        if rec.get("cardType") in ("Holomem", "Buzz Holomem") and not str(rec.get("tags") or "").strip():
+            base_low = _normalize_holomem_base_name(rec.get("name") or "").lower()
+            resolved = common_tags_by_name.get(base_low) or fallback_by_name.get(base_low)
+            if resolved:
+                rec["tags"] = resolved
+                rec["sanitizedFlag"] = True
+
+        # 4) Support subtype inference fallback
+        if rec.get("cardType") == "Support" and not str(rec.get("subtype") or "").strip():
+            eff_low = str(rec.get("effectText") or "").lower()
+            base_name_low = _normalize_holomem_base_name(rec.get("name") or "").lower()
+            if re.search(r"\bthis tool\b", eff_low):
+                inferred = "Tool"
+            elif re.search(r"\bthis mascot\b", eff_low):
+                inferred = "Mascot"
+            elif re.search(r"\bthis fan\b", eff_low):
+                inferred = "Fan"
+            elif re.search(r"\bthis staff\b", eff_low):
+                inferred = "Staff"
+            elif re.search(r"\bthis item\b", eff_low) or re.search(r"\bpc\b", base_name_low):
+                inferred = "Item"
+            else:
+                inferred = "Event"
+            rec["subtype"] = inferred
+            rec["sanitizedFlag"] = True
+
 
 def normalize_bloom_level(raw: str | None, card_type: str) -> str:
     val = (raw or "").strip()

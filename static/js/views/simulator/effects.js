@@ -380,6 +380,90 @@ const SEARCH_DECK_BY_CARD_NUMBER = new Map([
       ],
     },
   ],
+  [
+    "HBP03-086",
+    {
+      pattern: "search_deck",
+      dest: "stage",
+      shuffleAfter: true,
+      totalPickMax: 2,
+      shortLabel: "Buscar 1–2 Debuts [Extra]",
+      buckets: [
+        {
+          id: "unlimited_debut",
+          label: "Elige 1 o 2 Debuts [Extra] ilimitadas",
+          min: 0,
+          max: 2,
+          filter: { kind: "unlimited_debut" },
+        },
+      ],
+    },
+  ],
+  [
+    "HBP03-089",
+    {
+      pattern: "search_deck",
+      dest: "hand",
+      shuffleAfter: true,
+      totalPickMax: 1,
+      shortLabel: "Buscar 1 Fan",
+      buckets: [
+        {
+          id: "fan",
+          label: "Elige 1 soporte Fan de tu mazo",
+          min: 0,
+          max: 1,
+          filter: { kind: "fan" },
+        },
+      ],
+    },
+  ],
+  [
+    "HBP04-095",
+    {
+      pattern: "search_deck",
+      dest: "hand",
+      shuffleAfter: true,
+      totalPickMax: 1,
+      shortLabel: "Buscar 1 Mascot",
+      buckets: [
+        {
+          id: "mascot",
+          label: "Elige 1 soporte Mascot de tu mazo",
+          min: 0,
+          max: 1,
+          filter: { kind: "mascot" },
+        },
+      ],
+    },
+  ],
+]);
+
+const CARD_NUMBER_FALLBACK_TAGS = new Map([
+  ["HBP06-084", ["#JP", "#holoX", "#Kemomimi"]],
+  ["HBP06-083", ["#JP", "#Gen 2", "#Gen 4", "#Bird", "#Kemomimi", "#Singing"]],
+  ["HBP06-097", ["#Buzz Merch"]],
+]);
+
+const HOLOMEM_BASE_NAME_FALLBACK_TAGS = new Map([
+  ["kazama iroha", ["#JP", "#holoX"]],
+  ["la+ darknesss", ["#JP", "#holoX", "#Shooter"]],
+  ["takane lui", ["#JP", "#holoX", "#Bird", "#Alcohol"]],
+  ["hakui koyori", ["#JP", "#holoX", "#Kemomimi"]],
+  ["sakamata chloe", ["#JP", "#holoX", "#Sea"]],
+  ["ai koyori", ["#JP", "#holoX", "#Kemomimi"]],
+  ["hakos baelz", ["#EN", "#Promise", "#Kemomimi"]],
+  ["ouro kronii", ["#EN", "#Promise"]],
+  ["nanashi mumei", ["#EN", "#Promise", "#Bird", "#Painting"]],
+  ["irys", ["#EN", "#Promise", "#Singing"]],
+  ["moona hoshinova", ["#ID", "#ID Gen 1", "#Singing"]],
+  ["ayunda risu", ["#ID", "#ID Gen 1", "#Singing", "#Kemomimi"]],
+  ["airani iofifteen", ["#ID", "#ID Gen 1", "#Painting"]],
+  ["isaki riona", ["#DEV_IS", "#FLOW GLOW"]],
+  ["kikirara vivi", ["#DEV_IS", "#FLOW GLOW"]],
+  ["mizumiya su", ["#DEV_IS", "#FLOW GLOW"]],
+  ["rindo chihaya", ["#DEV_IS", "#FLOW GLOW"]],
+  ["koganei niko", ["#DEV_IS", "#FLOW GLOW"]],
 ]);
 
 export function normalizeCardNumber(val) {
@@ -396,11 +480,12 @@ function normalizeTagToken(tag) {
 }
 
 /**
- * Extrae etiquetas `#Tag` normalizadas desde `tagsList` o `tags`.
+ * Extrae etiquetas `#Tag` normalizadas desde `tagsList` o `tags`,
+ * con respaldo defensivo por `cardNumber`/nombre base si la carta llegó sin `tags`.
  */
 export function parseCardTags(card) {
   if (!card) return [];
-  const rawList = Array.isArray(card.tagsList)
+  let rawList = Array.isArray(card.tagsList)
     ? card.tagsList
     : Array.isArray(card.tags)
       ? card.tags
@@ -408,6 +493,27 @@ export function parseCardTags(card) {
           .split(/[;,]/)
           .map((item) => item.trim())
           .filter(Boolean);
+
+  if (rawList.length === 0) {
+    const code = normalizeCardNumber(card.cardNumber);
+    if (code && CARD_NUMBER_FALLBACK_TAGS.has(code)) {
+      rawList = CARD_NUMBER_FALLBACK_TAGS.get(code);
+    } else {
+      const cardType = String(card.cardType || "").trim();
+      if (cardType === "Holomem" || cardType === "Buzz Holomem") {
+        let base = String(card.name || "")
+          .replace(/\s*\([^)]*\)/g, "")
+          .replace(/\s*-\s*h[a-z]{2}\d+-\d+.*$/i, "")
+          .replace(/\s+/g, " ")
+          .trim()
+          .toLowerCase();
+        if (base === "ouro kuronii") base = "ouro kronii";
+        if (base && HOLOMEM_BASE_NAME_FALLBACK_TAGS.has(base)) {
+          rawList = HOLOMEM_BASE_NAME_FALLBACK_TAGS.get(base);
+        }
+      }
+    }
+  }
 
   const seen = new Set();
   const out = [];
@@ -462,6 +568,7 @@ export function getSupportSubtype(card) {
 export function isSimLimitedCard(card) {
   if (!card) return false;
   if (String(card.cardType || "").trim() !== "Support") return false;
+  if (normalizeCardNumber(card.cardNumber) === "HPR-002") return true;
   return LIMITED_RULE_RE.test(String(card.effectText || ""));
 }
 
@@ -587,11 +694,12 @@ function parseRegexSupportFallback(card, limited) {
     if (/\bholomem\b/i.test(eff)) {
       const tagMatch =
         eff.match(
-          /(?:any number|up to\s+\d+)\s+(?:holomem\s+with\s+)?#([A-Za-z0-9][A-Za-z0-9 \t\-]*?)(?=\s*(?:holomem|cards?|from|among|into|and\b|or\b|[.,;>\]\)\n]|$))/i
+          /(?:holomem\s+with|with)\s+\[?#([A-Za-z0-9][A-Za-z0-9 \t\-']*?)\]?(?=\s*(?:from|holomem|cards?|among|into|and\b|or\b|[.,;\n\]\)]|$))/i
         ) ||
         eff.match(
-          /#([A-Za-z0-9][A-Za-z0-9 \t\-]*?)(?=\s*(?:holomem|cards?)\b)/i
-        );
+          /(?:any number|up to\s+\d+)[^\n.]*?\[?#([A-Za-z0-9][A-Za-z0-9 \t\-']*?)\]?(?=\s*(?:holomem|cards?|from|among|into|and\b|or\b|[.,;\n\]\)]|$))/i
+        ) ||
+        eff.match(/\[#([A-Za-z0-9][A-Za-z0-9 \t\-']*?)\]/i);
       if (tagMatch?.[1]) {
         const upToMatch = eff.match(/up to\s+(\d+)/i);
         const pickMax = upToMatch ? Number(upToMatch[1]) || lookCount : lookCount;
@@ -627,7 +735,7 @@ function parseRegexSupportFallback(card, limited) {
 
   if (
     limited &&
-    !/look at the top|return all|shuffle|search your deck/i.test(eff)
+    !/look at the top|return all|shuffle|search your deck|if that holomem downs|downs your opponent/i.test(eff)
   ) {
     const drawMatch = eff.match(/\bdraw\s+([1-5])\s+cards?\b/i);
     if (drawMatch?.[1]) {
@@ -743,6 +851,10 @@ export function matchesBucketFilter(candidateCard, filter, contextSelections = {
       const sub = getSupportSubtype(candidateCard);
       return sub === "Tool" || sub === "Mascot" || sub === "Fan";
     }
+    case "fan":
+      return cardType === "Support" && getSupportSubtype(candidateCard) === "Fan";
+    case "mascot":
+      return cardType === "Support" && getSupportSubtype(candidateCard) === "Mascot";
     case "support_tag":
       return cardType === "Support" && hasCardTag(candidateCard, filter.tag);
     case "buzz": {
