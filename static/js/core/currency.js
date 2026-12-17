@@ -61,6 +61,7 @@ export async function saveExchangeRateToServer(rate, source, observedDate) {
     openExchangeRateModal();
   }
   await actions.loadKpis?.();
+  await actions.loadEditions?.();
   actions.onCurrencyUpdated?.({ skipKpis: true });
   return updated;
 }
@@ -115,6 +116,7 @@ export async function refreshLiveExchangeRate() {
       updateCurrencyUI();
       openExchangeRateModal();
       await actions.loadKpis?.();
+      await actions.loadEditions?.();
       actions.onCurrencyUpdated?.({ skipKpis: true });
       showSnackbar(`Tasa sincronizada: 1 USD = $${backendRate.rateClpPerUsd.toFixed(2)} CLP`);
     }

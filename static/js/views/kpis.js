@@ -8,10 +8,29 @@ import {
   MASKED_AMOUNT_SHORT,
 } from "../core/privacy.js";
 import { state } from "../core/state.js";
+import {
+  formatSellableCutoffShort,
+  getSellableCutoffUsd,
+  syncValuationSwitchControls,
+} from "../core/valuation.js";
+
+let hasRateResyncedKpis = false;
 
 export async function loadKpis() {
   try {
-    const kpis = await apiFetch("/api/kpis");
+    const prevRate = Number(state.exchangeRate?.rateClpPerUsd || 0);
+    let kpis = await apiFetch(`/api/kpis?min_unit_price_usd=${getSellableCutoffUsd().toFixed(4)}`);
+    const nextRate = Number(kpis?.exchangeRate?.rateClpPerUsd || 0);
+    if (
+      nextRate > 0 &&
+      state.valuation?.cutoffCurrency === "CLP" &&
+      !hasRateResyncedKpis &&
+      Math.abs(nextRate - prevRate) > 0.01
+    ) {
+      state.exchangeRate = kpis.exchangeRate;
+      hasRateResyncedKpis = true;
+      kpis = await apiFetch(`/api/kpis?min_unit_price_usd=${getSellableCutoffUsd().toFixed(4)}`);
+    }
     state.kpis = kpis;
     renderKpis(kpis);
     if (state.activeView === "collection") {
@@ -30,14 +49,28 @@ export function renderKpis(k) {
 
   const isClp = state.currency === "CLP";
   const hideValue = isCollectionValueHidden();
-  document.getElementById("kpi-value-title").textContent =
-    isClp ? "Valor de Colección (CLP)" : "Valor de Colección (USD)";
-  document.getElementById("kpi-value-badge").textContent = isClp ? "CLP" : "Market";
+  const isSellable = state.valuation?.mode === "sellable";
+  const cutoffShort = formatSellableCutoffShort();
+  syncValuationSwitchControls();
+
+  const totalValueUsd = Number(k.collectionMarketValueUsd || 0);
+  const sellableValueUsd = Number(k.sellableMarketValueUsd || 0);
+  const sellableCopies = Number(k.sellableTotalCopies || 0);
+  const sellableUnique = Number(k.sellableUniqueCards || 0);
+  const primaryValueUsd = isSellable ? sellableValueUsd : totalValueUsd;
+
+  document.getElementById("kpi-value-title").textContent = isSellable
+    ? isClp
+      ? "Valor Vendible (CLP)"
+      : "Valor Vendible (USD)"
+    : isClp
+      ? "Valor de Colección (CLP)"
+      : "Valor de Colección (USD)";
 
   const marketValueEl = document.getElementById("kpi-market-value");
   marketValueEl.textContent = hideValue
     ? MASKED_AMOUNT
-    : fmtMoney(k.collectionMarketValueUsd);
+    : fmtMoney(primaryValueUsd);
   marketValueEl.classList.toggle("value-masked", hideValue);
 
   document.getElementById("kpi-value-equiv").textContent = hideValue
@@ -45,14 +78,29 @@ export function renderKpis(k) {
       ? `≈ ${MASKED_AMOUNT} USD`
       : `≈ ${MASKED_AMOUNT} CLP`
     : isClp
-      ? `≈ ${fmtUsd(k.collectionMarketValueUsd)} USD (Tasa $${Math.round(state.exchangeRate.rateClpPerUsd).toLocaleString("es-CL")})`
-      : `≈ ${fmtClp(k.collectionMarketValueUsd)}`;
+      ? `≈ ${fmtUsd(primaryValueUsd)} USD (Tasa $${Math.round(state.exchangeRate.rateClpPerUsd).toLocaleString("es-CL")})`
+      : `≈ ${fmtClp(primaryValueUsd)}`;
+
+  const sellableSubEl = document.getElementById("kpi-sellable-sub");
+  if (sellableSubEl) {
+    sellableSubEl.textContent = isSellable
+      ? `${sellableCopies.toLocaleString()} ${sellableCopies === 1 ? "copia vendible" : "copias vendibles"} (${sellableUnique.toLocaleString()} distintas) · corte ≥ ${cutoffShort}`
+      : `Vendible (≥ ${cutoffShort}): ${hideValue ? MASKED_AMOUNT_SHORT : fmtMoney(sellableValueUsd)} · ${sellableCopies.toLocaleString()} copias`;
+  }
 
   const netSign = k.netGainUsd >= 0 ? "+" : "-";
   const netAbs = Math.abs(k.netGainUsd);
-  document.getElementById("kpi-value-sub").textContent = hideValue
-    ? `Costo: ${MASKED_AMOUNT_SHORT} · Neto: ${MASKED_AMOUNT_SHORT}`
-    : `Costo: ${fmtMoney(k.collectionCostBasisUsd)} · Neto: ${netSign}${fmtMoney(netAbs)}`;
+  document.getElementById("kpi-value-sub").textContent = isSellable
+    ? `Total bruto: ${hideValue ? MASKED_AMOUNT_SHORT : fmtMoney(totalValueUsd)}`
+    : hideValue
+      ? `Costo: ${MASKED_AMOUNT_SHORT} · Neto: ${MASKED_AMOUNT_SHORT}`
+      : `Costo: ${fmtMoney(k.collectionCostBasisUsd)} · Neto: ${netSign}${fmtMoney(netAbs)}`;
+
+  const sellableChip = document.getElementById("collection-scope-sellable-btn");
+  if (sellableChip) {
+    const countSuffix = sellableUnique > 0 ? ` (${sellableUnique.toLocaleString()})` : "";
+    sellableChip.textContent = `Vendibles ≥ ${cutoffShort}${countSuffix}`;
+  }
 
   const uniqueEl = document.getElementById("kpi-unique-owned");
   if (uniqueEl) uniqueEl.textContent = k.ownedUniqueCards.toLocaleString();

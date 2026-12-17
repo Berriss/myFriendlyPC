@@ -12949,6 +12949,161 @@ body.is-deck-dragging-remove .deck-browser-pane.is-drop-hover .deck-remove-dropz
   }
 }
 
+/* ================= SELLABLE VALUATION & CUTOFF MODAL ================= */
+.kpi-valuation-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+.valuation-mini-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.48);
+  border: 1px solid rgba(0, 99, 155, 0.28);
+}
+
+[data-theme="dark"] .valuation-mini-switch {
+  background: rgba(8, 17, 29, 0.5);
+  border-color: rgba(147, 197, 253, 0.34);
+}
+
+.valuation-mini-btn {
+  border: none;
+  background: transparent;
+  color: var(--md-sys-color-on-primary-container);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.valuation-mini-btn.active {
+  background: var(--ui-control-active-bg);
+  color: var(--ui-control-active-fg);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+}
+
+[data-theme="dark"] .valuation-mini-btn.active {
+  background: #7dd3fc;
+  color: #082f49;
+}
+
+.valuation-cutoff-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  border: 1px solid rgba(0, 99, 155, 0.32);
+  background: rgba(255, 255, 255, 0.58);
+  color: var(--md-sys-color-on-primary-container);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.valuation-cutoff-btn:hover {
+  background: rgba(255, 255, 255, 0.86);
+}
+
+[data-theme="dark"] .valuation-cutoff-btn {
+  background: rgba(8, 17, 29, 0.52);
+  border-color: rgba(147, 197, 253, 0.38);
+  color: #e0f2fe;
+}
+
+[data-theme="dark"] .valuation-cutoff-btn:hover {
+  background: rgba(15, 23, 42, 0.82);
+}
+
+.kpi-sellable-sub {
+  font-weight: 600;
+}
+
+.sellable-context-bar {
+  background: var(--md-sys-color-surface-container-low);
+  border-color: var(--ui-outlined-border);
+  color: var(--md-sys-color-on-surface);
+}
+
+.set-owned-pill.is-below-cutoff {
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface-variant);
+  border-color: var(--md-sys-color-outline-variant);
+}
+
+.cutoff-currency-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cutoff-presets-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cutoff-presets-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cutoff-preset-btn {
+  border: 1px solid var(--ui-chip-border);
+  background: var(--ui-chip-bg);
+  color: var(--ui-chip-fg);
+  border-radius: var(--radius-pill);
+  padding: 6px 12px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.cutoff-preset-btn:hover {
+  background: var(--ui-chip-hover-bg);
+}
+
+.cutoff-preset-btn.active {
+  background: var(--ui-chip-active-bg);
+  color: var(--ui-chip-active-fg);
+  border-color: var(--ui-chip-active-border);
+}
+
+.cutoff-preview-box {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  font-size: 0.82rem;
+}
+
+@media (max-width: 899px) {
+  .kpi-valuation-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  #sellable-cutoff-input {
+    font-size: 16px;
+  }
+}
+
 /* ================= PRINT TO PDF STYLES ================= */
 @media print {
   @page {

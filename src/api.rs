@@ -10,7 +10,7 @@ use crate::models::{
     KpiSummary, RarityBreakdown, SaveDeckPresetRequest, SaveDeckRequest, SaveTradeItemInput,
     SaveTradeRequest, SaveTradeResponse, TopCardHighlight, TradeDetail, TradeItemEnriched,
     TradeItemStored, TradeSummary, TradesListResponse, UpdateExchangeRateRequest,
-    UpsertCollectionRequest,
+    UpsertCollectionRequest, ValuationQueryParams,
 };
 use anyhow::Result;
 use axum::extract::{Path, Query, State};
@@ -219,12 +219,29 @@ fn fetch_single_card_with_collection(
     db.query_row_opt(&sql, &[SqlValue::from(product_id)], map_card_with_collection)
 }
 
-async fn get_kpis(State(state): State<AppState>) -> Result<Json<KpiSummary>, ApiError> {
-    let kpis = compute_kpis(&state.db)?;
+fn sanitize_cutoff_usd(raw: Option<f64>) -> f64 {
+    raw.filter(|v| v.is_finite()).unwrap_or(0.0).max(0.0)
+}
+
+async fn get_kpis(
+    State(state): State<AppState>,
+    Query(params): Query<ValuationQueryParams>,
+) -> Result<Json<KpiSummary>, ApiError> {
+    let cutoff = sanitize_cutoff_usd(params.min_unit_price_usd);
+    let kpis = compute_kpis_with_cutoff(&state.db, cutoff)?;
     Ok(Json(kpis))
 }
 
 pub fn compute_kpis(db: &Database) -> Result<KpiSummary> {
+    compute_kpis_with_cutoff(db, 0.0)
+}
+
+pub fn compute_kpis_with_cutoff(db: &Database, min_unit_price_usd: f64) -> Result<KpiSummary> {
+    let sellable_min_unit_price_usd = if min_unit_price_usd.is_finite() {
+        min_unit_price_usd.max(0.0)
+    } else {
+        0.0
+    };
     let total_editions: i64 = db
         .query_row_opt("SELECT COUNT(*) FROM editions", &[], |r| Ok(r.get_i64(0)))?
         .unwrap_or(0);
@@ -249,6 +266,9 @@ pub fn compute_kpis(db: &Database) -> Result<KpiSummary> {
         favorites_count,
         wishlist_count,
         high_rarity_owned_copies,
+        sellable_market_value_usd,
+        sellable_unique_cards,
+        sellable_total_copies,
     ) = db
         .query_row_opt(
             "SELECT
@@ -267,10 +287,23 @@ pub fn compute_kpis(db: &Database) -> Result<KpiSummary> {
                ), 0.0),
                COALESCE(SUM(CASE WHEN col.is_favorite = 1 THEN 1 ELSE 0 END), 0),
                COALESCE(SUM(CASE WHEN col.is_wishlist = 1 THEN 1 ELSE 0 END), 0),
-               COALESCE(SUM(CASE WHEN c.rarity IN ('SEC','OUR','UR','SR','S','SY','HR') THEN (col.quantity_normal + col.quantity_foil) ELSE 0 END), 0)
+               COALESCE(SUM(CASE WHEN c.rarity IN ('SEC','OUR','UR','SR','S','SY','HR') THEN (col.quantity_normal + col.quantity_foil) ELSE 0 END), 0),
+               COALESCE(SUM(
+                 CASE WHEN COALESCE(c.market_price, c.foil_market_price, 0.0) >= ?1
+                 THEN (col.quantity_normal + col.quantity_foil) * COALESCE(c.market_price, c.foil_market_price, 0.0)
+                 ELSE 0.0 END
+               ), 0.0),
+               COALESCE(SUM(
+                 CASE WHEN c.item_category = 'card' AND (col.quantity_normal + col.quantity_foil) > 0 AND COALESCE(c.market_price, c.foil_market_price, 0.0) >= ?1
+                 THEN 1 ELSE 0 END
+               ), 0),
+               COALESCE(SUM(
+                 CASE WHEN (col.quantity_normal + col.quantity_foil) > 0 AND COALESCE(c.market_price, c.foil_market_price, 0.0) >= ?1
+                 THEN (col.quantity_normal + col.quantity_foil) ELSE 0 END
+               ), 0)
              FROM collection col
              JOIN cards c ON c.product_id = col.product_id",
-            &[],
+            &[SqlValue::from(sellable_min_unit_price_usd)],
             |r| {
                 Ok((
                     r.get_i64(0),
@@ -281,10 +314,13 @@ pub fn compute_kpis(db: &Database) -> Result<KpiSummary> {
                     r.get_i64(5),
                     r.get_i64(6),
                     r.get_i64(7),
+                    r.get_f64(8),
+                    r.get_i64(9),
+                    r.get_i64(10),
                 ))
             },
         )?
-        .unwrap_or((0, 0, 0, 0.0, 0.0, 0, 0, 0));
+        .unwrap_or((0, 0, 0, 0.0, 0.0, 0, 0, 0, 0.0, 0, 0));
 
     let owned_total_copies = owned_normal_copies + owned_foil_copies;
     let completion_pct = if catalog_total_cards > 0 {
@@ -411,6 +447,10 @@ pub fn compute_kpis(db: &Database) -> Result<KpiSummary> {
         collection_market_value_usd,
         collection_cost_basis_usd,
         net_gain_usd,
+        sellable_market_value_usd,
+        sellable_unique_cards,
+        sellable_total_copies,
+        sellable_min_unit_price_usd,
         favorites_count,
         wishlist_count,
         high_rarity_owned_copies,
@@ -422,7 +462,11 @@ pub fn compute_kpis(db: &Database) -> Result<KpiSummary> {
     })
 }
 
-async fn get_editions(State(state): State<AppState>) -> Result<Json<Vec<EditionStats>>, ApiError> {
+async fn get_editions(
+    State(state): State<AppState>,
+    Query(params): Query<ValuationQueryParams>,
+) -> Result<Json<Vec<EditionStats>>, ApiError> {
+    let cutoff = sanitize_cutoff_usd(params.min_unit_price_usd);
     let rows = state.db.query_map(
         "SELECT
            e.group_id,
@@ -437,13 +481,26 @@ async fn get_editions(State(state): State<AppState>) -> Result<Json<Vec<EditionS
            COALESCE(SUM(
              (COALESCE(col.quantity_normal, 0) + COALESCE(col.quantity_foil, 0)) * COALESCE(c.market_price, c.foil_market_price, 0.0)
            ), 0.0) AS collection_val,
-           COALESCE(SUM(CASE WHEN c.item_category = 'card' THEN COALESCE(c.market_price, c.foil_market_price, 0.0) ELSE 0.0 END), 0.0) AS set_val
+           COALESCE(SUM(CASE WHEN c.item_category = 'card' THEN COALESCE(c.market_price, c.foil_market_price, 0.0) ELSE 0.0 END), 0.0) AS set_val,
+           COALESCE(SUM(
+             CASE WHEN (COALESCE(col.quantity_normal, 0) + COALESCE(col.quantity_foil, 0)) > 0
+               AND COALESCE(c.market_price, c.foil_market_price, 0.0) >= ?1
+             THEN (COALESCE(col.quantity_normal, 0) + COALESCE(col.quantity_foil, 0)) * COALESCE(c.market_price, c.foil_market_price, 0.0)
+             ELSE 0.0 END
+           ), 0.0) AS sellable_val,
+           COALESCE(SUM(
+             CASE WHEN c.item_category = 'card'
+               AND (COALESCE(col.quantity_normal, 0) + COALESCE(col.quantity_foil, 0)) > 0
+               AND COALESCE(c.market_price, c.foil_market_price, 0.0) >= ?1
+             THEN (COALESCE(col.quantity_normal, 0) + COALESCE(col.quantity_foil, 0))
+             ELSE 0 END
+           ), 0) AS sellable_copies
          FROM editions e
          LEFT JOIN cards c ON c.group_id = e.group_id
          LEFT JOIN collection col ON col.product_id = c.product_id
          GROUP BY e.group_id
          ORDER BY e.published_on DESC, e.group_id DESC",
-        &[],
+        &[SqlValue::from(cutoff)],
         |r| {
             let total_cards = r.get_i64(5);
             let owned_unique = r.get_i64(7);
@@ -465,6 +522,8 @@ async fn get_editions(State(state): State<AppState>) -> Result<Json<Vec<EditionS
                 completion_pct,
                 collection_value_usd: r.get_f64(9),
                 set_total_value_usd: r.get_f64(10),
+                sellable_value_usd: r.get_f64(11),
+                sellable_total_copies: r.get_i64(12),
             })
         },
     )?;

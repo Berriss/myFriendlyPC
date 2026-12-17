@@ -1788,7 +1788,9 @@
     };
   }
 
-  function computeKpis() {
+  function computeKpis(minUnitPriceUsd = 0) {
+    const cutoffRaw = Number(minUnitPriceUsd);
+    const sellableMinUnitPriceUsd = Number.isFinite(cutoffRaw) ? Math.max(0, cutoffRaw) : 0;
     const catalogTotalCards = cardsList.filter((c) => c.itemCategory === "card").length;
     const catalogTotalSealed = cardsList.filter((c) => c.itemCategory === "sealed").length;
 
@@ -1797,6 +1799,9 @@
     let ownedFoilCopies = 0;
     let collectionMarketValueUsd = 0;
     let collectionCostBasisUsd = 0;
+    let sellableMarketValueUsd = 0;
+    let sellableUniqueCards = 0;
+    let sellableTotalCopies = 0;
     let favoritesCount = 0;
     let wishlistCount = 0;
     let highRarityOwnedCopies = 0;
@@ -1853,6 +1858,11 @@
         else ownedNormalCopies += qty;
         if (HIGH_RARITIES.has(c.rarity)) highRarityOwnedCopies += qty;
         collectionMarketValueUsd += qty * price;
+        if (price >= sellableMinUnitPriceUsd) {
+          sellableMarketValueUsd += qty * price;
+          sellableTotalCopies += qty;
+          if (c.itemCategory === "card") sellableUniqueCards += 1;
+        }
         if (col && col.purchasePrice !== null && col.purchasePrice !== undefined) {
           collectionCostBasisUsd += Number(col.purchasePrice) * qty;
         }
@@ -1886,6 +1896,10 @@
       collectionMarketValueUsd,
       collectionCostBasisUsd,
       netGainUsd,
+      sellableMarketValueUsd,
+      sellableUniqueCards,
+      sellableTotalCopies,
+      sellableMinUnitPriceUsd,
       favoritesCount,
       wishlistCount,
       highRarityOwnedCopies,
@@ -1899,7 +1913,9 @@
     };
   }
 
-  function computeEditionsStats() {
+  function computeEditionsStats(minUnitPriceUsd = 0) {
+    const cutoffRaw = Number(minUnitPriceUsd);
+    const cutoff = Number.isFinite(cutoffRaw) ? Math.max(0, cutoffRaw) : 0;
     const byGroup = new Map();
     for (const ed of editionsList) {
       byGroup.set(Number(ed.groupId), {
@@ -1915,6 +1931,8 @@
         completionPct: 0,
         collectionValueUsd: 0,
         setTotalValueUsd: 0,
+        sellableValueUsd: 0,
+        sellableTotalCopies: 0,
       });
     }
 
@@ -1931,11 +1949,17 @@
         if (qty > 0) {
           ed.ownedUniqueCards += 1;
           ed.ownedTotalCopies += qty;
+          if (price >= cutoff) {
+            ed.sellableTotalCopies += qty;
+          }
         }
       } else {
         ed.totalSealed += 1;
       }
       ed.collectionValueUsd += qty * price;
+      if (qty > 0 && price >= cutoff) {
+        ed.sellableValueUsd += qty * price;
+      }
     }
 
     return Array.from(byGroup.values()).map((ed) => ({
@@ -2118,10 +2142,12 @@
     const body = options.body ? JSON.parse(options.body) : {};
 
     if (path === "/api/kpis") {
-      return computeKpis();
+      const minUnit = Math.max(0, Number(parsedUrl.searchParams.get("min_unit_price_usd") || 0) || 0);
+      return computeKpis(minUnit);
     }
     if (path === "/api/editions") {
-      return computeEditionsStats();
+      const minUnit = Math.max(0, Number(parsedUrl.searchParams.get("min_unit_price_usd") || 0) || 0);
+      return computeEditionsStats(minUnit);
     }
     if (path === "/api/cards") {
       return queryCards(parsedUrl.searchParams);

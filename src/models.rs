@@ -27,6 +27,8 @@ pub struct EditionStats {
     pub completion_pct: f64,
     pub collection_value_usd: f64,
     pub set_total_value_usd: f64,
+    pub sellable_value_usd: f64,
+    pub sellable_total_copies: i64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -166,6 +168,10 @@ pub struct KpiSummary {
     pub collection_market_value_usd: f64,
     pub collection_cost_basis_usd: f64,
     pub net_gain_usd: f64,
+    pub sellable_market_value_usd: f64,
+    pub sellable_unique_cards: i64,
+    pub sellable_total_copies: i64,
+    pub sellable_min_unit_price_usd: f64,
     pub favorites_count: i64,
     pub wishlist_count: i64,
     pub high_rarity_owned_copies: i64,
@@ -204,6 +210,12 @@ pub struct RarityBreakdown {
     pub catalog_count: i64,
     pub owned_unique: i64,
     pub owned_copies: i64,
+}
+
+#[derive(Debug, Clone, Deserialize, Default)]
+#[serde(default)]
+pub struct ValuationQueryParams {
+    pub min_unit_price_usd: Option<f64>,
 }
 
 #[derive(Debug, Clone, Deserialize, Default)]

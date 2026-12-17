@@ -1,4 +1,8 @@
 const savedScrollMode = localStorage.getItem("hocg-scroll-mode");
+const savedValMode = localStorage.getItem("hocg-valuation-mode");
+const savedCutoffRawStr = localStorage.getItem("hocg-sellable-cutoff-value");
+const savedCutoffRaw = savedCutoffRawStr !== null ? Number(savedCutoffRawStr) : NaN;
+const savedCutoffCurrency = localStorage.getItem("hocg-sellable-cutoff-currency");
 
 export const state = {
   auth: {
@@ -11,6 +15,11 @@ export const state = {
   scrollMode: savedScrollMode === "paged" || savedScrollMode === "infinite" ? savedScrollMode : "infinite",
   currency: localStorage.getItem("hocg-currency") || "USD",
   hideCollectionValue: localStorage.getItem("hocg-hide-collection-value") === "true",
+  valuation: {
+    mode: savedValMode === "sellable" ? "sellable" : "total",
+    cutoffValue: Number.isFinite(savedCutoffRaw) && savedCutoffRaw >= 0 ? savedCutoffRaw : 5000,
+    cutoffCurrency: savedCutoffCurrency === "USD" ? "USD" : "CLP",
+  },
   exchangeRate: {
     rateClpPerUsd: 1007.79,
     source: "Referencia local",

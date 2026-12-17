@@ -1,8 +1,8 @@
 use hololive_ocg_tracker::api::{
-    classify_trade_verdict, compute_kpis, create_deck_preset_db, create_trade_record,
-    delete_deck_preset_db, delete_trade_record, fetch_deck_preset_detail, list_deck_presets_db,
-    list_trades_response, query_cards, read_exchange_rate_config, resolve_card_by_number,
-    save_exchange_rate_config, update_deck_preset_db,
+    classify_trade_verdict, compute_kpis, compute_kpis_with_cutoff, create_deck_preset_db,
+    create_trade_record, delete_deck_preset_db, delete_trade_record, fetch_deck_preset_detail,
+    list_deck_presets_db, list_trades_response, query_cards, read_exchange_rate_config,
+    resolve_card_by_number, save_exchange_rate_config, update_deck_preset_db,
 };
 use hololive_ocg_tracker::db;
 use hololive_ocg_tracker::db::sqlite::{Database, SqlValue};
@@ -807,4 +807,34 @@ fn deck_presets_legacy_schema_migrates_cleanly() {
     assert!(detail.replacement_options.is_empty());
     assert!(detail.mulligan_first.is_empty());
     assert!(detail.mulligan_second.is_empty());
+}
+
+#[test]
+fn sellable_kpis_filter_by_unit_price_not_subtotal() {
+    let tmp = tempdir().expect("create tempdir");
+    let db_path = tmp.path().join("sellable_kpis.db");
+    let database = Database::open(&db_path).expect("open sqlite db");
+    db::init_schema(&database).expect("init schema");
+
+    database
+        .execute_batch(
+            "INSERT INTO editions (group_id, name, abbreviation, is_supplemental, published_on, modified_on, folder_name)
+             VALUES (9001, 'Synthetic Test Set', 'SYN', 0, '2026-01-01', '2026-01-01', 'syn');
+             INSERT INTO cards (product_id, group_id, edition_name, edition_abbr, name, clean_name, item_category, card_number, rarity, card_type, market_price)
+             VALUES
+               (100001, 9001, 'Synthetic Test Set', 'SYN', 'Bulk Card C', 'Bulk Card', 'card', 'SYN-001', 'C', 'Holomem', 0.60),
+               (100002, 9001, 'Synthetic Test Set', 'SYN', 'High Value Card RR', 'High Value Card', 'card', 'SYN-002', 'RR', 'Holomem', 6.00);
+             INSERT INTO collection (product_id, quantity_normal, quantity_foil, condition, language, purchase_price, is_favorite, is_wishlist, wishlist_target_qty, notes, updated_at)
+             VALUES
+               (100001, 10, 0, 'NM', 'EN', NULL, 0, 0, 1, '', '2026-12-16T00:00:00Z'),
+               (100002, 2, 0, 'NM', 'EN', NULL, 0, 0, 1, '', '2026-12-16T00:00:00Z');",
+        )
+        .expect("seed synthetic sellable test data");
+
+    let kpis = compute_kpis_with_cutoff(&database, 5.0).expect("compute sellable kpis");
+    assert!((kpis.collection_market_value_usd - 18.0).abs() < 0.001);
+    assert!((kpis.sellable_market_value_usd - 12.0).abs() < 0.001);
+    assert_eq!(kpis.sellable_unique_cards, 1);
+    assert_eq!(kpis.sellable_total_copies, 2);
+    assert!((kpis.sellable_min_unit_price_usd - 5.0).abs() < 0.001);
 }

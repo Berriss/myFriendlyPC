@@ -11,6 +11,7 @@ import { bindPrivacyEvents, initPrivacy } from "./core/privacy.js";
 import { canAccessView } from "./core/roles.js";
 import { runtime, state } from "./core/state.js";
 import { bindThemeEvents, initTheme } from "./core/theme.js";
+import { bindValuationEvents, syncValuationSwitchControls } from "./core/valuation.js";
 import { bindCardModalEvents, openCardModal } from "./components/card-modal.js";
 import { bindAuditEvents, clearAuditView, loadAudit } from "./views/audit.js";
 import {
@@ -32,6 +33,7 @@ import {
   renderCollectionCards,
   renderEditionsGrid,
   replaceSingleCardInCollectionDom,
+  updateCollectionSellableUI,
 } from "./views/collection.js";
 import {
   addMissingCardsToWishlistForDeck,
@@ -106,11 +108,17 @@ function switchView(viewName) {
 }
 
 function rerenderCurrencyViews({ skipKpis = false } = {}) {
+  syncValuationSwitchControls();
   if (!skipKpis && state.kpis) renderKpis(state.kpis);
   if (state.activeView === "collection") {
     renderCollectionBalance(state.kpis, state.editions);
     renderEditionsGrid(state.editions);
-    if (state.collectionView.pageData) renderCollectionCards(state.collectionView.pageData);
+    updateCollectionSellableUI(state.kpis);
+    if (state.collectionView.scope === "sellable") {
+      loadCollectionCards();
+    } else if (state.collectionView.pageData) {
+      renderCollectionCards(state.collectionView.pageData);
+    }
   }
   if (state.activeView === "decks") {
     renderDecksList(state.decks);
@@ -149,6 +157,29 @@ function rerenderPrivacyViews() {
   if (state.activeView === "collection") {
     renderCollectionBalance(state.kpis, state.editions);
     renderEditionsGrid(state.editions);
+    updateCollectionSellableUI(state.kpis);
+  }
+}
+
+async function handleValuationUpdated({ reloadData = false } = {}) {
+  syncValuationSwitchControls();
+  if (!reloadData) {
+    if (state.kpis) renderKpis(state.kpis);
+    if (state.activeView === "collection") {
+      renderCollectionBalance(state.kpis, state.editions);
+      renderEditionsGrid(state.editions);
+      updateCollectionSellableUI(state.kpis);
+    }
+    return;
+  }
+  await Promise.all([loadKpis(), loadEditions()]);
+  updateCollectionSellableUI(state.kpis);
+  if (state.activeView === "collection") {
+    renderCollectionBalance(state.kpis, state.editions);
+    renderEditionsGrid(state.editions);
+    if (state.collectionView.scope === "sellable") {
+      await loadCollectionCards();
+    }
   }
 }
 
@@ -156,6 +187,7 @@ registerActions({
   updateDeckDirtyBadge,
   onCurrencyUpdated: rerenderCurrencyViews,
   onPrivacyUpdated: rerenderPrivacyViews,
+  onValuationUpdated: handleValuationUpdated,
   loadKpis,
   loadCards,
   renderCards,
@@ -197,6 +229,7 @@ function bindGlobalEvents() {
   bindThemeEvents();
   bindPrivacyEvents();
   bindCurrencyEvents();
+  bindValuationEvents();
   bindAuthAndShutdownEvents();
   bindCardModalEvents();
   bindCatalogEvents();
@@ -226,6 +259,7 @@ function bindGlobalEvents() {
     }
     [
       "exchange-rate-modal",
+      "sellable-cutoff-modal",
       "shutdown-modal",
       "signout-modal",
       "deck-stats-modal",
@@ -311,6 +345,7 @@ async function init() {
     }, 120);
   };
   updateCurrencyUI();
+  syncValuationSwitchControls();
   bindGlobalEvents();
   setupInfiniteObserver();
   updateScrollModeUI();

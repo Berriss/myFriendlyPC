@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Hololive OCG Tracker — Colección &amp; Catálogo</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <link rel="stylesheet" href="/css/styles.css?v=20261213-3" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261216-1" />
 </head>
 <body>
   <div class="app-shell">
@@ -124,10 +124,17 @@
         <article class="kpi-card kpi-primary">
           <div class="kpi-head">
             <span class="kpi-label" id="kpi-value-title">Valor de Colección (USD)</span>
-            <span class="kpi-badge" id="kpi-value-badge">Market</span>
+            <div class="kpi-valuation-controls">
+              <div class="valuation-mini-switch" role="group" aria-label="Modo de valoración">
+                <button class="valuation-mini-btn active" data-valuation-mode="total" aria-pressed="true" type="button">Total</button>
+                <button class="valuation-mini-btn" data-valuation-mode="sellable" aria-pressed="false" type="button">Vendible</button>
+              </div>
+              <button class="valuation-cutoff-btn" data-open-cutoff-modal type="button" title="Configurar corte mínimo de cartas vendibles">≥ $5.000 ⚙</button>
+            </div>
           </div>
           <div class="kpi-value" id="kpi-market-value">$0.00</div>
           <div class="kpi-sub" id="kpi-value-equiv">≈ $0 CLP</div>
+          <div class="kpi-sub kpi-sellable-sub" id="kpi-sellable-sub">Vendible (≥ $5.000): $0.00 · 0 copias</div>
           <div class="kpi-sub" id="kpi-value-sub">Costo: $0.00 · Neto: $0.00</div>
         </article>
 
@@ -338,9 +345,19 @@
 
         <section class="collection-balance-strip" aria-label="Resumen de tu colección">
           <article class="collection-balance-card is-primary">
-            <div class="kpi-label" id="col-balance-title">Total a Favor (USD)</div>
+            <div class="kpi-head">
+              <div class="kpi-label" id="col-balance-title">Total a Favor (USD)</div>
+              <div class="kpi-valuation-controls">
+                <div class="valuation-mini-switch" role="group" aria-label="Modo de valoración en colección">
+                  <button class="valuation-mini-btn active" data-valuation-mode="total" aria-pressed="true" type="button">Total</button>
+                  <button class="valuation-mini-btn" data-valuation-mode="sellable" aria-pressed="false" type="button">Vendible</button>
+                </div>
+                <button class="valuation-cutoff-btn" data-open-cutoff-modal type="button" title="Configurar corte mínimo de cartas vendibles">≥ $5.000 ⚙</button>
+              </div>
+            </div>
             <div class="kpi-value" id="col-balance-main">$0.00</div>
             <div class="kpi-sub" id="col-balance-equiv">≈ $0 CLP</div>
+            <div class="kpi-sub kpi-sellable-sub" id="col-balance-sellable-sub">Vendible (≥ $5.000): $0.00 · 0 copias</div>
             <div class="kpi-sub hidden" id="col-balance-net"></div>
           </article>
           <article class="collection-balance-card">
@@ -364,6 +381,7 @@
           <div class="collection-binder-toolbar">
             <div class="chip-row" id="collection-scope-chips">
               <button class="filter-chip active" data-col-scope="owned" type="button">En mi colección</button>
+              <button id="collection-scope-sellable-btn" class="filter-chip" data-col-scope="sellable" type="button">Vendibles ≥ $5.000</button>
               <button class="filter-chip" data-col-scope="favorite" type="button">Favoritas</button>
               <button class="filter-chip" data-col-scope="wishlist" type="button">Wishlist</button>
             </div>
@@ -398,6 +416,16 @@
             <div class="action-row">
               <button id="collection-open-wishlist-view-btn" class="outlined-btn" type="button">♥ Ir al módulo Wishlist</button>
               <button id="collection-inline-wishlist-pdf-btn" class="filled-btn" type="button">📄 Armar PDF para grupos</button>
+            </div>
+          </div>
+
+          <div id="collection-sellable-bar" class="wpdf-context-bar sellable-context-bar hidden">
+            <div>
+              <strong id="collection-sellable-bar-title">Mostrando tus cartas con precio unitario ≥ $5.000 CLP</strong>
+              <span id="collection-sellable-bar-sub" class="muted-text" style="display:block;font-size:0.82rem;">Total vendible: $0.00 · 0 copias</span>
+            </div>
+            <div class="action-row">
+              <button id="collection-sellable-config-btn" class="outlined-btn" data-open-cutoff-modal type="button">⚙ Cambiar corte</button>
             </div>
           </div>
 
@@ -1464,6 +1492,55 @@
     </div>
   </div>
 
+  <!-- Sellable Cutoff Configuration Modal -->
+  <div id="sellable-cutoff-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sellable-cutoff-modal-title">
+    <div class="modal-sheet modal-sheet-compact">
+      <div class="modal-header">
+        <div>
+          <span class="modal-kicker">Valoración Vendible</span>
+          <h2 id="sellable-cutoff-modal-title">Corte mínimo de cartas vendibles</h2>
+          <p class="muted-text" style="margin:4px 0 0;font-size:0.84rem;">Solo suma cartas cuyo precio unitario iguale o supere este monto.</p>
+        </div>
+        <button id="sellable-cutoff-modal-close" class="icon-btn" aria-label="Cerrar configuración de corte" type="button">
+          <svg viewBox="0 0 24 24" class="icon"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="sellable-cutoff-form" class="collection-form-box" style="margin-top:0;">
+          <div class="cutoff-currency-row">
+            <span class="kpi-label">Moneda del corte</span>
+            <div class="segmented-view mode-switch" role="group" aria-label="Moneda del corte">
+              <button id="cutoff-curr-clp" class="seg-btn active" aria-pressed="true" type="button">CLP</button>
+              <button id="cutoff-curr-usd" class="seg-btn" aria-pressed="false" type="button">USD</button>
+            </div>
+          </div>
+
+          <div class="cutoff-presets-wrap">
+            <span class="kpi-label">Presets rápidos</span>
+            <div id="sellable-cutoff-presets" class="cutoff-presets-row"></div>
+          </div>
+
+          <div class="field-group">
+            <label id="sellable-cutoff-input-label" for="sellable-cutoff-input">Monto mínimo por carta (CLP)</label>
+            <input id="sellable-cutoff-input" type="number" step="100" min="0" required />
+          </div>
+
+          <div id="sellable-cutoff-preview" class="cutoff-preview-box muted-text">
+            Equivale a ≈ $4.96 USD con tasa actual
+          </div>
+
+          <div class="action-row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:4px;">
+            <button id="sellable-cutoff-reset-btn" class="text-btn" type="button">Restaurar ($5.000 CLP)</button>
+            <div class="action-row">
+              <button id="sellable-cutoff-cancel-btn" class="outlined-btn" type="button">Cancelar</button>
+              <button class="filled-btn" type="submit">Aplicar corte</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <!-- Shutdown Confirmation Modal -->
   <div id="shutdown-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="shutdown-modal-title">
     <div class="modal-sheet modal-sheet-compact">
@@ -2116,7 +2193,7 @@
   <div id="wishlist-pdf-print-root" class="wpdf-print-root" aria-hidden="true"></div>
 
   <script src="/js/firebase-config.js?v=20261121-2"></script>
-  <script src="/js/firebase-cloud.js?v=20261213-3"></script>
-  <script type="module" src="/js/main.js?v=20261213-3"></script>
+  <script src="/js/firebase-cloud.js?v=20261216-1"></script>
+  <script type="module" src="/js/main.js?v=20261216-1"></script>
 </body>
 </html>

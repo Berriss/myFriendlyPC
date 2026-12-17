@@ -11,11 +11,11 @@ Toda modificación, corrección o nueva funcionalidad en este repositorio **DEBE
 ### Reglas técnicas no negociables
 - **ES Modules nativos del navegador (`<script type="module">`):** Cero bundlers y cero toolchain Node/Vite. Todo `import` relativo debe incluir la extensión explícita `.js`.
 - **Integración Firebase clásica:** Mantener `static/js/firebase-config.js` y `static/js/firebase-cloud.js` como `<script>` clásicos en `static/index.html` inmediatamente antes de `<script type="module" src="/js/main.js?v=...">`. Al modificar HTML, JS o CSS de `static/`, actualizar el query param `?v=YYYYMMDD-N` correspondiente en `static/index.html`.
-- **Sin dependencias circulares (DAG estricto por capas — 47 ES Modules activos):**
+- **Sin dependencias circulares (DAG estricto por capas — 48 ES Modules activos):**
   ```text
   core/  <──  components/  <──  views/  <──  main.js
   ```
-  1. `static/js/core/` (**9 módulos**): `actions.js`, `api.js`, `constants.js`, `currency.js`, `formatters.js`, `privacy.js`, `roles.js`, `state.js`, `theme.js`. Utilidades puras, estado, roles, privacidad, tema, moneda y cliente API. **Prohibido importar `components/` o `views/`.**
+  1. `static/js/core/` (**10 módulos**): `actions.js`, `api.js`, `constants.js`, `currency.js`, `formatters.js`, `privacy.js`, `roles.js`, `state.js`, `theme.js`, `valuation.js`. Utilidades puras, estado, roles, privacidad, tema, moneda, valoración vendible y cliente API. **Prohibido importar `components/` o `views/`.**
   2. `static/js/components/` (**2 módulos**): `card-ui.js`, `card-modal.js` (`card-modal.js` → `card-ui.js` sin ciclos). Solo importan desde `core/` (y `components/` en DAG).
   3. `static/js/views/` (**35 módulos**): solo importan desde `core/` y `components/`. **Prohibido importar entre vistas hermanas.**
      - Vistas simples (`5`): `kpis.js`, `catalog.js`, `collection.js`, `wishlist-pdf.js`, `audit.js`.
@@ -25,7 +25,7 @@ Toda modificación, corrección o nueva funcionalidad en este repositorio **DEBE
        - `views/trading/` (`4`): `rules.js`, `picker.js`, `editor.js`, `index.js` (`rules` ← `picker` / `editor` ← `index`).
        - `views/wishlist/` (`3`): `rules.js`, `picker.js`, `index.js` (`rules` ← `picker` ← `index`).
   4. `static/js/main.js` (**1 módulo orquestador**): solo bootstrap (`document.readyState`, `initTheme()`, `initPrivacy()`, `HololiveCloudBackend.initPromise`, `configureRuntimeEnvironmentUI()`, `updateCurrencyUI()`), `registerActions({...})`, `switchView()` (protegida por `canAccessView()` + `syncStudioFocusMode()`), `rerenderCurrencyViews()`, `rerenderPrivacyViews()`, `window.onFirebaseAuthChanged` / `window.onCloudDataChanged` (debounce `120ms` + `runtime.suppressCloudCardsReloadUntil`), `setupInfiniteObserver()`, `updateScrollModeUI()` y `bindGlobalEvents()`.
-- **Comunicación entre vistas vía `core/actions.js`:** Cualquier llamada cruzada entre vistas o desde `core/`/`components/` hacia vistas superiores debe invocarse mediante `actions.<accion>?.(...)` y registrarse explícitamente en `registerActions({...})` dentro de `static/js/main.js` (**38 acciones registradas** actualmente).
+- **Comunicación entre vistas vía `core/actions.js`:** Cualquier llamada cruzada entre vistas o desde `core/`/`components/` hacia vistas superiores debe invocarse mediante `actions.<accion>?.(...)` y registrarse explícitamente en `registerActions({...})` dentro de `static/js/main.js` (**39 acciones registradas** actualmente).
 - **Estado mutable compartido:** Todo estado global o transitorio compartido entre módulos vive dentro de `state` o `runtime` en `static/js/core/state.js` (nunca reasignar `export let` entre módulos).
 - **Eventos descentralizados (`bind*Events`):** Cada vista y componente registra sus propios listeners del DOM en su función exportada `bind*Events()` (o `bindDeckStudioEvents()` / `bindDeckPresetsEvents()` / `bindPresetEditorEvents()` / `bindWishlistPickerEvents()` / `bindTradePickerEvents()` / `bindTradeEditorEvents()` delegadas desde su `index.js`), invocadas desde `bindGlobalEvents()` en `static/js/main.js`. En `main.js` solo quedan `[data-view]`, cierre con `Escape` de modales y `#scroll-top-btn`.
 
