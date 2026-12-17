@@ -3,6 +3,7 @@ import { actions } from "../../core/actions.js";
 import { escapeHtml, fmtMoney, wishHeartSvg } from "../../core/formatters.js";
 import { state } from "../../core/state.js";
 import { getPresetTypeLabel } from "./presets-rules.js";
+import { addMissingToWishlist } from "./wishlist.js";
 import {
   buildCompareCandidates,
   computeDeckDiff,
@@ -461,16 +462,12 @@ async function addMissingCompareCardsToWishlist() {
   }
 
   try {
-    for (const item of missing) {
-      await apiFetch(`/api/collection/${item.productId}`, {
-        method: "POST",
-        body: JSON.stringify({
-          isWishlist: true,
-          wishlistTargetQty: Math.max(1, Number(item.requiredQty || 1)),
-        }),
-      });
+    const updatedCount = await addMissingToWishlist(missing);
+    if (!updatedCount) {
+      showSnackbar("Tu colección y tu Wishlist ya cubren las cartas faltantes.");
+      return;
     }
-    showSnackbar(`${missing.length} carta(s) agregadas a tu Wishlist.`);
+    showSnackbar(`${updatedCount} carta(s) agregadas a tu Wishlist.`);
     await Promise.all([
       actions.loadKpis?.(),
       actions.loadEditions?.(),

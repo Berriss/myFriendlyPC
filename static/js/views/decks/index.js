@@ -37,6 +37,7 @@ import {
   renderDeckPreview,
 } from "./preview.js";
 import { evaluateDeckRules } from "./rules.js";
+import { addMissingToWishlist } from "./wishlist.js";
 import {
   bindDeckStudioEvents,
   closeDeckEditor,
@@ -626,16 +627,10 @@ export async function addMissingCardsToWishlistForDeck(deck, btnId) {
   const btn = document.getElementById(btnId);
   if (btn) btn.disabled = true;
   try {
-    let updatedCount = 0;
-    for (const m of rules.missingCards) {
-      await apiFetch(`/api/collection/${m.productId}`, {
-        method: "POST",
-        body: JSON.stringify({
-          isWishlist: true,
-          wishlistTargetQty: Math.max(1, m.requiredQty || m.missingQty),
-        }),
-      });
-      updatedCount += 1;
+    const updatedCount = await addMissingToWishlist(rules.missingCards);
+    if (!updatedCount) {
+      showSnackbar("Tu colección y tu Wishlist ya cubren las cartas faltantes.");
+      return;
     }
     const tasks = [actions.loadKpis?.(), actions.loadEditions?.(), actions.loadCards?.()];
     if (state.activeView === "wishlist") tasks.push(actions.loadWishlist?.());
@@ -644,6 +639,7 @@ export async function addMissingCardsToWishlistForDeck(deck, btnId) {
   } catch (err) {
     showSnackbar(`Error al actualizar Wishlist: ${err.message}`);
   } finally {
+    if (btn) btn.disabled = false;
     if (state.editingDeck) renderDeckPanel();
     if (state.previewDeck) renderDeckPreview(state.previewDeck);
   }

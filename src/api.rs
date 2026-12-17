@@ -25,6 +25,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use tokio::sync::Notify;
 
+#[cfg(test)]
+mod tests;
+
 #[derive(Clone)]
 pub struct AppState {
     pub db: Database,
@@ -788,7 +791,7 @@ async fn upsert_collection(
         .trim()
         .to_string();
     let language = body.language.unwrap_or(existing.language).trim().to_string();
-    let purchase_price = body.purchase_price.or(existing.purchase_price);
+    let purchase_price = body.purchase_price.unwrap_or(existing.purchase_price);
     let is_favorite = body.is_favorite.unwrap_or(existing.is_favorite);
     let is_wishlist = body.is_wishlist.unwrap_or(existing.is_wishlist);
     let wishlist_target_qty = body

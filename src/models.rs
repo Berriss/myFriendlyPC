@@ -247,11 +247,20 @@ pub struct UpsertCollectionRequest {
     pub quantity_foil: Option<i64>,
     pub condition: Option<String>,
     pub language: Option<String>,
-    pub purchase_price: Option<f64>,
+    // Omitted keeps the saved price, explicit null clears it, and zero is a valid price.
+    #[serde(default, deserialize_with = "deserialize_purchase_price")]
+    pub purchase_price: Option<Option<f64>>,
     pub is_favorite: Option<bool>,
     pub is_wishlist: Option<bool>,
     pub wishlist_target_qty: Option<i64>,
     pub notes: Option<String>,
+}
+
+fn deserialize_purchase_price<'de, D>(deserializer: D) -> Result<Option<Option<f64>>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    Option::<f64>::deserialize(deserializer).map(Some)
 }
 
 #[derive(Debug, Clone, Deserialize)]

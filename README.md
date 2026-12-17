@@ -8,9 +8,11 @@ Aplicación web en **Rust + SQLite 3** (modo local) y **Firebase Hosting + Cloud
   - Búsqueda por nombre, código (`hBP01-001`), tags y texto de efecto saneado.
   - Filtros combinables por propiedad, color, edición, tipo (`Oshi Holomem`, `Holomem / Buzz`, `Support`, `Cheer`), rareza, `Bloom Level` (`Debut`, `1st`, `2nd`, `Spot`), producto (cartas / sellados) y rango de precio USD.
   - Vista en **Grid** o **Lista**, controles de alto contraste calibrados para Modo Claro y Modo Nocturno, y **scroll infinito activado por defecto** (con opción de cambiar a modo **Paginado**).
-- **Mi Colección, KPIs y Modo Privacidad:**
+- **Mi Colección, KPIs, Valor Vendible y Modo Privacidad:**
   - Resumen financiero en tiempo real (valor de mercado, inversión y balance neto) con conversión **USD ↔ CLP** editable o actualizada desde Banco Central de Chile (`mindicador.cl`).
-  - Toggle global de privacidad para enmascarar los montos de la colección en KPIs y Mi Colección.
+  - Switch **`Total` | `Vendible`** en el KPI global y en el balance de **Mi Colección**, basado en un **corte mínimo por precio unitario configurable** (por defecto `$5.000 CLP` o su equivalencia dinámica en USD; presets rápidos y monto personalizado), filtro **`Vendibles`** en Mi Colección y desglose vendible por set.
+  - Toggle global de privacidad para enmascarar los montos de la colección (bruto, vendible, costo, neto y sets) en KPIs y Mi Colección.
+  - Puedes vaciar el precio de compra para borrar el costo registrado o escribir cero para registrar una carta gratuita.
   - Seguimiento por edición/set (completitud y valorización) y exportación/importación JSON de respaldo.
 - **Wishlist Dedicada y Exportador PDF:**
   - Vista exclusiva **Mi Wishlist** con acciones destacadas (**+ Agregar cartas** y **📄 Exportar PDF**), resumen de progreso de copias y desglose por tipo (`Oshi`, `Main`, `Cheer`, `Sellados`).
@@ -21,13 +23,15 @@ Aplicación web en **Rust + SQLite 3** (modo local) y **Firebase Hosting + Cloud
   - Studio en Modo Foco con layout Playmat invertido en Desktop: lienzo protagonista del mazo a la izquierda en 2 columnas (`Oshi Holomem` grande con `LIFE` y `Oshi Skills` a la izquierda; `Main Deck` unificado en `Holomem` / `Support` / `Support · LIMITED` en hasta 5 columnas + `Cheer Deck` a la derecha, vista **Visual** por defecto + **Lista**) frente a un buscador compacto/notas con scroll independiente a la derecha, **Drag & Drop** con auto-routing, **clic izquierdo (`+1`) y clic derecho (`−1`) simétricos en Mazo y Buscador** (`🔍` para detalle), historial **Undo/Redo** (`Ctrl+Z` / `Ctrl+Y`), edición en vivo desde el Modal de Carta y navegación inferior móvil dedicada (`Mi Mazo | Buscar Cartas | Stats`).
   - Validación en vivo de reglas estándar (*1 Oshi · 50 Main · 20 Cheer* y límite de copias), botón rápido **`×4`** para cartas del Main Deck con tope de 4 copias, filtros `LIMITED` y `Bloom Level`, vista previa estilo Bushiroad y gráficos de **Bloom Curve**, distribución de colores y **Cheer Ratio**.
   - Apartado público **Trial & Recomendados** con filtros por **Color**, **Tier** y **Precio estimado de armado**, guía estratégica (`Gameplan`, modal informativo de **Mulligan Recomendado** con cartas para **partir primero / segundo**, y **Opciones de Reemplazo (Techs)** con explicación por carta), clonado rápido **"Usar como base (Copiar y Editar)"** y publicación/edición inline restringida a Administrador (desde *Mis Mazos*, lista/JSON o importación directa de **Bushiroad Deck Log** en modo local vía [fetch_decklog.py](scripts/fetch_decklog.py)).
-  - CTA prominente en Studio y Vista Previa para enviar de una vez todas las cartas faltantes del mazo a tu **Wishlist** con la cantidad requerida.
+  - CTA prominente en Studio y Vista Previa para enviar de una vez todas las cartas faltantes del mazo a tu **Wishlist** con la cantidad requerida. Si ya buscas más copias de esa impresión, se conserva tu meta. Puedes usar las mismas cartas en varios mazos.
   - **Exportador PDF de Mazos (`📄 Exportar PDF`):** genera un **Deck Sheet Póster en 1 página** adaptado al color pastel de la Oshi (con `Oshi Holomem`, `Oshi Skills`, grilla Main adaptativa y cascada continua del `Cheer Deck`) y/o hojas de **Proxies imprimibles 3×3 a escala real (`63×88 mm` o `62×87 mm`)** en papel Carta/A4 con líneas guía de corte y presets (*Solo faltantes*, *Sin Cheers*, *Mazo completo*).
   - **Comparador Visual de Mazos (`⇄ Comparar`):** compara cualquiera de tus mazos o recomendados lado a lado (`%` de similitud, curvas comparadas, cartas que entran/salen/sin cambios unificando distintas rarezas del mismo `cardNumber`, envío de faltantes nuevas a Wishlist) y abre el Studio en la pestaña en vivo `⇄ Comparar` para aplicar ajustes en 1 clic preservando tus rarezas y con soporte Undo/Redo.
 - **Simulador de Mano Inicial (`Simulador`):**
-  - Vista independiente accesible desde la barra de navegación o en 1 clic con **`🎲 Simular`** desde *Mis Mazos* y *Trial & Recomendados*.
-  - Simula tu **Main Deck (50)** aplicando la regla oficial de Mulligan de *hololive OCG* (1° mulligan libre a 7 y mulligan forzado a `6`, `5`, `4`... ante `0 Debut`), avance interactivo hasta 3 turnos (`T1`, `T2`, `T3`) sobre abanico animado con halos por categoría (`Debut`, `1st`, `2nd`, `Support`, `LIMITED`) y badges `🔍` de búsqueda/robo.
-  - KPIs en vivo de probabilidad exacta e iteración Monte Carlo (`15.000` manos): promedio y `%` de `Debut` inicial, riesgo de empezar con `<= 6` cartas, conexión real de curva por personaje (`Debut en T1 → 1st en T2 → 2nd en T3`) y progresión turno a turno.
+  - Vista independiente *welcome-first* accesible desde la barra de navegación o en 1 clic con **`🎲 Simular`** desde *Mis Mazos* y *Trial & Recomendados*.
+  - Simula tu **Main Deck (50)** aplicando la regla oficial de Mulligan de *hololive OCG* (1° mulligan libre a 7 y mulligan forzado a `6`, `5`, `4`... ante `0 Debut`) y avance interactivo hasta 3 turnos (`T1`, `T2`, `T3`) sobre abanico animado en Desktop y mesa prioritaria arriba del pliegue en Mobile, con halos por categoría, etiquetas de nivel Holomem y badges apilados a la izquierda.
+  - Switch **`Ir 1°` / `Ir 2°`** (aplicando la regla oficial que impide activar `LIMITED` en T1 yendo 1°) e integración visual y estadística con **`Mulligan 1° / 2°`** de los mazos recomendados.
+  - Resolución interactiva de **4 patrones de Soportes** de robo/búsqueda (`Robar N`, `Reiniciar mano + barajar`, `Mirar Top K`, `Buscar en mazo + barajar`), zona destacada **`Usadas / En mesa`** para bajar/usar cualquier carta, **`+1 Carta extra`**, búsqueda libre en el mazo y **`↶ Deshacer`** (25 pasos).
+  - Toggle **`Robo natural` vs `Con motor (Soporte)`** en probabilidades Monte Carlo (`15.000` / `10.000` manos), curva por personaje (`Debut → hacer Bloom a 1st → hacer Bloom a 2nd`) y selector de hasta 3 **`🎯 Piezas Clave`** con probabilidades Apertura→T3 y sensibilidad **`−1 / Actual / +1 copia`**.
 - **Trading (Analítica Worth):**
   - Registro de compras, ventas e intercambios con buscador paginado de cartas, evaluación automática (`Worth` / `Parejo` / `No Worth`) comparando precios de hoy vs. fecha del trato, y sincronización/reversión sobre tu Colección y Wishlist.
 - **Auditoría TCGCSV (solo Administrador):**
@@ -85,9 +89,9 @@ Solo necesitas un comando desde la carpeta del proyecto (o usar el acceso direct
 
 ## Arquitectura y Desarrollo
 
-- **Frontend:** ES Modules nativos en `static/js/` sin bundlers ni paso de compilación (`core/`, `components/`, `views/{kpis,catalog,collection,wishlist-pdf,audit,decks/*,simulator/*,trading/*,wishlist/*}`, `main.js`), además de `firebase-config.js` y `firebase-cloud.js` para modo Cloud Firestore.
-- **Backend local:** Servidor **Rust + Axum + SQLite 3** (`src/api.rs`, `src/db/`, `src/importer.rs`, `src/models.rs`, `src/sanitizer.rs`).
-- **Tests:** `cargo test --offline` ejecuta pruebas unitarias del saneador y pruebas de integración con SQLite. Consulta [AGENTS.md](AGENTS.md) para ver todas las reglas de arquitectura modular y la lista de verificación obligatoria.
+- **Frontend:** `49` ES Modules nativos en `static/js/` sin bundlers ni paso de compilación (`core/` incl. `valuation.js`, `components/`, `views/{kpis,catalog,collection,wishlist-pdf,audit,decks/*,simulator/*,trading/*,wishlist/*}`, `main.js`), además de `firebase-config.js` y `firebase-cloud.js` para modo Cloud Firestore.
+- **Backend local:** Servidor **Rust + Axum + SQLite 3** (`src/api.rs`, `src/db/`, `src/importer.rs`, `src/models.rs`, `src/sanitizer.rs`) sobre `resources/hololive_ocg.db` (`10` tablas, `26` ediciones, `2.367` cartas, `115` mazos recomendados).
+- **Tests y guía completa:** `cargo test --offline` ejecuta 14 pruebas Rust (6 de saneamiento, 2 de API y 6 de integración con SQLite). Para las 5 pruebas de Wishlist, ejecuta `node --test --test-isolation=none tests/deck-wishlist.test.mjs`. Consulta [AGENTS.md](AGENTS.md) para ver el mapa rápido del repositorio, todas las reglas de arquitectura modular y la lista de verificación obligatoria para agentes y desarrolladores.
 
 ## Datos Locales
 
