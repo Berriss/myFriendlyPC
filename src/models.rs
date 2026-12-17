@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -340,6 +341,7 @@ pub struct AuditReport {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DeckSummary {
+    pub card_quantities: HashMap<String, i64>,
     pub id: i64,
     pub name: String,
     pub oshi_product_id: Option<i64>,
@@ -506,6 +508,7 @@ pub struct SaveDeckPresetRequest {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DeckPresetSummary {
+    pub card_quantities: HashMap<String, i64>,
     pub id: i64,
     pub name: String,
     pub preset_type: String,

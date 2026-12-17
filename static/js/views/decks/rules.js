@@ -1,5 +1,6 @@
 import { CHEER_COLORS } from "../../core/constants.js";
 import { getDeckGroupCategory } from "../../core/formatters.js";
+import { isEnRestricted, evaluateEnRestrictions } from "./en-restrictions.js";
 
 export { getDeckGroupCategory };
 
@@ -22,7 +23,7 @@ export function canQuickFillMax4(card) {
   if (card.cardType === "Oshi Holomem" || card.cardType === "Cheer" || card.zone === "cheer") {
     return false;
   }
-  return !isUnlimitedCopyCard(card);
+  return !isUnlimitedCopyCard(card) && !isEnRestricted(card.cardNumber);
 }
 
 export function getQuickFillMax4Delta(deck, card) {
@@ -192,6 +193,7 @@ export function evaluateDeckRules(deck) {
     cheerCount,
     totalCount: (hasOshi ? 1 : 0) + mainCount + cheerCount,
     isLegal,
+    enRestrictions: evaluateEnRestrictions(deck),
     violations,
     hints,
     bloomCounts,

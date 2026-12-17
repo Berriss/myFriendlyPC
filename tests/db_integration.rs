@@ -689,6 +689,9 @@ fn deck_presets_crud_colors_and_card_resolution_work() {
     let listed = list_deck_presets_db(&database).expect("list presets");
     assert_eq!(listed.len(), 1);
     assert_eq!(listed[0].owned_copies, 5);
+    assert_eq!(listed[0].card_quantities[&friendly_pc.card_number], 3);
+    assert_eq!(listed[0].card_quantities[&iroha_debut.card_number], 7);
+    assert_eq!(listed[0].card_quantities[&green_cheer.card_number], 20);
     assert_eq!(listed[0].missing_copies_count, 26);
     assert_eq!(listed[0].missing_unique_count, 3);
     assert!(listed[0].owned_coverage_pct > 15.0);

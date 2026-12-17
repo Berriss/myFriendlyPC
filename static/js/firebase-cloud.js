@@ -2270,6 +2270,7 @@
         const oshi = d.oshiProductId ? cardsById.get(Number(d.oshiProductId)) : null;
         let mainCount = 0;
         let cheerCount = 0;
+        const cardQuantities = Object.create(null);
         let total = oshi ? 1 : 0;
         let owned = 0;
         let estCost = oshi ? (effectivePrice(oshi) ?? 0) : 0;
@@ -2289,6 +2290,8 @@
           const have = col ? Number(col.quantity ?? ((col.quantityNormal || 0) + (col.quantityFoil || 0))) : 0;
           owned += Math.min(q, have);
           const card = cardsById.get(Number(item.productId));
+          const number = card?.cardNumber || "";
+          cardQuantities[number] = (cardQuantities[number] || 0) + q;
           if (card) {
             const price = effectivePrice(card) ?? 0;
             estCost += q * price;
@@ -2306,6 +2309,7 @@
           description: d.description || "",
           mainCount,
           cheerCount,
+          cardQuantities,
           ownedCoveragePct: total > 0 ? (owned / total) * 100 : 0,
           estimatedCostUsd: estCost,
           missingCostUsd: missingCost,
@@ -2982,13 +2986,17 @@
     const detail = enrichDeckPresetDetail(preset);
     const {
       oshiCard: _oc,
-      cards: _c,
+      cards,
       replacementOptions: _ro,
       mulliganFirst: _mf,
       mulliganSecond: _ms,
       ...summary
     } = detail;
-    return summary;
+    const cardQuantities = Object.create(null);
+    for (const { cardNumber, quantity } of cards) {
+      cardQuantities[cardNumber] = (cardQuantities[cardNumber] || 0) + quantity;
+    }
+    return { ...summary, cardQuantities };
   }
 
   async function ensureDeckPresetsLoaded(forceRefresh = false) {

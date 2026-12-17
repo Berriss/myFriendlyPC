@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Hololive OCG Tracker — Colección &amp; Catálogo</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <link rel="stylesheet" href="/css/styles.css?v=20261216-1" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261217-1" />
 </head>
 <body>
   <div class="app-shell">
@@ -705,6 +705,7 @@
             <span id="preview-rule-meta">Cobertura: 0% · Valor: $0.00</span>
           </div>
 
+          <div id="preview-en-warnings" class="deck-en-host" aria-live="polite"></div>
           <div id="preview-deck-notes" class="deck-preview-notes hidden"></div>
           <section id="preview-preset-guide" class="preset-guide-card hidden"></section>
 
@@ -795,10 +796,10 @@
                       <div id="deck-shortcuts-popover" class="deck-shortcuts-popover hidden" role="dialog" aria-label="Atajos del Deck Studio">
                         <strong>Atajos rápidos (Desktop)</strong>
                         <ul>
-                          <li><span>Clic izquierdo (Mazo y Buscador)</span><span>Agrega +1 copia (Shift/Ctrl: ×4 Main o +5 Cheer)</span></li>
+                          <li><span>Clic izquierdo (Mazo y Buscador)</span><span>Agrega +1 copia (Shift/Ctrl para ×4 donde esté disponible o +5 Cheer)</span></li>
                           <li><span>Clic derecho (Mazo y Buscador)</span><span>Quita −1 copia (Shift/Ctrl: quitar todas · Oshi: quitar)</span></li>
                           <li><span>Botón 🔍</span><span>Abre detalle completo de la carta</span></li>
-                          <li><span>Arrastrar carta</span><span>Mueve entre Buscador y Lienzo (Shift: ×4 / quitar todo)</span></li>
+                          <li><span>Arrastrar carta</span><span>Mueve entre Buscador y Lienzo (Shift para ×4 donde esté disponible o quitar todo)</span></li>
                           <li><span>Ctrl+Z / Ctrl+Y</span><span>Deshacer / Rehacer cambios</span></li>
                         </ul>
                       </div>
@@ -850,6 +851,7 @@
                   <div id="deck-mini-curve" class="deck-mini-curve"></div>
                   <ul id="deck-validation-hints" class="deck-validation-hints"></ul>
                 </div>
+                <div id="studio-en-warnings" class="deck-en-host" aria-live="polite"></div>
               </div>
 
               <!-- 2-Column Playmat: Oshi Holomem Left | Main Deck + Cheer Deck Right -->
@@ -2193,7 +2195,7 @@
   <div id="wishlist-pdf-print-root" class="wpdf-print-root" aria-hidden="true"></div>
 
   <script src="/js/firebase-config.js?v=20261121-2"></script>
-  <script src="/js/firebase-cloud.js?v=20261216-1"></script>
-  <script type="module" src="/js/main.js?v=20261216-2"></script>
+  <script src="/js/firebase-cloud.js?v=20261217-1"></script>
+  <script type="module" src="/js/main.js?v=20261217-1"></script>
 </body>
 </html>

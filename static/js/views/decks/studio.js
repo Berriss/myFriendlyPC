@@ -87,6 +87,7 @@ function applyDeckSnapshot(snapshot) {
   if (!state.editingDeck || !snapshot) return;
   state.editingDeck.oshiProductId = snapshot.oshiProductId ? Number(snapshot.oshiProductId) : null;
   state.editingDeck.oshiCard = snapshot.oshiCard ? { ...snapshot.oshiCard } : null;
+  state.editingDeck.unresolvedCodes = snapshot.unresolvedCodes;
   state.editingDeck.cards = Array.isArray(snapshot.cards) ? snapshot.cards.map((c) => ({ ...c })) : [];
   setDeckDirty(true);
   renderDeckPanel();
@@ -723,6 +724,7 @@ function handleClearEditingDeck() {
   state.editingDeck.oshiProductId = null;
   state.editingDeck.oshiCard = null;
   state.editingDeck.cards = [];
+  state.editingDeck.unresolvedCodes = [];
   setDeckDirty(true);
   renderDeckPanel();
   syncDeckBrowserCardsInPlace();

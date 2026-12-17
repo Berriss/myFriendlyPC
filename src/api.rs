@@ -1052,6 +1052,18 @@ async fn resync_resources(
 }
 
 async fn list_decks(State(state): State<AppState>) -> Result<Json<Vec<DeckSummary>>, ApiError> {
+    // Keep the gallery independent of the current EN list. An empty number marks
+    // unidentified cards, so the client can flag a partial review.
+    let mut quantities: HashMap<i64, HashMap<String, i64>> = HashMap::new();
+    for (id, number, count) in state.db.query_map(
+        "SELECT dc.deck_id, COALESCE(c.card_number, ''), SUM(dc.quantity)
+         FROM deck_cards dc LEFT JOIN cards c ON c.product_id = dc.product_id
+         GROUP BY dc.deck_id, COALESCE(c.card_number, '')",
+        &[],
+        |r| Ok((r.get_i64(0), r.get_string(1), r.get_i64(2))),
+    )? {
+        quantities.entry(id).or_default().insert(number, count);
+    }
     let decks = state.db.query_map(
         "SELECT
            d.id,
@@ -1091,6 +1103,7 @@ async fn list_decks(State(state): State<AppState>) -> Result<Json<Vec<DeckSummar
                 0.0
             };
             Ok(DeckSummary {
+                card_quantities: quantities.remove(&r.get_i64(0)).unwrap_or_default(),
                 id: r.get_i64(0),
                 name: r.get_string(1),
                 oshi_product_id: r.get_opt_i64(2),
@@ -2169,7 +2182,12 @@ pub fn list_deck_presets_db(db: &Database) -> Result<Vec<DeckPresetSummary>> {
     let mut out = Vec::with_capacity(ids.len());
     for id in ids {
         if let Some(detail) = fetch_deck_preset_detail(db, id)? {
+            let mut card_quantities = HashMap::new();
+            for card in &detail.cards {
+                *card_quantities.entry(card.card_number.clone()).or_default() += card.quantity;
+            }
             out.push(DeckPresetSummary {
+                card_quantities,
                 id: detail.id,
                 name: detail.name,
                 preset_type: detail.preset_type,

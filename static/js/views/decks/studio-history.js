@@ -8,6 +8,7 @@ function cloneDeckSnapshot(deck) {
   return {
     oshiProductId: deck.oshiProductId ? Number(deck.oshiProductId) : null,
     oshiCard: deck.oshiCard ? { ...deck.oshiCard } : null,
+    unresolvedCodes: [...(deck.unresolvedCodes || [])],
     cards: Array.isArray(deck.cards) ? deck.cards.map((c) => ({ ...c })) : [],
   };
 }

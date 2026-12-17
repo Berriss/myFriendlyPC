@@ -1,3 +1,4 @@
+import { renderEnBadge } from "./en-restrictions-ui.js";
 import { escapeHtml, fmtMoney } from "../../core/formatters.js";
 import { hasPermission } from "../../core/roles.js";
 import { state } from "../../core/state.js";
@@ -185,6 +186,7 @@ export function renderDeckPresetsView() {
             </div>
           </div>
 
+          ${renderEnBadge(p)}
           <div class="preset-meta-chips">
             ${colors
               .map(

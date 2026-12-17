@@ -1,3 +1,4 @@
+import { renderEnWarnings } from "./en-restrictions-ui.js";
 import { actions } from "../../core/actions.js";
 import { apiFetch, showSnackbar } from "../../core/api.js";
 import { MAIN_GROUP_ORDER_RANK } from "../../core/constants.js";
@@ -326,6 +327,7 @@ export function renderDeckPreview(deck) {
   const titleEl = document.getElementById("preview-deck-title");
   if (titleEl) titleEl.textContent = deck.name || "Mazo";
 
+  document.getElementById("preview-en-warnings").innerHTML = renderEnWarnings(rules.enRestrictions);
   const pillEl = document.getElementById("preview-deck-legality-pill");
   if (pillEl) {
     pillEl.className = `deck-legality-pill ${rules.isLegal ? "legal-ok" : "legal-wip"}`;

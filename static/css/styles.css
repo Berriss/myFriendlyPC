@@ -2030,6 +2030,32 @@ textarea {
   color: var(--md-sys-color-on-surface-variant);
 }
 
+.deck-en-host:empty {
+  display: none;
+}
+
+.deck-en-badge,
+.deck-en-warning {
+  background: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container);
+  border-radius: var(--radius-md);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  padding: 8px 12px;
+}
+
+.deck-en-badge {
+  align-self: flex-start;
+  font-weight: 600;
+  padding: 3px 10px;
+}
+
+.deck-en-warning a {
+  color: inherit;
+  text-decoration: underline;
+}
+
 .deck-gallery-actions {
   display: flex;
   align-items: center;

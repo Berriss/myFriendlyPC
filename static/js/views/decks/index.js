@@ -1,3 +1,4 @@
+import { renderEnBadge } from "./en-restrictions-ui.js";
 import { actions } from "../../core/actions.js";
 import {
   apiFetch,
@@ -181,6 +182,7 @@ export function renderDecksList(decks) {
               </div>
             </div>
           </div>
+          ${renderEnBadge(d)}
           <div class="card-sub-meta">
             <span>Cobertura colección: <strong>${cov.toFixed(0)}%</strong></span>
             <span>Valor: <strong>${fmtMoney(d.estimatedCostUsd)}</strong></span>
@@ -441,20 +443,26 @@ export async function parseRawDeckInput(rawText) {
   let parsedDesc = "";
   let oshiCard = null;
   const importedEntries = [];
+  const unresolvedCodes = [];
+  const cache = new Map();
+  async function cachedResolve(code) {
+    const key = String(code || "").trim().toUpperCase();
+    if (!cache.has(key)) {
+      const card = await resolveCardForImport(code);
+      if (!card) unresolvedCodes.push(key);
+      cache.set(key, card);
+    }
+    return cache.get(key);
+  }
 
   if (trimmed.startsWith("{")) {
     const json = JSON.parse(trimmed);
     if (json.name) parsedName = String(json.name).slice(0, 120);
     if (json.description) parsedDesc = String(json.description).slice(0, 1000);
-    if (json.oshiProductId) {
-      oshiCard = await resolveCardForImport(json.oshiProductId);
-    } else if (json.oshiCardNumber) {
-      oshiCard = await resolveCardForImport(json.oshiCardNumber);
-    }
+    const oshi = json.oshiProductId || json.oshiCardNumber;
+    if (oshi) oshiCard = await cachedResolve(oshi);
     for (const row of json.cards || []) {
-      const card = row.productId
-        ? await resolveCardForImport(row.productId)
-        : await resolveCardForImport(row.cardNumber);
+      const card = await cachedResolve(row.productId || row.cardNumber);
       if (card) {
         importedEntries.push({
           card,
@@ -464,13 +472,6 @@ export async function parseRawDeckInput(rawText) {
       }
     }
   } else {
-    const cache = new Map();
-    const cachedResolve = async (code) => {
-      const key = String(code).toUpperCase();
-      if (!cache.has(key)) cache.set(key, await resolveCardForImport(code));
-      return cache.get(key);
-    };
-
     for (const rawLine of trimmed.split(/\r?\n/)) {
       const line = rawLine.trim();
       if (!line || line.startsWith("//") || line.startsWith("#")) continue;
@@ -531,6 +532,7 @@ export async function parseRawDeckInput(rawText) {
   return {
     name: parsedName,
     description: parsedDesc,
+    unresolvedCodes,
     oshiCard,
     cards,
   };
@@ -547,6 +549,7 @@ export async function importDeckFromRawInput(rawText) {
   document.getElementById("deck-desc-input").value = parsed.description;
   if (parsed.oshiCard) selectOshiForDeck(parsed.oshiCard, { recordHistory: false });
   state.editingDeck.cards = parsed.cards;
+  state.editingDeck.unresolvedCodes = parsed.unresolvedCodes;
 
   resetEditingDeckHistory();
   setDeckDirty(true);

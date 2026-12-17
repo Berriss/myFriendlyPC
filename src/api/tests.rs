@@ -75,3 +75,55 @@ fn purchase_price_rejects_non_numeric_values() {
         assert!(serde_json::from_str::<UpsertCollectionRequest>(payload).is_err());
     }
 }
+
+#[tokio::test]
+async fn gallery_counts_printings_per_deck_and_keeps_unknown_numbers() {
+    let tmp = tempfile::tempdir().unwrap();
+    let db = Database::open(tmp.path().join("gallery.db")).unwrap();
+    crate::db::init_schema(&db).unwrap();
+    db.execute_batch(
+        "INSERT INTO editions (group_id, name) VALUES (1, 'Test');
+         INSERT INTO cards (product_id, group_id, edition_name, name, clean_name, card_number)
+         VALUES (1, 1, 'Test', 'A', 'A', 'hBP01-030'),
+                (2, 1, 'Test', 'B', 'B', 'hBP01-030'),
+                (3, 1, 'Test', 'C', 'C', '');",
+    )
+    .unwrap();
+    let state = AppState {
+        db,
+        resources_dir: tmp.path().to_owned(),
+        shutdown_notify: Arc::new(Notify::new()),
+    };
+    for ids in [vec![1, 2, 3], vec![1]] {
+        let cards: Vec<_> = ids
+            .into_iter()
+            .map(|product_id| crate::models::DeckCardInput {
+                product_id,
+                quantity: 1,
+                zone: "main".into(),
+            })
+            .collect();
+        let request = SaveDeckRequest {
+            name: format!("Test {}", cards.len()),
+            oshi_product_id: None,
+            description: None,
+            cards: Some(cards),
+        };
+        let _ = create_deck(State(state.clone()), Json(request))
+            .await
+            .unwrap();
+    }
+    let Json(decks) = list_decks(State(state)).await.unwrap();
+    assert_eq!(decks.len(), 2);
+    for deck in decks {
+        let counts = deck.card_quantities;
+        match deck.main_count {
+            3 => {
+                assert_eq!(counts["hBP01-030"], 2);
+                assert_eq!(counts[""], 1);
+            }
+            1 => assert_eq!(counts["hBP01-030"], 1),
+            _ => panic!("Unexpected gallery count"),
+        }
+    }
+}

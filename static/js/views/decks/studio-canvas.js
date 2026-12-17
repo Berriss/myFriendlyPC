@@ -1,3 +1,4 @@
+import { renderEnWarnings } from "./en-restrictions-ui.js";
 import { actions } from "../../core/actions.js";
 import { escapeHtml, fmtMoney, formatEffectTextHtml, wishHeartSvg } from "../../core/formatters.js";
 import { state } from "../../core/state.js";
@@ -338,6 +339,8 @@ export function renderDeckCanvas(deck, callbacks = {}) {
     cheerBar.classList.toggle("is-over", rules.cheerCount > 20);
   }
 
+  document.getElementById("studio-en-warnings").innerHTML = renderEnWarnings(rules.enRestrictions);
+
   // Legality box
   const statusEl = document.getElementById("deck-legality-status");
   const hintsEl = document.getElementById("deck-validation-hints");
@@ -348,7 +351,7 @@ export function renderDeckCanvas(deck, callbacks = {}) {
       statusEl.textContent = "Revisar reglas del mazo";
     } else if (rules.isLegal) {
       statusEl.classList.add("is-legal");
-      statusEl.textContent = "✓ Mazo legal y listo (1 Oshi · 50 Main · 20 Cheer)";
+      statusEl.textContent = "✓ Estructura completa (1 Oshi · 50 Main · 20 Cheer)";
     } else {
       statusEl.classList.add("is-wip");
       statusEl.textContent = "En construcción (Estándar: 1 Oshi · 50 Main · 20 Cheer)";
@@ -550,6 +553,7 @@ export function renderDeckStatsModalContent(deck, { onAdjustCard } = {}) {
         ? `<ul class="deck-validation-hints" style="margin-bottom:14px;">${[...rules.violations, ...rules.hints].map((x) => `<li>${escapeHtml(x)}</li>`).join("")}</ul>`
         : ""
     }
+    ${renderEnWarnings(rules.enRestrictions)}
     <div class="deck-stats-charts">
       <section class="deck-stats-card">
         <div class="deck-stats-card-head">

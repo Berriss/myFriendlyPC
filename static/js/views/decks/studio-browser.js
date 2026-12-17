@@ -295,10 +295,11 @@ export function renderDeckBrowserCards(pageData, callbacks = {}) {
       const inDeck = inDeckQty > 0;
       const owned = Number(card.totalOwned || 0);
       const isLimited = isLimitedSupportCard(card);
+      const bulkHint = card.cardType === "Cheer" ? " (Shift: +5)" : canQuickFillMax4(card) ? " (Shift: ×4)" : "";
       const artTitle =
         card.cardType === "Oshi Holomem"
           ? "Clic izquierdo: elegir Oshi · Clic derecho: quitar si está seleccionada"
-          : "Clic izquierdo: +1 (Shift: ×4 / +5) · Clic derecho: −1 (Shift: quitar todas)";
+          : `Clic izquierdo: +1${bulkHint} · Clic derecho: −1 (Shift: quitar todas)`;
       return `
         <article class="deck-pick-card ${inDeck ? "in-deck" : ""}" data-browser-pid="${card.productId}">
           <div class="deck-pick-art" data-zoom-pid="${card.productId}" title="${artTitle}">

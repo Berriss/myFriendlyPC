@@ -1,3 +1,4 @@
+import { renderEnWarnings } from "./en-restrictions-ui.js";
 import { actions } from "../../core/actions.js";
 import { apiFetch, showSnackbar } from "../../core/api.js";
 import { escapeHtml, fmtMoney } from "../../core/formatters.js";
@@ -78,7 +79,7 @@ function renderPresetRecipeSummary() {
   if (!host) return;
 
   const hasCards = Boolean(draft.oshiProductId || (draft.cards && draft.cards.length));
-  if (!hasCards) {
+  if (!hasCards && !draft.unresolvedCodes?.length) {
     host.innerHTML = `
       <div class="preset-recipe-empty muted-text">
         Todavía no has cargado una receta. Usa <strong>Mis Mazos</strong>, importa un código de <strong>Bushiroad Deck Log</strong> o pega una lista/JSON arriba.
@@ -117,6 +118,7 @@ function renderPresetRecipeSummary() {
         </div>
         <button id="preset-clear-recipe-btn" class="text-btn danger" type="button">Limpiar receta</button>
       </div>
+      ${renderEnWarnings(rules.enRestrictions)}
     </div>`;
 
   document.getElementById("preset-clear-recipe-btn")?.addEventListener("click", () => {
@@ -124,7 +126,8 @@ function renderPresetRecipeSummary() {
   });
 }
 
-function applyRecipeUpdate({ oshiCard = null, cards = [] } = {}, markDirty = true) {
+function applyRecipeUpdate({ oshiCard = null, cards = [], unresolvedCodes = [] } = {}, markDirty = true) {
+  draft.unresolvedCodes = unresolvedCodes;
   draft.oshiProductId = oshiCard ? Number(oshiCard.productId) : null;
   draft.oshiCard = oshiCard ? { ...oshiCard } : null;
   draft.cards = Array.isArray(cards) ? cards.map((c) => ({ ...c })) : [];
@@ -352,10 +355,7 @@ async function handleImportDeckLog() {
     const regEl = document.getElementById("preset-decklog-region-input");
     if (regEl && res.region) regEl.value = res.region;
 
-    applyRecipeUpdate(
-      { oshiCard: res.oshiCard || null, cards: res.cards || [] },
-      true
-    );
+    applyRecipeUpdate(res);
 
     const unresolved = Array.isArray(res.unresolvedCodes) ? res.unresolvedCodes : [];
     if (unresolved.length) {
@@ -396,10 +396,7 @@ async function handleParseRawRecipe() {
     if (nameEl && !nameEl.value.trim() && parsed.name && parsed.name !== "Mazo importado") {
       nameEl.value = parsed.name;
     }
-    applyRecipeUpdate(
-      { oshiCard: parsed.oshiCard || null, cards: parsed.cards || [] },
-      true
-    );
+    applyRecipeUpdate(parsed);
     showSnackbar(`Lista cargada (${draft.cards.length} líneas de cartas).`);
   } catch (err) {
     showSnackbar(`Error procesando lista/JSON: ${err.message}`);
