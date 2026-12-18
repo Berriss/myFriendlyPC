@@ -2461,15 +2461,22 @@
         throw new Error(msg);
       }
       const rawRes = await res.json();
+      const lines = Array.isArray(rawRes.lines) ? rawRes.lines : [];
+      const gameTitleId = rawRes.gameTitleId ?? rawRes.game_title_id ?? null;
+      const oshiLine = lines.find((l) => l && l.zone === "oshi");
+      const effectiveOshiNumber = rawRes.oshiCardNumber || (oshiLine ? oshiLine.cardNumber : "");
       const unresolvedCodes = [];
-      const oshiCard = rawRes.oshiCardNumber
-        ? resolveCardByNumber(rawRes.oshiCardNumber, "oshi", 1)
+      const oshiCard = effectiveOshiNumber
+        ? resolveCardByNumber(effectiveOshiNumber, "oshi", 1)
         : null;
-      if (rawRes.oshiCardNumber && !oshiCard) {
-        unresolvedCodes.push(rawRes.oshiCardNumber);
+      if (effectiveOshiNumber && !oshiCard) {
+        unresolvedCodes.push(effectiveOshiNumber);
       }
+      const sourceCards = Array.isArray(rawRes.cards)
+        ? rawRes.cards
+        : lines.filter((l) => l && l.zone !== "oshi");
       const resolvedCards = [];
-      for (const entry of rawRes.cards || []) {
+      for (const entry of sourceCards) {
         const zone = entry.zone === "cheer" ? "cheer" : "main";
         const found = resolveCardByNumber(entry.cardNumber, zone, Number(entry.quantity || 1));
         if (found) resolvedCards.push(found);
@@ -2479,8 +2486,10 @@
         code: String(rawRes.code || ""),
         region: String(rawRes.region || "en"),
         title: String(rawRes.title || ""),
+        gameTitleId,
         oshiCard,
         cards: resolvedCards,
+        lines,
         unresolvedCodes,
       };
     }

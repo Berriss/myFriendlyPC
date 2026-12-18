@@ -520,3 +520,26 @@ test("Paridad con catálogo real local vs proyección sin producto 707411", () =
   assert.equal(cloudRes.zoneTotals.main.coveredQty, 4);
   assert.equal(cloudRes.zoneTotals.main.missingQty, 2);
 });
+
+test("G4-regression: acepta diferencia de extensión (.png vivo vs .webp índice) y rechaza stem distinto", () => {
+  const recipeOk = makeRecipe(
+    [
+      { card_number: "hBP05-074", manage_id: 1231, rare: "C", img: "hBP05/EN_hBP05-074_C.png", num: 2 },
+    ],
+    "EXTOK"
+  );
+  const resOk = resolveDeckLogRecipe(recipeOk, buildSyntheticIndex(), buildSyntheticCatalog(), {});
+  assert.equal(resOk.complete, true);
+  assert.equal(resOk.pending.length, 0);
+
+  const recipeMismatch = makeRecipe(
+    [
+      { card_number: "hBP05-074", manage_id: 1354, rare: "S", img: "hBP05/WRONG_ART.png", num: 2 },
+    ],
+    "EXTBAD"
+  );
+  const resMismatch = resolveDeckLogRecipe(recipeMismatch, buildSyntheticIndex(), buildSyntheticCatalog(), {});
+  assert.equal(resMismatch.complete, false);
+  assert.equal(resMismatch.pending.length, 1);
+  assert.equal(resMismatch.pending[0].reason, "contradictory_image_ref");
+});

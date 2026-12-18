@@ -587,14 +587,30 @@ pub struct ImportDeckLogRequest {
     pub region: Option<String>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct DeckLogLine {
+    pub zone: String,
+    pub card_number: String,
+    pub quantity: i64,
+    #[serde(rename = "manage_id")]
+    pub manage_id: String,
+    pub rare: String,
+    pub img: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ImportDeckLogResponse {
     pub code: String,
     pub region: String,
     pub title: String,
+    #[serde(default)]
+    pub game_title_id: Option<i64>,
     pub oshi_card: Option<DeckCardItem>,
     pub cards: Vec<DeckCardItem>,
+    #[serde(default)]
+    pub lines: Vec<DeckLogLine>,
     pub unresolved_codes: Vec<String>,
 }
 

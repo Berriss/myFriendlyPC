@@ -54,6 +54,10 @@ function isPlainObject(value) {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
+function normalizeImageRefStem(ref) {
+  return String(ref || "").trim().replace(/\.(png|webp|jpe?g)$/i, "");
+}
+
 function emptyZoneStat() {
   return { sourceQty: 0, assignedQty: 0, coveredQty: 0, missingQty: 0, pendingQty: 0 };
 }
@@ -294,7 +298,7 @@ function evaluateCandidateEligibility(entry, line, index, activeByPid) {
   activeCandidates.sort(compareCandidates);
 
   const artRef = typeof entry.art?.ref === "string" ? entry.art.ref.trim() : "";
-  if (artRef && artRef !== line.img.trim()) {
+  if (artRef && normalizeImageRefStem(artRef) !== normalizeImageRefStem(line.img)) {
     return {
       ok: false,
       reason: "contradictory_image_ref",

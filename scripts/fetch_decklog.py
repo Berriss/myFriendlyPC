@@ -81,9 +81,49 @@ def parse_decklog_payload(payload: Any, code: str, region: str) -> dict[str, Any
         raise ValueError("Respuesta inesperada desde Bushiroad Deck Log.")
 
     title = str(payload.get("title") or "").strip()
+    raw_gtid = payload.get("game_title_id")
+    game_title_id: int | None = None
+    if not isinstance(raw_gtid, bool) and raw_gtid is not None:
+        try:
+            game_title_id = int(raw_gtid)
+        except (TypeError, ValueError):
+            game_title_id = None
+
     p_list = payload.get("p_list") if isinstance(payload.get("p_list"), list) else []
     main_list = payload.get("list") if isinstance(payload.get("list"), list) else []
     sub_list = payload.get("sub_list") if isinstance(payload.get("sub_list"), list) else []
+
+    lines: list[dict[str, Any]] = []
+
+    def append_raw_line(item: Any, zone_name: str) -> None:
+        if not isinstance(item, dict):
+            return
+        cn = str(item.get("card_number") or "").strip()
+        if not cn:
+            return
+        try:
+            qty = int(item.get("num") if item.get("num") is not None else (item.get("_num") or 1))
+        except (TypeError, ValueError):
+            qty = 1
+        if qty <= 0:
+            return
+        lines.append(
+            {
+                "zone": zone_name,
+                "cardNumber": cn,
+                "quantity": qty,
+                "manage_id": str(item.get("manage_id") if item.get("manage_id") is not None else "").strip(),
+                "rare": str(item.get("rare") or "").strip(),
+                "img": str(item.get("img") or "").strip(),
+            }
+        )
+
+    for item in p_list:
+        append_raw_line(item, "oshi")
+    for item in main_list:
+        append_raw_line(item, "main")
+    for item in sub_list:
+        append_raw_line(item, "cheer")
 
     oshi_card_number = ""
     for item in p_list:
@@ -144,8 +184,10 @@ def parse_decklog_payload(payload: Any, code: str, region: str) -> dict[str, Any
         "code": code,
         "region": region,
         "title": title,
+        "gameTitleId": game_title_id,
         "oshiCardNumber": oshi_card_number,
         "cards": cards,
+        "lines": lines,
     }
 
 

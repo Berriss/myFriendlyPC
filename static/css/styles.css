@@ -13130,6 +13130,309 @@ body.is-deck-dragging-remove .deck-browser-pane.is-drop-hover .deck-remove-dropz
   }
 }
 
+/* ================= DECK LOG EN IMPORT MODAL & PREVIEW ================= */
+.decklog-import-sheet {
+  max-width: 780px;
+}
+
+.decklog-import-tabs {
+  margin-bottom: 14px;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.decklog-proxy-notice {
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--ui-outlined-border);
+  background: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface);
+  font-size: 0.84rem;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.decklog-input-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.decklog-input-row input {
+  flex: 1 1 260px;
+  min-width: 0;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-lowest);
+  color: var(--md-sys-color-on-surface);
+}
+
+.decklog-status {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 0.84rem;
+  font-weight: 600;
+  background: var(--md-sys-color-owned-tint);
+  color: var(--md-sys-color-owned-text);
+  border: 1px solid var(--md-sys-color-owned-border);
+}
+
+.decklog-status.is-error {
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+  border-color: var(--md-sys-color-error);
+}
+
+.decklog-manual-details {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-low);
+}
+
+.decklog-manual-details summary {
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--md-sys-color-primary);
+}
+
+.decklog-en-preview {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.decklog-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.decklog-preview-title {
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: var(--md-sys-color-on-surface);
+}
+
+.decklog-simplify-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--ui-chip-border);
+  background: var(--ui-chip-bg);
+  color: var(--ui-chip-fg);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.decklog-stats-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.decklog-stat-pill {
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 0.76rem;
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.decklog-stat-pill.is-ok {
+  background: var(--md-sys-color-owned-tint);
+  color: var(--md-sys-color-owned-text);
+  border-color: var(--md-sys-color-owned-border);
+}
+
+.decklog-stat-pill.is-warn {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #f59e0b;
+}
+
+[data-theme="dark"] .decklog-stat-pill.is-warn {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fde68a;
+  border-color: rgba(245, 158, 11, 0.55);
+}
+
+.decklog-stat-pill.is-error {
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+  border-color: var(--md-sys-color-error);
+}
+
+.decklog-diff-box,
+.decklog-pending-box {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-low);
+  font-size: 0.82rem;
+}
+
+.decklog-pending-box {
+  border-color: var(--md-sys-color-error);
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+}
+
+.decklog-diff-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.decklog-diff-item {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.decklog-diff-code {
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.decklog-kept-block {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--md-sys-color-outline-variant);
+}
+
+.decklog-groups-scroll {
+  max-height: 280px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 4px;
+}
+
+.decklog-zone-title {
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--md-sys-color-on-surface-variant);
+  margin-bottom: 4px;
+}
+
+.decklog-cards-mini-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.decklog-card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-lowest);
+}
+
+.decklog-card-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.decklog-qty-pill {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--ui-tonal-bg);
+  color: var(--ui-tonal-fg);
+}
+
+.decklog-card-name {
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.decklog-card-meta {
+  font-size: 0.74rem;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.decklog-card-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.decklog-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+}
+
+.decklog-pill.is-ok,
+.decklog-pill.is-covered {
+  background: var(--md-sys-color-owned-tint);
+  color: var(--md-sys-color-owned-text);
+}
+
+.decklog-pill.is-missing,
+.decklog-pill.is-warn {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+[data-theme="dark"] .decklog-pill.is-missing,
+[data-theme="dark"] .decklog-pill.is-warn {
+  background: rgba(245, 158, 11, 0.22);
+  color: #fde68a;
+}
+
+@media (max-width: 899px) {
+  .decklog-import-tabs {
+    width: 100%;
+  }
+
+  .decklog-import-tabs .seg-btn {
+    flex: 1 1 0;
+    text-align: center;
+    font-size: 0.78rem;
+  }
+
+  #decklog-en-input,
+  #decklog-manual-json-input {
+    font-size: 16px;
+  }
+}
+
 /* ================= PRINT TO PDF STYLES ================= */
 @media print {
   @page {

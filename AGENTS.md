@@ -8,7 +8,7 @@ Toda modificación, corrección o nueva funcionalidad en este repositorio **DEBE
 
 | Área | Estado y Punto de Entrada |
 |---|---|
-| **Frontend** | `49` ES Modules nativos sin bundler (`static/js/{core,components,views,main.js}`), `7` vistas (`catalog`, `collection`, `wishlist`, `decks`, `simulator`, `trading`, `audit`), `39` acciones en `core/actions.js`. |
+| **Frontend** | `54` ES Modules nativos sin bundler (`static/js/{core,components,views,main.js}`), `7` vistas (`catalog`, `collection`, `wishlist`, `decks`, `simulator`, `trading`, `audit`), `39` acciones en `core/actions.js`. |
 | **Cloud / Auth** | `static/js/firebase-config.js` + `static/js/firebase-cloud.js` + `firestore.rules` (Hosting: `https://hololive-ocg-tracker-sb.web.app`). |
 | **Backend Local** | Rust + Axum + SQLite 3 (`src/{main,lib,api,models,sanitizer,importer,db/*}.rs`, `127.0.0.1:8080`). |
 | **Datos SQLite** | `resources/hololive_ocg.db` — `10` tablas, `26` ediciones, `2.367` cartas, `115` mazos recomendados (`deck_presets`). |
@@ -21,16 +21,16 @@ Toda modificación, corrección o nueva funcionalidad en este repositorio **DEBE
 ### Reglas técnicas no negociables
 - **ES Modules nativos del navegador (`<script type="module">`):** Cero bundlers y cero toolchain Node/Vite. Todo `import` relativo debe incluir la extensión explícita `.js`.
 - **Integración Firebase clásica:** Mantener `static/js/firebase-config.js` y `static/js/firebase-cloud.js` como `<script>` clásicos en `static/index.html` inmediatamente antes de `<script type="module" src="/js/main.js?v=...">`. Al modificar HTML, JS o CSS de `static/`, actualizar el query param `?v=YYYYMMDD-N` correspondiente en `static/index.html`.
-- **Sin dependencias circulares (DAG estricto por capas — 49 ES Modules activos):**
+- **Sin dependencias circulares (DAG estricto por capas — 54 ES Modules activos):**
   ```text
   core/  <──  components/  <──  views/  <──  main.js
   ```
   1. `static/js/core/` (**10 módulos**): `actions.js`, `api.js`, `constants.js`, `currency.js`, `formatters.js`, `privacy.js`, `roles.js`, `state.js`, `theme.js`, `valuation.js`. Utilidades puras, estado, roles, privacidad, tema, moneda, valoración vendible y cliente API. **Prohibido importar `components/` o `views/`.**
   2. `static/js/components/` (**2 módulos**): `card-ui.js`, `card-modal.js` (`card-modal.js` → `card-ui.js` sin ciclos). Solo importan desde `core/` (y `components/` en DAG).
-  3. `static/js/views/` (**36 módulos**): solo importan desde `core/` y `components/`. **Prohibido importar entre vistas hermanas.**
+  3. `static/js/views/` (**41 módulos**): solo importan desde `core/` y `components/`. **Prohibido importar entre vistas hermanas.**
      - Vistas simples (`5`): `kpis.js`, `catalog.js`, `collection.js`, `wishlist-pdf.js`, `audit.js`.
      - Submódulos de dominio (`rules` / utilidades puras ← UI / subvistas ← `index.js`):
-       - `views/decks/` (`19`): `wishlist.js`, `rules.js`, `charts.js`, `presets-rules.js`, `studio-history.js`, `deck-pdf-rules.js`, `compare-rules.js`, `preset-pickers.js`, `presets.js`, `preview.js`, `deck-pdf.js`, `compare.js`, `studio-compare.js`, `studio-dnd.js`, `studio-canvas.js`, `studio-browser.js`, `studio.js`, `preset-editor.js`, `index.js` (`rules` / `charts` / `presets-rules` / `studio-history` / `deck-pdf-rules` ← `compare-rules` / `wishlist` ← `compare` / `studio-compare` / `preset-pickers` / `presets` / `preview` / `deck-pdf` / `studio-dnd` / `studio-canvas` / `studio-browser` ← `studio` / `preset-editor` ← `index`).
+       - `views/decks/` (`24`): `en-restrictions.js`, `en-restrictions-ui.js`, `decklog-resolver.js`, `decklog-simplify.js`, `wishlist.js`, `rules.js`, `charts.js`, `presets-rules.js`, `studio-history.js`, `deck-pdf-rules.js`, `compare-rules.js`, `preset-pickers.js`, `presets.js`, `preview.js`, `deck-pdf.js`, `compare.js`, `studio-compare.js`, `studio-dnd.js`, `studio-canvas.js`, `studio-browser.js`, `decklog-import-ui.js`, `studio.js`, `preset-editor.js`, `index.js` (`en-restrictions` / `decklog-resolver` ← `en-restrictions-ui` / `decklog-simplify` / `rules` / `charts` / `presets-rules` / `studio-history` / `deck-pdf-rules` ← `compare-rules` / `wishlist` ← `compare` / `studio-compare` / `preset-pickers` / `presets` / `preview` / `deck-pdf` / `studio-dnd` / `studio-canvas` / `studio-browser` / `decklog-import-ui` ← `studio` / `preset-editor` ← `index`).
        - `views/simulator/` (`5`): `effects.js`, `engine.js`, `key-pieces.js`, `board-ui.js`, `index.js` (`effects` ← `engine` ← `key-pieces` ← `board-ui` ← `index`).
        - `views/trading/` (`4`): `rules.js`, `picker.js`, `editor.js`, `index.js` (`rules` ← `picker` / `editor` ← `index`).
        - `views/wishlist/` (`3`): `rules.js`, `picker.js`, `index.js` (`rules` ← `picker` ← `index`).

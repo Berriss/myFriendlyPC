@@ -18,6 +18,10 @@ import {
   renderDeckCompareView,
 } from "./compare.js";
 import {
+  bindDeckLogImportEvents,
+  resetDeckLogImportModalState,
+} from "./decklog-import-ui.js";
+import {
   bindPresetEditorEvents,
   closeDeckPresetEditor,
   openDeckPresetEditor,
@@ -762,6 +766,7 @@ export function bindDecksEvents() {
   document.getElementById("open-deck-import-btn")?.addEventListener("click", () => {
     const ta = document.getElementById("deck-import-text");
     if (ta) ta.value = "";
+    resetDeckLogImportModalState();
     document.getElementById("deck-import-modal")?.classList.remove("hidden");
   });
   document.getElementById("deck-import-close")?.addEventListener("click", () => {
@@ -792,4 +797,6 @@ export function bindDecksEvents() {
       btn.textContent = "Importar en editor";
     }
   });
+
+  bindDeckLogImportEvents();
 }

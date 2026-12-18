@@ -127,3 +127,45 @@ async fn gallery_counts_printings_per_deck_and_keeps_unknown_numbers() {
         }
     }
 }
+
+#[test]
+fn decklog_response_preserves_manage_id_text_and_distinct_printings() {
+    let script_json = r#"{
+        "code": "3WACT",
+        "region": "en",
+        "title": "Test Deck",
+        "gameTitleId": 8,
+        "oshiCardNumber": "hBP06-003",
+        "cards": [
+            { "cardNumber": "hBP05-074", "zone": "main", "quantity": 3 }
+        ],
+        "lines": [
+            { "zone": "oshi", "cardNumber": "hBP06-003", "quantity": 1, "manage_id": "1449", "rare": "OSR", "img": "hBP06/EN_hBP06-003_OSR.webp" },
+            { "zone": "main", "cardNumber": "hBP05-074", "quantity": 1, "manage_id": "1231", "rare": "C", "img": "hBP05/EN_hBP05-074_C.webp" },
+            { "zone": "main", "cardNumber": "hBP05-074", "quantity": 1, "manage_id": "1702", "rare": "C", "img": "hSD12/EN_hBP05-074_C_02.webp" },
+            { "zone": "main", "cardNumber": "hBP05-074", "quantity": 1, "manage_id": "1354", "rare": "S", "img": "hBP05/EN_hBP05-074_S.webp" }
+        ]
+    }"#;
+    let parsed: DeckLogScriptOutput = serde_json::from_str(script_json).expect("deserialize script json");
+    assert_eq!(parsed.game_title_id, Some(8));
+    assert_eq!(parsed.lines.len(), 4);
+    assert_eq!(parsed.lines[1].manage_id, "1231");
+    assert_eq!(parsed.lines[2].manage_id, "1702");
+    assert_eq!(parsed.lines[3].manage_id, "1354");
+
+    let resp = ImportDeckLogResponse {
+        code: parsed.code,
+        region: parsed.region,
+        title: parsed.title,
+        game_title_id: parsed.game_title_id,
+        oshi_card: None,
+        cards: vec![],
+        lines: parsed.lines,
+        unresolved_codes: vec![],
+    };
+    let serialized = serde_json::to_value(&resp).expect("serialize response");
+    assert_eq!(serialized["gameTitleId"], 8);
+    assert_eq!(serialized["lines"][1]["manage_id"], "1231");
+    assert_eq!(serialized["lines"][2]["cardNumber"], "hBP05-074");
+    assert_eq!(serialized["lines"][3]["rare"], "S");
+}

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Hololive OCG Tracker — Colección &amp; Catálogo</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <link rel="stylesheet" href="/css/styles.css?v=20261217-1" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261218-1" />
 </head>
 <body>
   <div class="app-shell">
@@ -1637,7 +1637,7 @@
 
   <!-- Deck Import Modal -->
   <div id="deck-import-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="deck-import-title">
-    <div class="modal-sheet modal-sheet-compact">
+    <div class="modal-sheet modal-sheet-compact decklog-import-sheet">
       <div class="modal-header">
         <div>
           <span class="modal-kicker">Constructor de Mazos</span>
@@ -1648,22 +1648,68 @@
         </button>
       </div>
       <div class="modal-body">
-        <p class="muted-text" style="margin-top:0;">
-          Pega una lista por código de carta (<code>4 hBP01-009</code>, <code>1 hBP01-001</code>) o sube un respaldo <code>.json</code> exportado desde hOCG Tracker.
-        </p>
-        <div class="action-row" style="margin-bottom:10px;">
-          <label class="outlined-btn file-label">
-            Cargar archivo .json / .txt
-            <input id="deck-import-file" type="file" accept=".json,.txt,application/json,text/plain" hidden />
-          </label>
+        <div class="segmented-view decklog-import-tabs" role="tablist" aria-label="Fuente de importación">
+          <button class="seg-btn active" data-deck-import-tab="list" type="button" aria-pressed="true">Lista / JSON</button>
+          <button class="seg-btn" data-deck-import-tab="decklog" type="button" aria-pressed="false">Bushiroad Deck Log (EN)</button>
         </div>
-        <div class="field-group">
-          <label for="deck-import-text">Contenido del mazo</label>
-          <textarea id="deck-import-text" rows="8" placeholder="Nombre: Mi Mazo&#10;Oshi: hBP01-001&#10;4 hBP01-009&#10;4 hBP01-011&#10;20 hY01-001"></textarea>
+
+        <div id="deck-import-pane-list">
+          <p class="muted-text" style="margin-top:0;">
+            Pega una lista por código de carta (<code>4 hBP01-009</code>, <code>1 hBP01-001</code>) o sube un respaldo <code>.json</code> exportado desde hOCG Tracker.
+          </p>
+          <div class="action-row" style="margin-bottom:10px;">
+            <label class="outlined-btn file-label">
+              Cargar archivo .json / .txt
+              <input id="deck-import-file" type="file" accept=".json,.txt,application/json,text/plain" hidden />
+            </label>
+          </div>
+          <div class="field-group">
+            <label for="deck-import-text">Contenido del mazo</label>
+            <textarea id="deck-import-text" rows="8" placeholder="Nombre: Mi Mazo&#10;Oshi: hBP01-001&#10;4 hBP01-009&#10;4 hBP01-011&#10;20 hY01-001"></textarea>
+          </div>
+          <div class="action-row end" style="margin-top:14px;">
+            <button id="deck-import-cancel-btn" class="outlined-btn" type="button">Cancelar</button>
+            <button id="deck-import-confirm-btn" class="filled-btn" type="button">Importar en editor</button>
+          </div>
         </div>
-        <div class="action-row end" style="margin-top:14px;">
-          <button id="deck-import-cancel-btn" class="outlined-btn" type="button">Cancelar</button>
-          <button id="deck-import-confirm-btn" class="filled-btn" type="button">Importar en editor</button>
+
+        <div id="deck-import-pane-decklog" class="hidden">
+          <div id="decklog-web-proxy-notice" class="decklog-proxy-notice hidden">
+            <strong>Consulta directa web pendiente (etapa G5)</strong>
+            <span>En modo Web (Firebase), la consulta en vivo de códigos Bushiroad requiere el proxy Cloudflare. Mientras tanto puedes pegar abajo el JSON normalizado o usar la pestaña Lista / JSON.</span>
+            <div>
+              <button id="decklog-switch-to-list-btn" class="outlined-btn" type="button">Volver a Lista / JSON</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="decklog-en-input">Código o URL de Bushiroad Deck Log (solo EN)</label>
+            <div class="decklog-input-row">
+              <input id="decklog-en-input" type="text" placeholder="Ej. 3WACT o https://decklog-en.bushiroad.com/view/3WACT" autocomplete="off" />
+              <button id="decklog-fetch-btn" class="filled-btn" type="button">Traer receta</button>
+              <button id="decklog-refresh-btn" class="outlined-btn" type="button" disabled title="Refrescar desde Bushiroad ignorando caché de sesión">↻ Refrescar</button>
+            </div>
+          </div>
+
+          <div id="decklog-en-status" class="decklog-status hidden" role="status"></div>
+
+          <details id="decklog-manual-json-details" class="decklog-manual-details">
+            <summary>Pegar JSON normalizado (opcional / respaldo)</summary>
+            <div class="field-group" style="margin-top:8px;">
+              <label for="decklog-manual-json-input">Payload JSON normalizado (<code>title</code>, <code>gameTitleId: 8</code>, <code>lines</code>)</label>
+              <textarea id="decklog-manual-json-input" rows="4" placeholder='{"title":"...","code":"3WACT","region":"en","gameTitleId":8,"lines":[...]}'></textarea>
+            </div>
+            <div class="action-row end" style="margin-top:8px;">
+              <button id="decklog-manual-json-preview-btn" class="tonal-btn" type="button">Previsualizar JSON</button>
+            </div>
+          </details>
+
+          <div id="decklog-en-preview" class="decklog-en-preview hidden"></div>
+
+          <div class="action-row end" style="margin-top:14px;">
+            <button id="decklog-en-cancel-btn" class="outlined-btn" type="button">Cancelar</button>
+            <button id="decklog-open-studio-btn" class="filled-btn" type="button" disabled>Abrir en Studio</button>
+          </div>
         </div>
       </div>
     </div>
@@ -2195,7 +2241,7 @@
   <div id="wishlist-pdf-print-root" class="wpdf-print-root" aria-hidden="true"></div>
 
   <script src="/js/firebase-config.js?v=20261121-2"></script>
-  <script src="/js/firebase-cloud.js?v=20261217-1"></script>
-  <script type="module" src="/js/main.js?v=20261217-1"></script>
+  <script src="/js/firebase-cloud.js?v=20261218-1"></script>
+  <script type="module" src="/js/main.js?v=20261218-1"></script>
 </body>
 </html>

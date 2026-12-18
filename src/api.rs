@@ -3,7 +3,7 @@ use crate::importer;
 use crate::models::{
     AdjustCollectionRequest, AuditReport, CardFilterParams, CardRecord, CardWithCollection,
     CardsPageResponse, CollectionEntry, CollectionExportPayload, ColorBreakdown, DeckCardItem,
-    DeckDetail, DeckPresetDetail, DeckPresetMulliganInput, DeckPresetMulliganItem,
+    DeckDetail, DeckLogLine, DeckPresetDetail, DeckPresetMulliganInput, DeckPresetMulliganItem,
     DeckPresetMulliganStored, DeckPresetReplacementInput, DeckPresetReplacementItem,
     DeckPresetReplacementStored, DeckPresetSummary, DeckSummary, EditionStats,
     ExchangeRateConfig, FacetCount, FilterFacets, ImportDeckLogRequest, ImportDeckLogResponse,
@@ -2454,8 +2454,12 @@ struct DeckLogScriptOutput {
     code: String,
     region: String,
     title: String,
+    #[serde(default)]
+    game_title_id: Option<i64>,
     oshi_card_number: String,
     cards: Vec<DeckLogScriptCard>,
+    #[serde(default)]
+    lines: Vec<DeckLogLine>,
 }
 
 async fn import_decklog(
@@ -2546,8 +2550,10 @@ async fn import_decklog(
         code: parsed.code,
         region: parsed.region,
         title: parsed.title,
+        game_title_id: parsed.game_title_id,
         oshi_card,
         cards,
+        lines: parsed.lines,
         unresolved_codes,
     }))
 }
