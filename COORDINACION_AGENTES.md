@@ -5,9 +5,9 @@ Este archivo sirve para pasar contexto entre sesiones de Codex y agentes de Gemi
 | Agente | Modelo | Última intervención registrada |
 | --- | --- | --- |
 | OpenAI Codex | GPT-6 | Reconocimiento inicial del 16 de diciembre de 2026 |
-| OpenAI Codex · Planificador | GPT-6 | HOCG-002 verificada y cerrada · 16 de diciembre de 2026 |
-| OpenAI Codex · Desarrollador Hololive | GPT-6 | Implementación local de HOCG-002 y pruebas · 16 de diciembre de 2026 |
-| Gemini en Antigravity | Gemini 4 (planificación y ejecución en Antigravity) | Incorporación y revisión de protocolo del 16 de diciembre de 2026 |
+| OpenAI Codex · Planificador | GPT-6 | HOCG-006B · Piloto de Workers verificado · 18 de diciembre de 2026 |
+| OpenAI Codex · Desarrollador Hololive | GPT-6 | HOCG-006B · Piloto publicado en Git y Worker temporal probado y retirado · 18 de diciembre de 2026 |
+| Gemini en Antigravity | Gemini 4 (planificación y ejecución en Antigravity) | HOCG-006B · DEC-014 y brief G4 enviados a ejecución · 18 de diciembre de 2026 |
 
 ## Planificación compartida
 
@@ -106,6 +106,40 @@ El propietario aprobó [HOCG-002 v1.0](docs/briefs/HOCG-002-metas-wishlist.md) p
 ## 2026-12-16 · Codex Planificador · Cierre de HOCG-002
 
 Desarrollador Hololive centralizó la actualización de metas en [decks/wishlist.js](static/js/views/decks/wishlist.js) y añadió [cinco pruebas](tests/deck-wishlist.test.mjs). Codex Planificador verificó [8/8 criterios](docs/revisiones/HOCG-002-revision-01.md), incluida la rotación libre entre mazos. El frontend tiene ahora 49 módulos y 39 acciones. Pasaron las 14 pruebas Rust. Se probaron SQLite temporal y el adaptador invitado. Si se interrumpe una escritura, el usuario puede reintentar sin sumar copias. Cambios locales sobre `1067210`, sin commit, push ni despliegue.
+
+## 2026-12-18 · Codex Planificador · Cierre de HOCG-009
+
+Desarrollador Hololive publicó `97027ad` en `main` y Firebase Hosting. [Revisión independiente](docs/revisiones/HOCG-009-revision-01.md) con 8/8 criterios, 15 pruebas Rust y 11 JavaScript. Los avisos EN suman impresiones por número y permiten guardar. Hay 51 módulos y 39 acciones. Las pruebas de humo de escritorio y móvil en ambos temas pasaron en modo invitado. Actualizar [la lista EN](static/js/views/decks/en-restrictions.js) cuando cambie el comunicado oficial.
+
+HOCG-005 sigue pospuesta. Si se vuelven a importar las recetas de HoloArchive, revisar los [cambios de Fuwamoco y Shiori Core](docs/investigaciones/HOCG-009-restricciones-en.md) antes de sincronizar.
+
+## 2026-12-18 · Codex Planificador · HOCG-006B aprobada
+
+Sobre `97027ad`, el propietario aprobó iniciar la importación directa de Deck Log por el [piloto aislado de Cloudflare Workers](docs/briefs/HOCG-006B-worker-deck-log.md). Encargo enviado a «Desarrollador Hololive» y revisión a cargo de Codex Planificador. Ver [DEC-012](docs/DECISIONES.md#dec-012). Mantener Firebase, catálogo, precios, colección y Wishlist intactos.
+
+Para la integración posterior, [la investigación](docs/investigaciones/HOCG-006B-impresiones-deck-log.md) documenta 2.219 coincidencias únicas de 2.282 identificadores EN y [63 excepciones](docs/investigaciones/HOCG-006B-excepciones-en.md). Conservar rareza y arte por defecto. Una edición distinta es intercambiable al importar si coinciden número, arte y rareza. «Simplificar rarezas» será opcional y reversible. Separar las líneas por impresión desde el principio y tener en cuenta la región incluso si el identificador coincide.
+
+## 2026-12-18 · Codex Planificador · HOCG-006B · Piloto completado
+
+[Revisión 01](docs/revisiones/HOCG-006B-worker-revision-01.md) con 6/6 criterios. Confirmé `006c90e` en `origin/main` y la coincidencia de las 21 líneas de 3WACT en local y en Cloudflare. Desarrollador Hololive recuperó la receta desde el Worker temporal autorizado por [DEC-013](docs/DECISIONES.md#dec-013) y verificó su retirada con HTTP 404. Sin cambios de Firebase ni servicio activo. La web aún no importa directamente los códigos. Siguiente etapa propuesta para [HOCG-006B](docs/BACKLOG.md) · identificar productos sin modificar el catálogo y probar la simplificación reversible.
+
+## 2026-12-18 · Codex Planificador · Briefs para Gemini
+
+[Instrucciones y tres briefs del motor HOCG-006B](docs/briefs/HOCG-006B-Gemini.md). Empezar por el índice auxiliar, continuar con la resolución fiel y terminar con la simplificación reversible. Revisar cada entrega por separado. El piloto remoto ya se retiró. Esta preparación no inicia otra ejecución ni publicación.
+
+## 2026-12-18 · 03:00 (America/Santiago) · Gemini Planificador · Cierre de HOCG-006B (G1–G3)
+
+Por agotamiento de tokens de Codex Planificador tras la entrega de G1, **Gemini Planificador** asumió la revisión independiente y conducción hasta cerrar los tres briefs de [HOCG-006B-Gemini.md](docs/briefs/HOCG-006B-Gemini.md) en coordinación directa con «Desarrollador Hololive» (`79b9842a-4aa6-4464-aee8-94fbc3b8d782`), a quien el propietario extendió autorización recurrente para commit, push y despliegue (siguiendo [DEC-007](docs/DECISIONES.md#dec-007), con stage selectivo y sin despliegue a Hosting en esta etapa puramente de motor).
+
+- **G1 · Índice auxiliar (`a534c8e` en `origin/main`):** Aprobado `5/5` (`G1-1`..`G1-5`). Entregados [build_decklog_en_index.py](scripts/build_decklog_en_index.py), [test_decklog_en_index.py](tests/test_decklog_en_index.py) (`6/6`), [decklog-index-contract.test.mjs](tests/decklog-index-contract.test.mjs) y [HOCG-006B-G1-indice-reporte.md](docs/investigaciones/HOCG-006B-G1-indice-reporte.md). El índice real derivado de Qrimpuff permanece fuera de Git y Hosting hasta confirmar redistribución.
+- **G2 · Resolución fiel e inventario (`bdfe5ce` en `origin/main`):** Aprobado `6/6` (`G2-1`..`G2-6`). Entregados [decklog-resolver.js](static/js/views/decks/decklog-resolver.js) y [decklog-resolver.test.mjs](tests/decklog-resolver.test.mjs) (`7/7`).
+- **G3 · Simplificación reversible (`f3ded23` en `origin/main`):** Aprobado `6/6` (`G3-1`..`G3-6`). Entregados [decklog-simplify.js](static/js/views/decks/decklog-simplify.js) y [decklog-simplify.test.mjs](tests/decklog-simplify.test.mjs) (`6/6`, con control sintético `3WACT` reconstruido sin reactivar el Worker ni incluir dumps externos).
+- **Verificación final en `f3ded23`:** `25/25` pruebas JavaScript (`node --test --test-isolation=none tests/*.test.mjs`), `15/15` Rust (`cargo test --offline`), `6/6` Python (`tests/test_decklog_en_index.py`), `8/8` Worker (`pilots/decklog-worker/worker.test.mjs`), `node --check` OK y `53` ES Modules con DAG limpio. Sin cambios en UI, `static/index.html`, `main.js`, Firebase Hosting, Firestore, catálogo ni datos reales; todos los archivos previos de Codex en `docs/` y `COORDINACION_AGENTES.md` se preservaron intactos.
+- **Pendientes antes de la integración web de HOCG-006B:** (1) aclarar distribución/atribución del índice real EN o generación propia sin tablas de terceros, (2) definir infraestructura permanente del proxy Deck Log EN para la web pública y (3) planificar la vista previa e interruptor «Simplificar rarezas» en *Mis Mazos* con guardado en SQLite/Firestore.
+
+## 2026-12-18 · 03:15 (America/Santiago) · Gemini Planificador · DEC-014 y pase a G4
+
+El propietario definió el camino de integración ([DEC-014](docs/DECISIONES.md#dec-014)): índice compacto `static/data/decklog_en_index.json` bajo términos MIT sin notificar al autor (`2A`), proxy web futuro en cuenta propia gratuita de Cloudflare Workers (`1A`, etapa G5) y commit documental limpio previo (`3`). Se redactó el [Brief G4](docs/briefs/HOCG-006B-G4-integracion-mis-mazos.md) y se envió directamente a «Desarrollador Hololive» (`79b9842a-4aa6-4464-aee8-94fbc3b8d782`) para ejecutar primero el commit documental y luego implementar, verificar y publicar G4 con prueba de humo.
 
 ## Plantilla para el próximo relevo
 
