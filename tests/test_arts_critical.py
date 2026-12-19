@@ -121,6 +121,15 @@ class TestCritical(unittest.TestCase):
             critical.apply_verified([altered], self.manifest)
             self.assertEqual(before, altered)
 
+    def test_scope_before_any_daily_or_local_write(self):
+        live = '{"737919":[]}'
+        with self.assertRaises(RuntimeError):
+            sync.verify_product_scope(live, '{"707383":[]}', False)
+        with self.assertRaises(RuntimeError):
+            sync.verify_product_scope(live, '{"737919":[],"707383":[]}', True)
+        sync.verify_product_scope(live, live, True)
+        sync.verify_product_scope(live, '{"737919":[],"999999":[]}', False)
+
     def test_daily_packing_twice_without_network(self):
         # Pure payload construction, never call main, fetch_all or push_to_firestore.
         with patch.object(sync.tcgcsv, 'apply_verified', lambda cards: None):

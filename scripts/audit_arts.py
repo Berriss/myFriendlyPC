@@ -293,7 +293,11 @@ def audit(cache, reference):
     sources = {'sqlite': sqlite_cards(), 'local': json.loads(local.read_bytes()),
                'static': json.loads(static.read_bytes()), 'cloud': cloud}
     snapshot = catalog(sources['sqlite'])
-    if not snapshot or any(catalog(cards) != snapshot for cards in sources.values()):
+    # During rollout each source may contain the baseline or its exact approved projection.
+    active = [dict(row) for row in snapshot.values()]
+    apply_verified(active)
+    allowed = (snapshot, catalog(active))
+    if not snapshot or any(catalog(cards) not in allowed for cards in sources.values()):
         raise ValueError('2nd source drift: review snapshots before generating rules')
     pages = read_pages(cache)
     rules, trace, pending = build_rules(snapshot, json.loads(reference.read_bytes()), pages)

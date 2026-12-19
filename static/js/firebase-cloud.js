@@ -947,7 +947,7 @@
     }
 
     const [cardsRes, groupsRes, rateRes] = await Promise.all([
-      fetch("/data/cards_cleaned.json"),
+      fetch("/data/cards_cleaned.json?v=20261219-5"),
       fetch("/data/groups.json"),
       fetch("/data/exchange_rate.json").catch(() => null),
     ]);

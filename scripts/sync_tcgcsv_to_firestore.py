@@ -170,11 +170,20 @@ def build_sync_payloads() -> dict[str, Any]:
     }
 
 
+def verify_product_scope(previous_prices, next_prices, from_local):
+    """Never replace a live catalog with an incomplete or divergent local snapshot."""
+    previous = set(json.loads(previous_prices))
+    incoming = set(json.loads(next_prices))
+    if previous - incoming or (from_local and previous != incoming):
+        raise RuntimeError("Product IDs differ from Firestore. Review catalog drift before writing.")
+
+
 def push_to_firestore(
     payload: dict[str, Any],
     force_editions: bool,
     service_account: str | None,
     project_id: str | None,
+    from_local: bool = False,
 ) -> dict[str, Any]:
     db, resolved_project = init_firestore_client(service_account, project_id)
     now_iso = datetime.now(timezone.utc).isoformat()
@@ -183,6 +192,10 @@ def push_to_firestore(
     prev_catalog_snap = catalog_ref.get()
     prev_catalog = prev_catalog_snap.to_dict() if prev_catalog_snap.exists else {}
     prev_hashes: dict[str, str] = prev_catalog.get("editionHashes") or {}
+
+    if prev_hashes:
+        previous = db.collection("metadata").document("prices").get().to_dict()
+        verify_product_scope(previous["pricesJson"], payload["prices_json"], from_local)
 
     editions_written = 0
     editions_skipped = 0
@@ -292,6 +305,7 @@ def main() -> None:
         force_editions=args.force_editions,
         service_account=args.service_account,
         project_id=args.project_id,
+        from_local=args.from_local_resources,
     )
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
