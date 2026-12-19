@@ -6,17 +6,29 @@
  * network, storage, or sibling-view dependencies.
  */
 
-import { resolveDeckLogRecipe } from "./decklog-resolver.js";
+import { resolveDeckLogRecipe, normalizeImageRefStem } from "./decklog-resolver.js";
 
-function findBaseEntry(index, recipe, cardNumber, manageId) {
-  const compositeKey = `${recipe.gameTitleId}:${recipe.region}:${cardNumber}:${manageId}`;
-  const direct = index?.entries?.[compositeKey];
-  if (direct) return direct;
-  const byManage = index?.byManageId?.[String(manageId)];
-  if (Array.isArray(byManage) && byManage.length === 1) {
-    return index?.entries?.[byManage[0]] || null;
-  }
-  return null;
+const baseRarities = new Set(["C", "U", "R", "RR", "OC", "OSR"]);
+
+// A unique printing need not be a unique product. Never infer art from ownership.
+function isSharedBase(base, entry, index) {
+  if (base.status !== "single_base_unresolved_product" ||
+      base.basis !== "sole_en_base_printing_for_card_number" ||
+      entry.classification !== "multi_edition" || entry.basePrinting?.status !== "already_base" ||
+      !entry.basePrinting.verified || !Array.isArray(entry.possibleEditions) ||
+      new Set(entry.possibleEditions).size < 2) return false;
+
+  const products = entry.candidateProducts;
+  if (!Array.isArray(products) || !products.length || !Array.isArray(base.candidateProductIds) ||
+      products.length !== base.candidateProductIds.length ||
+      new Set(products.map(p => p.productId)).size !== products.length ||
+      new Set(products.map(p => p.editionCode)).size !== products.length ||
+      !products.every(p => p.rarity === entry.rarity && entry.possibleEditions.includes(p.editionCode) &&
+        base.candidateProductIds.includes(p.productId))) return false;
+
+  return !Object.values(index.entries).some(other => other !== entry &&
+    other.key?.gameTitleId === 8 && other.key.region === "en" &&
+    other.key.cardNumber === entry.key.cardNumber && baseRarities.has(other.rarity));
 }
 
 function isBaseCandidateAvailableInCatalog(baseEntry, originalLine, index, activeCatalog) {
@@ -30,7 +42,7 @@ function isBaseCandidateAvailableInCatalog(baseEntry, originalLine, index, activ
       {
         zone: originalLine.zone,
         cardNumber: baseEntry.key.cardNumber,
-        quantity: originalLine.zone === "oshi" ? 1 : 1,
+        quantity: 1,
         manage_id: baseEntry.key.manageId,
         rare: baseEntry.rarity,
         img: baseEntry.art?.ref || originalLine.img,
@@ -142,7 +154,7 @@ export function evaluateDeckLogViews(recipe, index, activeCatalog, ownedByProduc
     }
 
     if (
-      base.verified !== true ||
+      (base.verified !== true && base.status !== "single_base_unresolved_product") ||
       !Array.isArray(base.candidateManageIds) ||
       base.candidateManageIds.length !== 1
     ) {
@@ -180,7 +192,7 @@ export function evaluateDeckLogViews(recipe, index, activeCatalog, ownedByProduc
       continue;
     }
 
-    const baseEntry = findBaseEntry(index, recipe, line.cardNumber, baseManageId);
+    const baseEntry = index.entries[`8:en:${line.cardNumber}:${baseManageId}`];
     if (!baseEntry) {
       transformedLines.push({ ...line });
       keptOriginal.push({
@@ -198,7 +210,13 @@ export function evaluateDeckLogViews(recipe, index, activeCatalog, ownedByProduc
       continue;
     }
 
-    if (!isBaseCandidateAvailableInCatalog(baseEntry, line, index, activeCatalog)) {
+    const coherent = baseEntry.key?.gameTitleId === 8 && baseEntry.key.region === "en" &&
+      baseEntry.key.cardNumber === line.cardNumber && baseEntry.key.manageId === baseManageId &&
+      baseRarities.has(baseEntry.rarity) && typeof baseEntry.art?.ref === "string" && baseEntry.art.ref.trim() &&
+      (base.status === "single_base_unresolved_product"
+        ? isSharedBase(base, baseEntry, index)
+        : base.verified === true);
+    if (!coherent || !isBaseCandidateAvailableInCatalog(baseEntry, line, index, activeCatalog)) {
       transformedLines.push({ ...line });
       keptOriginal.push({
         sourceIndex: i,
@@ -208,7 +226,7 @@ export function evaluateDeckLogViews(recipe, index, activeCatalog, ownedByProduc
         manage_id: line.manage_id,
         rare: line.rare,
         status: "kept_original",
-        reason: "verified_base_unavailable_in_active_catalog",
+        reason: coherent ? "verified_base_unavailable_in_active_catalog" : "inconsistent_base",
         targetManageId: baseManageId,
       });
       plannedLineActions.push({ simplified: false });
@@ -253,7 +271,7 @@ export function evaluateDeckLogViews(recipe, index, activeCatalog, ownedByProduc
     const fRes = faithful.lineResolutions[i];
     const sLine = transformedLines[i];
     const sRes = simplified.lineResolutions[i];
-    const artChanged = String(origLine.img || "").trim() !== String(sLine.img || "").trim();
+    const artChanged = normalizeImageRefStem(origLine.img) !== normalizeImageRefStem(sLine.img);
 
     changes.push({
       sourceIndex: i,

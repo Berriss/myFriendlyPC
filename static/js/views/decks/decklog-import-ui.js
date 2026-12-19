@@ -33,6 +33,10 @@ let modalState = {
 };
 
 const REASON_LABELS = {
+  inconsistent_base: "No se pudo confirmar la equivalencia de la impresión base",
+  verified_base_entry_missing_in_index: "Falta la impresión base en el índice",
+  no_base_printing_in_source: "Sin versión base documentada",
+  intra_edition_product_conflict: "Varios productos contradictorios en la misma edición",
   multi_edition: "Misma impresión en varias ediciones EN",
   multi_product_same_edition: "Múltiples promos bajo el mismo código y edición",
   discrepancy: "Discrepancia entre catálogo y fuente",
@@ -47,13 +51,13 @@ const REASON_LABELS = {
   unknown_edition: "Edición desconocida en la fuente o catálogo",
   unresolved_in_faithful_mode: "Línea pendiente desde la resolución fiel",
   exclusive_promo_without_base: "Promo exclusiva sin versión base conocida",
-  ambiguous_or_unverified_base_arts: "Múltiples artes base sin vínculo verificado",
+  ambiguous_or_unverified_base_arts: "Hay varios artes base sin equivalencia verificada",
   verified_base_unavailable_in_active_catalog: "Versión base ausente en el catálogo activo",
 };
 
 export function formatDeckLogReasonLabel(reason) {
   const key = String(reason || "").trim();
-  return REASON_LABELS[key] || key || "Requiere revisión manual";
+  return Object.hasOwn(REASON_LABELS, key) ? REASON_LABELS[key] : "Requiere revisión manual";
 }
 
 /**
@@ -352,7 +356,7 @@ function renderDeckLogPreview() {
       ? `
       <div class="decklog-diff-box">
         <div class="decklog-diff-head">
-          <strong>Cambios al simplificar rarezas (${view.changes.length} línea(s) · ${view.artChangesCount} con revisión de arte)</strong>
+          <strong>Cambios al simplificar rarezas (${view.changes.length} línea(s) · ${view.comparison.changedCopiesCount} copias · ${view.artChangesCount} con revisión de arte)</strong>
         </div>
         ${
           view.changes.length
@@ -362,8 +366,8 @@ function renderDeckLogPreview() {
                     (c) => `
                   <li class="decklog-diff-item ${c.requiresArtReview ? "is-art-review" : ""}">
                     <span class="decklog-diff-code">${escapeHtml(c.cardNumber)} ×${c.quantity}</span>
-                    <span>${escapeHtml(c.before.rare)} (#${escapeHtml(c.before.manage_id)}) → <strong>${escapeHtml(c.after.rare)}</strong> (#${escapeHtml(c.after.manage_id)})</span>
-                    ${c.requiresArtReview ? `<span class="decklog-pill is-warn">⚠ Revisar arte</span>` : `<span class="decklog-pill is-ok">Misma ilustración</span>`}
+                    <span>${escapeHtml(c.before.rare)} → <strong>${escapeHtml(c.after.rare)}</strong></span>
+                    ${c.requiresArtReview ? `<span class="decklog-pill is-warn">⚠ Cambia la ilustración</span>` : `<span class="decklog-pill is-ok">Misma ilustración</span>`}
                   </li>`
                   )
                   .join("")}
@@ -398,13 +402,10 @@ function renderDeckLogPreview() {
         <ul class="decklog-diff-list">
           ${view.pending
             .map((p) => {
-              const candText = (p.candidates || []).length
-                ? ` · Candidatos: ${(p.candidates || []).map((c) => `#${c.productId} (${c.editionCode || c.catalogEditionAbbr})`).join(", ")}`
-                : "";
               return `
               <li class="decklog-diff-item is-pending">
                 <span class="decklog-diff-code">[${escapeHtml(p.zone || "?")}] ${escapeHtml(p.cardNumber || "—")} (${escapeHtml(p.rare || "?")}) ×${p.quantity}</span>
-                <span>${escapeHtml(formatDeckLogReasonLabel(p.reason))}${escapeHtml(candText)}</span>
+                <span>${escapeHtml(formatDeckLogReasonLabel(p.reason))}</span>
               </li>`;
             })
             .join("")}
@@ -487,9 +488,14 @@ function renderDeckLogPreview() {
     openBtn.disabled = !hasAnyAssigned;
   }
 
-  document.getElementById("decklog-simplify-toggle")?.addEventListener("change", async (e) => {
-    modalState.simplifyRarities = Boolean(e.target.checked);
-    await recomputeCurrentDeckLogView();
+  document.getElementById("decklog-simplify-toggle")?.addEventListener("change", (e) => {
+    const simplifyRarities = e.target.checked;
+    const { recipe, index, catalogData } = modalState;
+    modalState.currentView = buildSimplifiedDeckLogView(
+      recipe, index, catalogData.activeCatalog, catalogData.ownedByProductId, { simplifyRarities }
+    );
+    modalState.simplifyRarities = simplifyRarities;
+    renderDeckLogPreview();
   });
 }
 
@@ -502,7 +508,7 @@ async function recomputeCurrentDeckLogView(recipe = modalState.recipe, sourceMet
   const currentView = buildSimplifiedDeckLogView(
     recipe, index, catalogData.activeCatalog, catalogData.ownedByProductId, { simplifyRarities }
   );
-  Object.assign(modalState, { recipe, sourceMeta, simplifyRarities, currentView });
+  Object.assign(modalState, { recipe, sourceMeta, simplifyRarities, currentView, index, catalogData });
   renderDeckLogPreview();
   return true;
 }

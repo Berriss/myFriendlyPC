@@ -54,7 +54,7 @@ function isPlainObject(value) {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
-function normalizeImageRefStem(ref) {
+export function normalizeImageRefStem(ref) {
   return String(ref || "").trim().replace(/\.(png|webp|jpe?g)$/i, "");
 }
 
@@ -281,6 +281,12 @@ function evaluateCandidateEligibility(entry, line, index, activeByPid) {
     if (!Number.isSafeInteger(pid) || pid <= 0) continue;
     const activeCard = activeByPid.get(pid);
     if (!activeCard) continue;
+    if (entry.classification === "multi_edition" && (
+      activeCard.cardNumber !== line.cardNumber || activeCard.rarity !== line.rare ||
+      (cand.rarity && cand.rarity !== line.rare) ||
+      (cand.catalogEditionAbbr && activeCard.editionAbbr && cand.catalogEditionAbbr !== activeCard.editionAbbr) ||
+      (activeCard.editionAbbr && cand.editionCode && normalizeEditionAbbr(activeCard.editionAbbr, index) !== cand.editionCode)
+    )) return { ok: false, reason: "catalog_rarity_or_edition_mismatch", candidates: [] };
     if (activeCard.cardNumber !== line.cardNumber) continue;
     if (activeCard.rarity !== line.rare) continue;
     const edCode = cand.editionCode || normalizeEditionAbbr(activeCard.editionAbbr, index);

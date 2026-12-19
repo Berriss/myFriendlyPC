@@ -543,3 +543,23 @@ test("G4-regression: acepta diferencia de extensión (.png vivo vs .webp índice
   assert.equal(resMismatch.pending.length, 1);
   assert.equal(resMismatch.pending[0].reason, "contradictory_image_ref");
 });
+
+test("G6: Friendly PC comparte inventario entre ediciones activas dentro de cada mazo", async () => {
+  const { evaluateDeckLogViews } = await import("../static/js/views/decks/decklog-simplify.js");
+  const data = name => JSON.parse(fs.readFileSync(path.join(repoRoot, "static/data", name + ".json")));
+  const index = data("decklog_en_index");
+  const catalog = data("cards_cleaned");
+  const e = index.entries[index.byManageId["1702"][0]];
+  const recipe = { title: "Friendly", code: "TEST", gameTitleId: 8, region: "en",
+    lines: [{ zone: "main", cardNumber: e.key.cardNumber, quantity: 4, rare: "C", manage_id: "1702", img: e.art.ref }] };
+  const owned = new Map([[707388,2],[707411,2]]);
+  for (const missing of [0,2,0]) {
+    const cards = missing ? catalog.filter(c => c.productId !== 707411) : catalog;
+    const { faithful, simplified } = evaluateDeckLogViews(recipe, index, cards, owned);
+    for (const view of [faithful, simplified]) {
+      const line = view.lineResolutions[0];
+      assert.equal(line.missingQty, missing);
+      assert.deepEqual(line.allocations.map(a => [a.productId,a.quantity]), missing ? [[707388,4]] : [...owned]);
+    }
+  }
+});

@@ -661,3 +661,43 @@ test("G3-6: paridad entre catálogos local y cloud simulados con misma entrada y
   assert.equal(realView.changes.length, 1);
   assert.deepEqual(realView.changes[0].after.productIds, [646608]);
 });
+
+test("G6: 3WACT, equivalencias documentadas, inventario y arte ambiguo", () => {
+  const data = name => JSON.parse(fs.readFileSync(path.join(repoRoot, "static/data", name + ".json")));
+  const index = data("decklog_en_index");
+  const catalog = data("cards_cleaned");
+  // Control reducido a identificadores y cantidades públicas.
+  const lines = [[1386,1],[79,2],[1411,3],[840,1],[1489,7],[78,3],[1408,4],[1410,1],
+    [1412,4],[838,4],[255,1],[490,1],[786,1],[1504,1],[1507,4],[958,3],[251,2],
+    [1231,3],[570,3],[1682,2],[24,20]].map(([id, quantity]) => {
+    const e = index.entries[index.byManageId[id][0]];
+    return { zone: id === 1386 ? "oshi" : id === 24 ? "cheer" : "main", quantity,
+      manage_id: String(id), cardNumber: e.key.cardNumber, rare: e.rarity, img: e.art.ref.replace(".webp", ".png") };
+  });
+  const recipe = { title: "Control", code: "3WACT", gameTitleId: 8, region: "en", lines };
+  const run = (stock = [], cards = catalog) => evaluateDeckLogViews(recipe, index, cards, new Map(stock));
+  const { faithful, simplified, changes, keptOriginal, comparison } = run();
+  assert.deepEqual(changes.map(c => c.after.manage_id), ["135","377","667","19","845"]);
+  assert.equal(comparison.changedCopiesCount, 8);
+  assert.equal(comparison.zoneAndNumberPreserved, true);
+  assert.equal(keptOriginal[0].manage_id, "251");
+  for (const [view, expected] of [[faithful,[5,5]], [simplified,[2,0]]]) {
+    const sum = (zone, rare) => view.sourceLines.filter(l => l.zone === zone && (!rare || l.rare === rare))
+      .reduce((n,l) => n + l.quantity, 0);
+    assert.deepEqual(["oshi","main","cheer"].map(z => sum(z)), [1,50,20]);
+    assert.deepEqual(["S","P"].map(r => sum("main",r)), expected);
+  }
+  for (const stock of [[[718896,3]], [[646608,1],[718896,2]]]) {
+    for (const cards of [catalog, [...catalog].reverse()]) {
+      const sub = run(stock, cards).simplified.lineResolutions[18];
+      assert.equal(sub.missingQty, 0);
+      assert.deepEqual(sub.allocations.map(a => [a.productId,a.quantity]), stock);
+    }
+  }
+  const base = index.entries[index.byManageId[19][0]];
+  base.key.region = "jp";
+  assert.equal(run().simplified.sourceLines[18].manage_id, "570");
+  base.key.region = "en";
+  base.candidateProducts[0].editionCode = "hSD01";
+  assert.equal(run().simplified.sourceLines[18].manage_id, "570");
+});

@@ -88,7 +88,7 @@ test("G4-3: formatDeckLogReasonLabel traduce razones técnicas al español", () 
   assert.match(formatDeckLogReasonLabel("multi_edition"), /varias ediciones/i);
   assert.match(formatDeckLogReasonLabel("exclusive_promo_without_base"), /Promo exclusiva/i);
   assert.match(formatDeckLogReasonLabel("verified_base_unavailable_in_active_catalog"), /ausente/i);
-  assert.equal(formatDeckLogReasonLabel("custom_tag"), "custom_tag");
+  assert.equal(formatDeckLogReasonLabel("custom_tag"), "Requiere revisión manual");
 });
 
 test("G4-3/G4-4: flujo real con decklog_en_index.json y cards_cleaned.json genera borrador fiel y simplificado para Studio", () => {
@@ -132,12 +132,12 @@ test("G4-3/G4-4: flujo real con decklog_en_index.json y cards_cleaned.json gener
   const simplifiedView = buildSimplifiedDeckLogView(recipe, index, realCatalog, owned, {
     simplifyRarities: true,
   });
-  assert.equal(simplifiedView.changes.length, 1);
-  assert.equal(simplifiedView.changes[0].cardNumber, "hBP06-025");
-  assert.equal(simplifiedView.keptOriginal.length, 2);
+  assert.equal(simplifiedView.changes.length, 3);
+  assert.equal(simplifiedView.changes[1].cardNumber, "hBP06-025");
+  assert.equal(simplifiedView.keptOriginal.length, 0);
   const simplifiedDraft = buildStudioDraftFromResolvedView(simplifiedView);
   const simplifiedProductIds = new Set(simplifiedDraft.cards.map((c) => c.productId));
   assert.ok(simplifiedProductIds.has(699318));
-  assert.ok(simplifiedProductIds.has(664998));
-  assert.ok(simplifiedProductIds.has(718916));
+  assert.ok(simplifiedProductIds.has(646608));
+  assert.ok(simplifiedProductIds.has(646622));
 });
