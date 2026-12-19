@@ -292,6 +292,7 @@
       keywordText: raw.keywordText || "",
       arts1: raw.arts1 || "",
       arts2: raw.arts2 || "",
+      ...(raw.artsCritical && { artsCritical: raw.artsCritical }),
       specialRules: raw.specialRules || "",
       descriptionText: raw.descriptionText || "",
       effectText: raw.effectText || "",

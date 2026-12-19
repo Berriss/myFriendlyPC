@@ -98,6 +98,8 @@ pub struct CollectionEntry {
 pub struct CardWithCollection {
     #[serde(flatten)]
     pub card: CardRecord,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub arts_critical: Option<serde_json::Value>,
     pub quantity_normal: i64,
     pub quantity_foil: i64,
     pub total_owned: i64,

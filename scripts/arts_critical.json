@@ -1,0 +1,5157 @@
+{
+  "approved": false,
+  "indexSha256": "a0a7cbe09a98ebb53121992282fe8febb30f173195a225b912be1b605f41512d",
+  "origin": "https://en.hololive-official-cardgame.com/cardlist/",
+  "referenceSha256": "61bc3207057f41eea9f867afc2ba1fa32e5ebc54dd91a5c27e0b0b456d5d178d",
+  "rules": {
+    "hBP01-014": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "red"
+        },
+        "headers": {
+          "[WWW] Wings Darker than Black (100)": "[WWW] Wings Darker than Black (100) [R+50]",
+          "[WWW] Wings Darker than Black (100) [R+50]": "[WWW] Wings Darker than Black (100) [R+50]"
+        },
+        "ids": [
+          "168",
+          "169",
+          "44"
+        ],
+        "products": [
+          645602,
+          645603,
+          645604
+        ]
+      }
+    },
+    "hBP01-020": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "purple"
+        },
+        "headers": {
+          "[WNN] Everyone Together (70+) During this turn, your center holomem and collab holomem get Arts+10 for each of your back holomem.": "[WNN] Everyone Together (70+) [P+50] During this turn, your center holomem and collab holomem get Arts+10 for each of your back holomem.",
+          "[WNN] Everyone Together (70+) [P+50] During this turn, your center holomem and collab holomem get Arts+10 for each of your back holomem.": "[WNN] Everyone Together (70+) [P+50] During this turn, your center holomem and collab holomem get Arts+10 for each of your back holomem."
+        },
+        "ids": [
+          "174",
+          "50"
+        ],
+        "products": [
+          645614,
+          645615
+        ]
+      }
+    },
+    "hBP01-023": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "red"
+        },
+        "headers": {
+          "[WWN] Not gonna stop (80) [R+50]": "[WWN] Not gonna stop (80) [R+50]"
+        },
+        "ids": [
+          "176",
+          "177",
+          "52"
+        ],
+        "products": [
+          645619,
+          645620,
+          645621
+        ]
+      }
+    },
+    "hBP01-031": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "red"
+        },
+        "headers": {
+          "[WNN] Power of Promise (50+)": "[WNN] Power of Promise (50+) [R+50]",
+          "[WNN] Power of Promise (50+) [R+50]": "[WNN] Power of Promise (50+) [R+50]",
+          "[WNN] Power of Promise (50+) [R+50] This Arts gets +20 for each of your holomem with [#Promise].": "[WNN] Power of Promise (50+) [R+50] This Arts gets +20 for each of your holomem with [#Promise]."
+        },
+        "ids": [
+          "1795",
+          "184",
+          "1896",
+          "60"
+        ],
+        "products": [
+          645635,
+          645636,
+          718715,
+          718716
+        ]
+      }
+    },
+    "hBP01-037": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "white"
+        },
+        "headers": {
+          "[GGG] Secret Shared Key (70+) [W+50]": "[GGG] Secret Shared Key (70+) [W+50]"
+        },
+        "ids": [
+          "189",
+          "66"
+        ],
+        "products": [
+          645646,
+          645647
+        ]
+      }
+    },
+    "hBP01-043": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "blue"
+        },
+        "headers": {
+          "[GGGN] Operation: Bunnify Humanity (60+) [B+50]": "[GGGN] Operation: Bunnify Humanity (60+) [B+50]"
+        },
+        "ids": [
+          "194",
+          "195",
+          "72"
+        ],
+        "products": [
+          645657,
+          645658,
+          645659
+        ]
+      }
+    },
+    "hBP01-047": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "white"
+        },
+        "headers": {
+          "[GGGN] A New Map (120) [W+50]": "[GGGN] A New Map (120) [W+50]"
+        },
+        "ids": [
+          "198",
+          "199",
+          "75"
+        ],
+        "products": [
+          645665,
+          645666,
+          645667
+        ]
+      }
+    },
+    "hBP01-055": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "blue"
+        },
+        "headers": {
+          "[GNN] Relation Sky (100+)": "[GNN] Relation Sky (100+) [B+50]",
+          "[GNN] Relation Sky (100+) [B+50]": "[GNN] Relation Sky (100+) [B+50]"
+        },
+        "ids": [
+          "1792",
+          "1893",
+          "206",
+          "83"
+        ],
+        "products": [
+          645681,
+          645682,
+          718728,
+          718729
+        ]
+      }
+    },
+    "hBP01-061": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "yellow"
+        },
+        "headers": {
+          "[RRN] Hawk Rave (60)": "[RRN] Hawk Rave (60) [Y+50]",
+          "[RRN] Hawk Rave (60) [Y+50]": "[RRN] Hawk Rave (60) [Y+50]"
+        },
+        "ids": [
+          "1797",
+          "1898",
+          "211",
+          "89"
+        ],
+        "products": [
+          645692,
+          645693,
+          718732,
+          718733
+        ]
+      }
+    },
+    "hBP01-067": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "green"
+        },
+        "headers": {
+          "[NN] Guidance of the Flame (70)": "[NN] Guidance of the Flame (70) [G+50]",
+          "[NN] Guidance of the Flame (70) [G+50]": "[NN] Guidance of the Flame (70) [G+50]",
+          "[RR] Guidance of the Flame (70) [G+50]": "[RR] Guidance of the Flame (70) [G+50]"
+        },
+        "ids": [
+          "1785",
+          "1886",
+          "1940",
+          "216",
+          "217",
+          "95"
+        ],
+        "products": [
+          645703,
+          645704,
+          645705,
+          718736,
+          718737,
+          718738
+        ],
+        "reviewedCostException": "2026-12-19: 718736-718738 retain local cost; six EN prints agree on bonus"
+      },
+      "2": {
+        "bonus": {
+          "amount": 50,
+          "color": "green"
+        },
+        "headers": {
+          "[NNN] Majestic Phoenix (80+)": "[NNN] Majestic Phoenix (80+) [G+50]",
+          "[NNN] Majestic Phoenix (80+) [G+50]": "[NNN] Majestic Phoenix (80+) [G+50]",
+          "[RRR] Majestic Phoenix (80+) [G+50]": "[RRR] Majestic Phoenix (80+) [G+50]"
+        },
+        "ids": [
+          "1785",
+          "1886",
+          "1940",
+          "216",
+          "217",
+          "95"
+        ],
+        "products": [
+          645703,
+          645704,
+          645705,
+          718736,
+          718737,
+          718738
+        ],
+        "reviewedCostException": "2026-12-19: 718736-718738 retain local cost; six EN prints agree on bonus"
+      }
+    },
+    "hBP01-075": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "green"
+        },
+        "headers": {
+          "[RN] Disorder (100) [G+50]": "[RN] Disorder (100) [G+50]"
+        },
+        "ids": [
+          "103",
+          "224"
+        ],
+        "products": [
+          645719,
+          645720
+        ]
+      }
+    },
+    "hBP01-081": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "red"
+        },
+        "headers": {
+          "[BBBN] Shining Comet (60+)": "[BBBN] Shining Comet (60+) [R+50]",
+          "[BBBN] Shining Comet (60+) [R+50]": "[BBBN] Shining Comet (60+) [R+50]"
+        },
+        "ids": [
+          "109",
+          "1788",
+          "1889",
+          "1943",
+          "229",
+          "230"
+        ],
+        "products": [
+          645730,
+          645731,
+          645732,
+          718743,
+          718744,
+          718745
+        ]
+      }
+    },
+    "hBP01-087": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "purple"
+        },
+        "headers": {
+          "[BN] Rain Mantra (40) [P+50]": "[BN] Rain Mantra (40) [P+50]"
+        },
+        "ids": [
+          "115",
+          "235"
+        ],
+        "products": [
+          645742,
+          645743
+        ]
+      },
+      "2": {
+        "bonus": {
+          "amount": 50,
+          "color": "purple"
+        },
+        "headers": {
+          "[BBN] Wave Mantra (40) [P+50]": "[BBN] Wave Mantra (40) [P+50]"
+        },
+        "ids": [
+          "115",
+          "235"
+        ],
+        "products": [
+          645742,
+          645743
+        ]
+      }
+    },
+    "hBP01-095": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "red"
+        },
+        "headers": {
+          "[BNN] Fast Forward (60) [R+50]": "[BNN] Fast Forward (60) [R+50]"
+        },
+        "ids": [
+          "123",
+          "242"
+        ],
+        "products": [
+          645757,
+          645758
+        ]
+      }
+    },
+    "hBP02-013": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "purple"
+        },
+        "headers": {
+          "[WWN] Mascots Feast (80+) [P+50]": "[WWN] Mascots Feast (80+) [P+50]"
+        },
+        "ids": [
+          "313",
+          "423",
+          "424"
+        ],
+        "products": [
+          657556,
+          657557,
+          657558
+        ]
+      }
+    },
+    "hBP02-023": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "white"
+        },
+        "headers": {
+          "[GNNN] Peacock Dance (100+)": "[GNNN] Peacock Dance (100+) [W+50]",
+          "[GNNN] Peacock Dance (100+) [W+50]": "[GNNN] Peacock Dance (100+) [W+50]"
+        },
+        "ids": [
+          "1781",
+          "1882",
+          "1936",
+          "323",
+          "433",
+          "434",
+          "560"
+        ],
+        "products": [
+          657576,
+          657577,
+          657578,
+          665007,
+          718762,
+          718763,
+          718764
+        ]
+      }
+    },
+    "hBP02-033": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "purple"
+        },
+        "headers": {
+          "[RNN] You Guys~? Isn't Your Captain Cute? (80+)": "[RNN] You Guys~? Isn't Your Captain Cute? (80+) [P+50]",
+          "[RNN] You Guys~? Isn't Your Captain Cute? (80+) [P+50]": "[RNN] You Guys~? Isn't Your Captain Cute? (80+) [P+50]"
+        },
+        "ids": [
+          "1786",
+          "1887",
+          "1941",
+          "333",
+          "442",
+          "443"
+        ],
+        "products": [
+          657595,
+          657596,
+          657597,
+          718772,
+          718773,
+          718774
+        ]
+      }
+    },
+    "hBP02-040": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "white"
+        },
+        "headers": {
+          "[BBN] holoX-lot (100+) [W+50]": "[BBN] holoX-lot (100+) [W+50]"
+        },
+        "ids": [
+          "340",
+          "450",
+          "451"
+        ],
+        "products": [
+          657610,
+          657611,
+          657612
+        ]
+      }
+    },
+    "hBP02-047": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "green"
+        },
+        "headers": {
+          "[PPN] Violet Magic (80) [G+50]": "[PPN] Violet Magic (80) [G+50]"
+        },
+        "ids": [
+          "347",
+          "457",
+          "458"
+        ],
+        "products": [
+          657624,
+          657625,
+          657626
+        ]
+      }
+    },
+    "hBP02-053": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "yellow"
+        },
+        "headers": {
+          "[PNN] Calculated Strategy (100+) [Y+50]": "[PNN] Calculated Strategy (100+) [Y+50]"
+        },
+        "ids": [
+          "353",
+          "463",
+          "464"
+        ],
+        "products": [
+          657636,
+          657637,
+          657638
+        ]
+      }
+    },
+    "hBP02-059": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "blue"
+        },
+        "headers": {
+          "[PPN] Featuring Myth (80+)": "[PPN] Featuring Myth (80+) [B+50]",
+          "[PPN] Featuring Myth (80+) [B+50]": "[PPN] Featuring Myth (80+) [B+50]"
+        },
+        "ids": [
+          "1790",
+          "1891",
+          "1945",
+          "359",
+          "469",
+          "470"
+        ],
+        "products": [
+          657648,
+          657649,
+          657650,
+          718777,
+          718778,
+          718779
+        ]
+      }
+    },
+    "hBP02-068": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "yellow"
+        },
+        "headers": {
+          "[PNN] My Affections in a Song (80) [Y+50]": "[PNN] My Affections in a Song (80) [Y+50]"
+        },
+        "ids": [
+          "368",
+          "478"
+        ],
+        "products": [
+          657666,
+          657667
+        ]
+      }
+    },
+    "hBP03-014": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "purple"
+        },
+        "headers": {
+          "[WWN] Good Work Today (100+)": "[WWN] Good Work Today (100+) [P+50]",
+          "[WWN] Good Work Today (100+) [P+50]": "[WWN] Good Work Today (100+) [P+50]"
+        },
+        "ids": [
+          "593",
+          "712",
+          "713"
+        ],
+        "products": [
+          669033,
+          669034,
+          669035
+        ]
+      }
+    },
+    "hBP03-015": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "red"
+        },
+        "headers": {
+          "[WNN] This is the Power of this Badass (110+)": "[WNN] This is the Power of this Badass (110+) [R+50]",
+          "[WNN] This is the Power of this Badass (110+) [R+50]": "[WNN] This is the Power of this Badass (110+) [R+50]"
+        },
+        "ids": [
+          "594",
+          "714",
+          "715"
+        ],
+        "products": [
+          669036,
+          669037,
+          669038
+        ]
+      }
+    },
+    "hBP03-021": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "blue"
+        },
+        "headers": {
+          "[GNN] God-Tier Aim (110) [B+50]": "[GNN] God-Tier Aim (110) [B+50]"
+        },
+        "ids": [
+          "600",
+          "720",
+          "721"
+        ],
+        "products": [
+          669048,
+          669049,
+          669050
+        ]
+      }
+    },
+    "hBP03-024": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "white"
+        },
+        "headers": {
+          "[GNNN] Kazama Attacc (100+) [W+50]": "[GNNN] Kazama Attacc (100+) [W+50]"
+        },
+        "ids": [
+          "603",
+          "724",
+          "725"
+        ],
+        "products": [
+          669055,
+          669056,
+          669057
+        ]
+      }
+    },
+    "hBP03-030": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "green"
+        },
+        "headers": {
+          "[RNN] Elite Shrine Maiden (120+) [G+50]": "[RNN] Elite Shrine Maiden (120+) [G+50]"
+        },
+        "ids": [
+          "1121",
+          "609",
+          "730",
+          "731"
+        ],
+        "products": [
+          669067,
+          669068,
+          669069,
+          671616
+        ]
+      }
+    },
+    "hBP03-043": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "purple"
+        },
+        "headers": {
+          "[B] I Love Donuts (60) [P+50]": "[B] I Love Donuts (60) [P+50]"
+        },
+        "ids": [
+          "622",
+          "742",
+          "743"
+        ],
+        "products": [
+          669092,
+          669093,
+          669094
+        ]
+      },
+      "2": {
+        "bonus": {
+          "amount": 50,
+          "color": "purple"
+        },
+        "headers": {
+          "[BRN] Wanna eat together? (100) [P+50]": "[BRN] Wanna eat together? (100) [P+50]"
+        },
+        "ids": [
+          "622",
+          "742",
+          "743"
+        ],
+        "products": [
+          669092,
+          669093,
+          669094
+        ]
+      }
+    },
+    "hBP03-056": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "yellow"
+        },
+        "headers": {
+          "[P] Breaking Out of the Stereotypes (30) [Y+50]": "[P] Breaking Out of the Stereotypes (30) [Y+50]"
+        },
+        "ids": [
+          "635",
+          "754",
+          "755"
+        ],
+        "products": [
+          669117,
+          669118,
+          669119
+        ]
+      },
+      "2": {
+        "bonus": {
+          "amount": 50,
+          "color": "yellow"
+        },
+        "headers": {
+          "[PPN] Break your xxx (80) [Y+50]": "[PPN] Break your xxx (80) [Y+50]",
+          "[PPN] Break your ××× (80) [Y+50]": "[PPN] Break your ××× (80) [Y+50]"
+        },
+        "ids": [
+          "635",
+          "754",
+          "755"
+        ],
+        "products": [
+          669117,
+          669118,
+          669119
+        ]
+      }
+    },
+    "hBP03-060": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "green"
+        },
+        "headers": {
+          "[N] Self-Proclaimed ?high-spec? (70+)": "[N] Self-Proclaimed ?high-spec? (70+) [G+50]",
+          "[N] Self-Proclaimed ?high-spec? (70+) [G+50]": "[N] Self-Proclaimed ?high-spec? (70+) [G+50]"
+        },
+        "ids": [
+          "1804",
+          "1905",
+          "639",
+          "758"
+        ],
+        "products": [
+          669125,
+          669126,
+          718799,
+          718800
+        ]
+      }
+    },
+    "hBP03-066": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "white"
+        },
+        "headers": {
+          "[YYN] The Biggest Disaster (120+)": "[YYN] The Biggest Disaster (120+) [W+50]",
+          "[YYN] The Biggest Disaster (120+) [W+50]": "[YYN] The Biggest Disaster (120+) [W+50]"
+        },
+        "ids": [
+          "645",
+          "763",
+          "764"
+        ],
+        "products": [
+          669136,
+          669137,
+          669138
+        ]
+      }
+    },
+    "hBP03-072": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "blue"
+        },
+        "headers": {
+          "[YNN] Watame Night Fever!! (80+)": "[YNN] Watame Night Fever!! (80+) [B+50]",
+          "[YNN] Watame Night Fever!! (80+) [B+50]": "[YNN] Watame Night Fever!! (80+) [B+50]"
+        },
+        "ids": [
+          "651",
+          "769",
+          "770"
+        ],
+        "products": [
+          669148,
+          669149,
+          669150
+        ]
+      }
+    },
+    "hBP03-078": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "blue"
+        },
+        "headers": {
+          "[YNN] Squirrel Girl from the Magical Forest (50+) [B+50]": "[YNN] Squirrel Girl from the Magical Forest (50+) [B+50]"
+        },
+        "ids": [
+          "657",
+          "775",
+          "776"
+        ],
+        "products": [
+          669160,
+          669161,
+          669162
+        ]
+      }
+    },
+    "hBP04-013": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "green"
+        },
+        "headers": {
+          "[WNN] Koyori's Awakening (160)": "[WNN] Koyori's Awakening (160) [G+50]",
+          "[WNN] Koyori's Awakening (160) [G+50]": "[WNN] Koyori's Awakening (160) [G+50]"
+        },
+        "ids": [
+          "1001",
+          "1002",
+          "876"
+        ],
+        "products": [
+          679289,
+          679290,
+          679291
+        ]
+      }
+    },
+    "hBP04-014": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "green"
+        },
+        "headers": {
+          "[WNN] My Precious One (100+)": "[WNN] My Precious One (100+) [G+50]",
+          "[WNN] My Precious One (100+) [G+50]": "[WNN] My Precious One (100+) [G+50]"
+        },
+        "ids": [
+          "1003",
+          "877"
+        ],
+        "products": [
+          679292,
+          679293
+        ]
+      }
+    },
+    "hBP04-019": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "red"
+        },
+        "headers": {
+          "[NNN] Art Streamer (70+)": "[NNN] Art Streamer (70+) [R+50]",
+          "[NNN] Art Streamer (70+) [R+50]": "[NNN] Art Streamer (70+) [R+50]"
+        },
+        "ids": [
+          "1007",
+          "882"
+        ],
+        "products": [
+          679301,
+          679302
+        ]
+      }
+    },
+    "hBP04-025": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "white"
+        },
+        "headers": {
+          "[GGNN] Looks Like the Next Act Is Ready (140+)": "[GGNN] Looks Like the Next Act Is Ready (140+) [W+50]",
+          "[GGNN] Looks Like the Next Act Is Ready (140+) [W+50]": "[GGNN] Looks Like the Next Act Is Ready (140+) [W+50]"
+        },
+        "ids": [
+          "1012",
+          "1013",
+          "888"
+        ],
+        "products": [
+          679312,
+          679313,
+          679314
+        ]
+      }
+    },
+    "hBP04-026": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "white"
+        },
+        "headers": {
+          "[GNN] Wait, I Belong to Fubuki? (100+)": "[GNN] Wait, I Belong to Fubuki? (100+) [W+50]",
+          "[GNN] Wait, I Belong to Fubuki? (100+) [W+50]": "[GNN] Wait, I Belong to Fubuki? (100+) [W+50]"
+        },
+        "ids": [
+          "1014",
+          "889"
+        ],
+        "products": [
+          679315,
+          679316
+        ]
+      }
+    },
+    "hBP04-031": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "yellow"
+        },
+        "headers": {
+          "[GN] Multilingual (80)": "[GN] Multilingual (80) [Y+50]",
+          "[GN] Multilingual (80) [Y+50]": "[GN] Multilingual (80) [Y+50]"
+        },
+        "ids": [
+          "1018",
+          "894"
+        ],
+        "products": [
+          679324,
+          679325
+        ]
+      }
+    },
+    "hBP04-037": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "yellow"
+        },
+        "headers": {
+          "[RNN] Oh? Wanna Fight? (80)": "[RNN] Oh? Wanna Fight? (80) [Y+50]",
+          "[RNN] Oh? Wanna Fight? (80) [Y+50]": "[RNN] Oh? Wanna Fight? (80) [Y+50]"
+        },
+        "ids": [
+          "1023",
+          "1024",
+          "900"
+        ],
+        "products": [
+          679335,
+          679336,
+          679337
+        ]
+      }
+    },
+    "hBP04-038": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "green"
+        },
+        "headers": {
+          "[RN] Perv (50+)": "[RN] Perv (50+) [G+50]",
+          "[RN] Perv (50+) [G+50]": "[RN] Perv (50+) [G+50]",
+          "[RN] Perv(50+)": "[RN] Perv(50+) [G+50]",
+          "[RN] Perv(50+) [G+50]": "[RN] Perv(50+) [G+50]"
+        },
+        "ids": [
+          "1025",
+          "901"
+        ],
+        "products": [
+          679338,
+          679339
+        ]
+      }
+    },
+    "hBP04-048": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "red"
+        },
+        "headers": {
+          "[BNN] May Today Be a Blessed Day (130)": "[BNN] May Today Be a Blessed Day (130) [R+50]",
+          "[BNN] May Today Be a Blessed Day (130) [R+50]": "[BNN] May Today Be a Blessed Day (130) [R+50]"
+        },
+        "ids": [
+          "1034",
+          "1035",
+          "1139",
+          "911"
+        ],
+        "products": [
+          679357,
+          679358,
+          679359,
+          692141
+        ]
+      }
+    },
+    "hBP04-049": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "white"
+        },
+        "headers": {
+          "[N] Stage of Moon and Stars (50)": "[N] Stage of Moon and Stars (50) [W+50]",
+          "[N] Stage of Moon and Stars (50) [W+50]": "[N] Stage of Moon and Stars (50) [W+50]"
+        },
+        "ids": [
+          "1036",
+          "912"
+        ],
+        "products": [
+          679360,
+          679361
+        ]
+      },
+      "2": {
+        "bonus": {
+          "amount": 50,
+          "color": "white"
+        },
+        "headers": {
+          "[BNN] Shining Moon (80+)": "[BNN] Shining Moon (80+) [W+50]",
+          "[BNN] Shining Moon (80+) [W+50]": "[BNN] Shining Moon (80+) [W+50]"
+        },
+        "ids": [
+          "1036",
+          "912"
+        ],
+        "products": [
+          679360,
+          679361
+        ]
+      }
+    },
+    "hBP04-059": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "blue"
+        },
+        "headers": {
+          "[PNN] Legend of My Supremacy (120)": "[PNN] Legend of My Supremacy (120) [B+50]",
+          "[PNN] Legend of My Supremacy (120) [B+50]": "[PNN] Legend of My Supremacy (120) [B+50]"
+        },
+        "ids": [
+          "1046",
+          "1047",
+          "922"
+        ],
+        "products": [
+          679380,
+          679381,
+          679382
+        ]
+      }
+    },
+    "hBP04-061": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "green"
+        },
+        "headers": {
+          "[PN] HOLORO Soul (80+)": "[PN] HOLORO Soul (80+) [G+50]",
+          "[PN] HOLORO Soul (80+) [G+50]": "[PN] HOLORO Soul (80+) [G+50]"
+        },
+        "ids": [
+          "1049",
+          "924"
+        ],
+        "products": [
+          679385,
+          679386
+        ]
+      }
+    },
+    "hBP04-066": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "green"
+        },
+        "headers": {
+          "[PN] I Hope You'll Feel My Radiance! (80+)": "[PN] I Hope You'll Feel My Radiance! (80+) [G+50]",
+          "[PN] I Hope You'll Feel My Radiance! (80+) [G+50]": "[PN] I Hope You'll Feel My Radiance! (80+) [G+50]"
+        },
+        "ids": [
+          "1053",
+          "1054",
+          "929"
+        ],
+        "products": [
+          679395,
+          679396,
+          679397
+        ]
+      }
+    },
+    "hBP04-072": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "white"
+        },
+        "headers": {
+          "[YYN] Sunshine Girl (100+)": "[YYN] Sunshine Girl (100+) [W+50]",
+          "[YYN] Sunshine Girl (100+) [W+50]": "[YYN] Sunshine Girl (100+) [W+50]"
+        },
+        "ids": [
+          "1059",
+          "1060",
+          "1791",
+          "1892",
+          "1946",
+          "935"
+        ],
+        "products": [
+          679407,
+          679408,
+          679409,
+          718814,
+          718815,
+          718816
+        ]
+      }
+    },
+    "hBP04-078": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "red"
+        },
+        "headers": {
+          "[YYNN] Dungeon Adventure (160)": "[YYNN] Dungeon Adventure (160) [R+50]",
+          "[YYNN] Dungeon Adventure (160) [R+50]": "[YYNN] Dungeon Adventure (160) [R+50]"
+        },
+        "ids": [
+          "1065",
+          "1066",
+          "941"
+        ],
+        "products": [
+          679419,
+          679420,
+          679421
+        ]
+      }
+    },
+    "hBP04-082": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "white"
+        },
+        "headers": {
+          "[Y] Found a Favorite (60+)": "[Y] Found a Favorite (60+) [W+50]",
+          "[Y] Found a Favorite (60+) [W+50]": "[Y] Found a Favorite (60+) [W+50]"
+        },
+        "ids": [
+          "1069",
+          "1070",
+          "945"
+        ],
+        "products": [
+          679427,
+          679428,
+          679429
+        ]
+      }
+    },
+    "hBP04-086": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "white"
+        },
+        "headers": {
+          "[N] Lots of Husbands (50)": "[N] Lots of Husbands (50) [W+50]",
+          "[N] Lots of Husbands (50) [W+50]": "[N] Lots of Husbands (50) [W+50]"
+        },
+        "ids": [
+          "1073",
+          "1074",
+          "949"
+        ],
+        "products": [
+          679435,
+          679436,
+          679437
+        ]
+      },
+      "2": {
+        "bonus": {
+          "amount": 50,
+          "color": "white"
+        },
+        "headers": {
+          "[BY] Dazzling Power (50+)": "[BY] Dazzling Power (50+) [W+50]",
+          "[BY] Dazzling Power (50+) [W+50]": "[BY] Dazzling Power (50+) [W+50]"
+        },
+        "ids": [
+          "1073",
+          "1074",
+          "949"
+        ],
+        "products": [
+          679435,
+          679436,
+          679437
+        ]
+      }
+    },
+    "hBP05-012": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "green"
+        },
+        "headers": {
+          "[NN] Way of the Order (80+)": "[NN] Way of the Order (80+) [G+50]",
+          "[NN] Way of the Order (80+) [G+50]": "[NN] Way of the Order (80+) [G+50]"
+        },
+        "ids": [
+          "1151",
+          "1267",
+          "1268"
+        ],
+        "products": [
+          689971,
+          689972,
+          689973
+        ]
+      },
+      "2": {
+        "bonus": {
+          "amount": 50,
+          "color": "green"
+        },
+        "headers": {
+          "[WNN] Merciful Strike (130+)": "[WNN] Merciful Strike (130+) [G+50]",
+          "[WNN] Merciful Strike (130+) [G+50]": "[WNN] Merciful Strike (130+) [G+50]"
+        },
+        "ids": [
+          "1151",
+          "1267",
+          "1268"
+        ],
+        "products": [
+          689971,
+          689972,
+          689973
+        ]
+      }
+    },
+    "hBP05-013": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "red"
+        },
+        "headers": {
+          "[NN] Yay, 7th Anniversary! (90)": "[NN] Yay, 7th Anniversary! (90) [R+50]",
+          "[NN] Yay, 7th Anniversary! (90) [R+50]": "[NN] Yay, 7th Anniversary! (90) [R+50]"
+        },
+        "ids": [
+          "1152",
+          "1269"
+        ],
+        "products": [
+          689974,
+          689975
+        ]
+      }
+    },
+    "hBP05-016": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "red"
+        },
+        "headers": {
+          "[NNNN] Worship Usa Pekora, Peko! (120+)": "[NNNN] Worship Usa Pekora, Peko! (120+) [R+50]",
+          "[NNNN] Worship Usa Pekora, Peko! (120+) [R+50]": "[NNNN] Worship Usa Pekora, Peko! (120+) [R+50]"
+        },
+        "ids": [
+          "1155",
+          "1272",
+          "1273",
+          "1274",
+          "1784",
+          "1885",
+          "1939"
+        ],
+        "products": [
+          689980,
+          689981,
+          689982,
+          689983,
+          718820,
+          718821,
+          718822
+        ]
+      }
+    },
+    "hBP05-018": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "purple"
+        },
+        "headers": {
+          "[W] Let's Go to the Beach! (60)": "[W] Let's Go to the Beach! (60) [P+50]",
+          "[W] Let's Go to the Beach! (60) [P+50]": "[W] Let's Go to the Beach! (60) [P+50]"
+        },
+        "ids": [
+          "1157",
+          "1276"
+        ],
+        "products": [
+          689986,
+          689987
+        ]
+      },
+      "2": {
+        "bonus": {
+          "amount": 50,
+          "color": "purple"
+        },
+        "headers": {
+          "[WNN] Summer Vibes (140)": "[WNN] Summer Vibes (140) [P+50]",
+          "[WNN] Summer Vibes (140) [P+50]": "[WNN] Summer Vibes (140) [P+50]"
+        },
+        "ids": [
+          "1157",
+          "1276"
+        ],
+        "products": [
+          689986,
+          689987
+        ]
+      }
+    },
+    "hBP05-023": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "white"
+        },
+        "headers": {
+          "[GNN] Relation Garden (130+)": "[GNN] Relation Garden (130+) [W+50]",
+          "[GNN] Relation Garden (130+) [W+50]": "[GNN] Relation Garden (130+) [W+50]"
+        },
+        "ids": [
+          "1162",
+          "1281",
+          "1282"
+        ],
+        "products": [
+          689996,
+          689997,
+          689998
+        ]
+      }
+    },
+    "hBP05-027": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "blue"
+        },
+        "headers": {
+          "[GNN] One for All (130)": "[GNN] One for All (130) [B+50]",
+          "[GNN] One for All (130) [B+50]": "[GNN] One for All (130) [B+50]"
+        },
+        "ids": [
+          "1166",
+          "1286",
+          "1287"
+        ],
+        "products": [
+          690005,
+          690006,
+          690007
+        ]
+      }
+    },
+    "hBP05-034": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "green"
+        },
+        "headers": {
+          "[RNN] Are You Ready? (110+)": "[RNN] Are You Ready? (110+) [G+50]",
+          "[RNN] Are You Ready? (110+) [G+50]": "[RNN] Are You Ready? (110+) [G+50]"
+        },
+        "ids": [
+          "1173",
+          "1294",
+          "1295"
+        ],
+        "products": [
+          690020,
+          690021,
+          690022
+        ]
+      }
+    },
+    "hBP05-035": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "yellow"
+        },
+        "headers": {
+          "[RR] Aenbien (90)": "[RR] Aenbien (90) [Y+50]",
+          "[RR] Aenbien (90) [Y+50]": "[RR] Aenbien (90) [Y+50]"
+        },
+        "ids": [
+          "1174",
+          "1296"
+        ],
+        "products": [
+          690023,
+          690024
+        ]
+      }
+    },
+    "hBP05-037": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "purple"
+        },
+        "headers": {
+          "[N] Non-Limit Boost (50)": "[N] Non-Limit Boost (50) [P+50]",
+          "[N] Non-Limit Boost (50) [P+50]": "[N] Non-Limit Boost (50) [P+50]"
+        },
+        "ids": [
+          "1176",
+          "1298",
+          "1299",
+          "2033"
+        ],
+        "products": [
+          690027,
+          690028,
+          690029,
+          732828
+        ]
+      },
+      "2": {
+        "bonus": {
+          "amount": 50,
+          "color": "purple"
+        },
+        "headers": {
+          "[NNNN] Shout in Crisis (220)": "[NNNN] Shout in Crisis (220) [P+50]",
+          "[NNNN] Shout in Crisis (220) [P+50]": "[NNNN] Shout in Crisis (220) [P+50]"
+        },
+        "ids": [
+          "1176",
+          "1298",
+          "1299",
+          "2033"
+        ],
+        "products": [
+          690027,
+          690028,
+          690029,
+          732828
+        ]
+      }
+    },
+    "hBP05-045": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "white"
+        },
+        "headers": {
+          "[BBN] Why Not Try Falling for Me? (120)": "[BBN] Why Not Try Falling for Me? (120) [W+50]",
+          "[BBN] Why Not Try Falling for Me? (120) [W+50]": "[BBN] Why Not Try Falling for Me? (120) [W+50]"
+        },
+        "ids": [
+          "1184",
+          "1307",
+          "1308",
+          "1789",
+          "1890",
+          "1944"
+        ],
+        "products": [
+          690044,
+          690045,
+          690046,
+          718823,
+          718824,
+          718825
+        ]
+      }
+    },
+    "hBP05-049": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "white"
+        },
+        "headers": {
+          "[B] Tracing Streaks of Rain (60)": "[B] Tracing Streaks of Rain (60) [W+50]",
+          "[B] Tracing Streaks of Rain (60) [W+50]": "[B] Tracing Streaks of Rain (60) [W+50]"
+        },
+        "ids": [
+          "1188",
+          "1312",
+          "1313"
+        ],
+        "products": [
+          690053,
+          690054,
+          690055
+        ]
+      },
+      "2": {
+        "bonus": {
+          "amount": 50,
+          "color": "white"
+        },
+        "headers": {
+          "[BBNN] Lingering Echoes of Rain (120)": "[BBNN] Lingering Echoes of Rain (120) [W+50]",
+          "[BBNN] Lingering Echoes of Rain (120) [W+50]": "[BBNN] Lingering Echoes of Rain (120) [W+50]"
+        },
+        "ids": [
+          "1188",
+          "1312",
+          "1313"
+        ],
+        "products": [
+          690053,
+          690054,
+          690055
+        ]
+      }
+    },
+    "hBP05-056": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "blue"
+        },
+        "headers": {
+          "[PN] With Love (90+)": "[PN] With Love (90+) [B+50]",
+          "[PN] With Love (90+) [B+50]": "[PN] With Love (90+) [B+50]"
+        },
+        "ids": [
+          "1195",
+          "1320",
+          "1321"
+        ],
+        "products": [
+          690068,
+          690069,
+          690070
+        ]
+      },
+      "2": {
+        "bonus": {
+          "amount": 50,
+          "color": "blue"
+        },
+        "headers": {
+          "[PNN] By Your Side All Night Long (150)": "[PNN] By Your Side All Night Long (150) [B+50]",
+          "[PNN] By Your Side All Night Long (150) [B+50]": "[PNN] By Your Side All Night Long (150) [B+50]"
+        },
+        "ids": [
+          "1195",
+          "1320",
+          "1321"
+        ],
+        "products": [
+          690068,
+          690069,
+          690070
+        ]
+      }
+    },
+    "hBP05-061": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "blue"
+        },
+        "headers": {
+          "[PNN] Unleashed Charm (120+)": "[PNN] Unleashed Charm (120+) [B+50]",
+          "[PNN] Unleashed Charm (120+) [B+50]": "[PNN] Unleashed Charm (120+) [B+50]"
+        },
+        "ids": [
+          "1200",
+          "1326",
+          "1327"
+        ],
+        "products": [
+          690079,
+          690080,
+          690081
+        ]
+      }
+    },
+    "hBP05-062": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "green"
+        },
+        "headers": {
+          "[PN] Thanks, Everyone (70)": "[PN] Thanks, Everyone (70) [G+50]",
+          "[PN] Thanks, Everyone (70) [G+50]": "[PN] Thanks, Everyone (70) [G+50]"
+        },
+        "ids": [
+          "1201",
+          "1328"
+        ],
+        "products": [
+          690082,
+          690083
+        ]
+      }
+    },
+    "hBP05-067": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "blue"
+        },
+        "headers": {
+          "[YYN] Putting Smiles on Every Face (120+)": "[YYN] Putting Smiles on Every Face (120+) [B+50]",
+          "[YYN] Putting Smiles on Every Face (120+) [B+50]": "[YYN] Putting Smiles on Every Face (120+) [B+50]"
+        },
+        "ids": [
+          "1206",
+          "1333",
+          "1334"
+        ],
+        "products": [
+          690092,
+          690093,
+          690094
+        ]
+      }
+    },
+    "hBP05-070": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "blue"
+        },
+        "headers": {
+          "[NN] Welcome to Fubuki's Café (60)": "[NN] Welcome to Fubuki's Café (60) [B+50]",
+          "[NN] Welcome to Fubuki's Café (60) [B+50]": "[NN] Welcome to Fubuki's Café (60) [B+50]"
+        },
+        "ids": [
+          "1209",
+          "1337",
+          "1338"
+        ],
+        "products": [
+          690099,
+          690100,
+          690101
+        ]
+      },
+      "2": {
+        "bonus": {
+          "amount": 50,
+          "color": "blue"
+        },
+        "headers": {
+          "[NNNN] King and Café Manager (100+)": "[NNNN] King and Café Manager (100+) [B+50]",
+          "[NNNN] King and Café Manager (100+) [B+50]": "[NNNN] King and Café Manager (100+) [B+50]"
+        },
+        "ids": [
+          "1209",
+          "1337",
+          "1338"
+        ],
+        "products": [
+          690099,
+          690100,
+          690101
+        ]
+      }
+    },
+    "hBP05-071": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "blue"
+        },
+        "headers": {
+          "[N] YB-2 (50+)": "[N] YB-2 (50+) [B+50]",
+          "[N] YB-2 (50+) [B+50]": "[N] YB-2 (50+) [B+50]"
+        },
+        "ids": [
+          "1210",
+          "1339"
+        ],
+        "products": [
+          690102,
+          690103
+        ]
+      }
+    },
+    "hBP05-073": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "white"
+        },
+        "headers": {
+          "[YN] It's Time to RE4GE !!!!! (50+)": "[YN] It's Time to RE4GE !!!!! (50+) [W+50]",
+          "[YN] It's Time to RE4GE !!!!! (50+) [W+50]": "[YN] It's Time to RE4GE !!!!! (50+) [W+50]"
+        },
+        "ids": [
+          "1212",
+          "1341"
+        ],
+        "products": [
+          690106,
+          690107
+        ]
+      }
+    },
+    "hBP06-014": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "purple"
+        },
+        "headers": {
+          "[WN] Colorful Rinascimento (100)": "[WN] Colorful Rinascimento (100) [P+50]",
+          "[WN] Colorful Rinascimento (100) [P+50]": "[WN] Colorful Rinascimento (100) [P+50]"
+        },
+        "ids": [
+          "1399",
+          "1539",
+          "1540"
+        ],
+        "products": [
+          699295,
+          699296,
+          699297
+        ]
+      }
+    },
+    "hBP06-020": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "red"
+        },
+        "headers": {
+          "[WNN] Resonance Roar (150+)": "[WNN] Resonance Roar (150+) [R+50]",
+          "[WNN] Resonance Roar (150+) [R+50]": "[WNN] Resonance Roar (150+) [R+50]"
+        },
+        "ids": [
+          "1405",
+          "1545",
+          "1546",
+          "1725"
+        ],
+        "products": [
+          699307,
+          699308,
+          699309,
+          717553
+        ]
+      }
+    },
+    "hBP06-021": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "red"
+        },
+        "headers": {
+          "[WN] Page from Our Youth (90+)": "[WN] Page from Our Youth (90+) [R+50]",
+          "[WN] Page from Our Youth (90+) [R+50]": "[WN] Page from Our Youth (90+) [R+50]"
+        },
+        "ids": [
+          "1406",
+          "1547"
+        ],
+        "products": [
+          699310,
+          699311
+        ]
+      }
+    },
+    "hBP06-027": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "white"
+        },
+        "headers": {
+          "[GNN] Taking a Step Together (160+)": "[GNN] Taking a Step Together (160+) [W+50]",
+          "[GNN] Taking a Step Together (160+) [W+50]": "[GNN] Taking a Step Together (160+) [W+50]"
+        },
+        "ids": [
+          "1412",
+          "1552",
+          "1553"
+        ],
+        "products": [
+          699321,
+          699322,
+          699323
+        ]
+      }
+    },
+    "hBP06-031": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "blue"
+        },
+        "headers": {
+          "[NNNN] Always Together (160+)": "[NNNN] Always Together (160+) [B+50]",
+          "[NNNN] Always Together (160+) [B+50]": "[NNNN] Always Together (160+) [B+50]"
+        },
+        "ids": [
+          "1416",
+          "1557",
+          "1558"
+        ],
+        "products": [
+          699330,
+          699331,
+          699332
+        ]
+      }
+    },
+    "hBP06-039": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "green"
+        },
+        "headers": {
+          "[RR] Nakiri Dance -Oborozuki- (80+)": "[RR] Nakiri Dance -Oborozuki- (80+) [G+50]",
+          "[RR] Nakiri Dance -Oborozuki- (80+) [G+50]": "[RR] Nakiri Dance -Oborozuki- (80+) [G+50]"
+        },
+        "ids": [
+          "1424",
+          "1565",
+          "1566"
+        ],
+        "products": [
+          699346,
+          699347,
+          699348
+        ]
+      }
+    },
+    "hBP06-045": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "purple"
+        },
+        "headers": {
+          "[NN] Chaos Reloaded (70+)": "[NN] Chaos Reloaded (70+) [P+50]",
+          "[NN] Chaos Reloaded (70+) [P+50]": "[NN] Chaos Reloaded (70+) [P+50]"
+        },
+        "ids": [
+          "1430",
+          "1571",
+          "1572"
+        ],
+        "products": [
+          699358,
+          699359,
+          699360
+        ]
+      },
+      "2": {
+        "bonus": {
+          "amount": 50,
+          "color": "purple"
+        },
+        "headers": {
+          "[RNN] DOPPELSCHUSS!! (100)": "[RNN] DOPPELSCHUSS!! (100) [P+50]",
+          "[RNN] DOPPELSCHUSS!! (100) [P+50]": "[RNN] DOPPELSCHUSS!! (100) [P+50]"
+        },
+        "ids": [
+          "1430",
+          "1571",
+          "1572"
+        ],
+        "products": [
+          699358,
+          699359,
+          699360
+        ]
+      }
+    },
+    "hBP06-046": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "purple"
+        },
+        "headers": {
+          "[RNN] Everlasting Bonds (120)": "[RNN] Everlasting Bonds (120) [P+50]",
+          "[RNN] Everlasting Bonds (120) [P+50]": "[RNN] Everlasting Bonds (120) [P+50]"
+        },
+        "ids": [
+          "1431",
+          "1573"
+        ],
+        "products": [
+          699361,
+          699362
+        ]
+      }
+    },
+    "hBP06-047": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "purple"
+        },
+        "headers": {
+          "[R] There's Really Nothing. Help. (70)": "[R] There's Really Nothing. Help. (70) [P+50]",
+          "[R] There's Really Nothing. Help. (70) [P+50]": "[R] There's Really Nothing. Help. (70) [P+50]"
+        },
+        "ids": [
+          "1432",
+          "1574"
+        ],
+        "products": [
+          699363,
+          699364
+        ]
+      }
+    },
+    "hBP06-053": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "white"
+        },
+        "headers": {
+          "[BN] Tidal Eclipse (90)": "[BN] Tidal Eclipse (90) [W+50]",
+          "[BN] Tidal Eclipse (90) [W+50]": "[BN] Tidal Eclipse (90) [W+50]"
+        },
+        "ids": [
+          "1438",
+          "1579",
+          "1580"
+        ],
+        "products": [
+          699374,
+          699375,
+          699376
+        ]
+      }
+    },
+    "hBP06-054": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "white"
+        },
+        "headers": {
+          "[BBN] A wholesome birthday and the future beyond (140+)": "[BBN] A wholesome birthday and the future beyond (140+) [W+50]",
+          "[BBN] A wholesome birthday and the future beyond (140+) [W+50]": "[BBN] A wholesome birthday and the future beyond (140+) [W+50]"
+        },
+        "ids": [
+          "1439",
+          "1581"
+        ],
+        "products": [
+          699377,
+          699378
+        ]
+      }
+    },
+    "hBP06-055": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "red"
+        },
+        "headers": {
+          "[BP] Magic Created by the Pair (100+)": "[BP] Magic Created by the Pair (100+) [R+50]",
+          "[BP] Magic Created by the Pair (100+) [R+50]": "[BP] Magic Created by the Pair (100+) [R+50]"
+        },
+        "ids": [
+          "1440",
+          "1582"
+        ],
+        "products": [
+          699379,
+          699380
+        ]
+      }
+    },
+    "hBP06-056": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "purple"
+        },
+        "headers": {
+          "[BBNN] Have a Blast with Sakamata? (120+)": "[BBNN] Have a Blast with Sakamata? (120+) [P+50]",
+          "[BBNN] Have a Blast with Sakamata? (120+) [P+50]": "[BBNN] Have a Blast with Sakamata? (120+) [P+50]"
+        },
+        "ids": [
+          "1441",
+          "1583"
+        ],
+        "products": [
+          699381,
+          699382
+        ]
+      }
+    },
+    "hBP06-060": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "red"
+        },
+        "headers": {
+          "[N] Bull's-Eye!!!! (60)": "[N] Bull's-Eye!!!! (60) [R+50]",
+          "[N] Bull's-Eye!!!! (60) [R+50]": "[N] Bull's-Eye!!!! (60) [R+50]"
+        },
+        "ids": [
+          "1445",
+          "1587",
+          "1588",
+          "1667"
+        ],
+        "products": [
+          699389,
+          699390,
+          699391,
+          704378
+        ]
+      },
+      "2": {
+        "bonus": {
+          "amount": 50,
+          "color": "red"
+        },
+        "headers": {
+          "[NNNN] Memento Mori. (200+)": "[NNNN] Memento Mori. (200+) [R+50]",
+          "[NNNN] Memento Mori. (200+) [R+50]": "[NNNN] Memento Mori. (200+) [R+50]"
+        },
+        "ids": [
+          "1445",
+          "1587",
+          "1588",
+          "1667"
+        ],
+        "products": [
+          699389,
+          699390,
+          699391,
+          704378
+        ]
+      }
+    },
+    "hBP06-066": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "yellow"
+        },
+        "headers": {
+          "[PPN] <Sealed> Dark Bridal (160)": "[PPN] <Sealed> Dark Bridal (160) [Y+50]",
+          "[PPN] <Sealed> Dark Bridal (160) [Y+50]": "[PPN] <Sealed> Dark Bridal (160) [Y+50]"
+        },
+        "ids": [
+          "1451",
+          "1593",
+          "1594"
+        ],
+        "products": [
+          699401,
+          699402,
+          699403
+        ]
+      }
+    },
+    "hBP06-070": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "green"
+        },
+        "headers": {
+          "[NNNN] Ragnarok WowWowAxe (170+)": "[NNNN] Ragnarok WowWowAxe (170+) [G+50]",
+          "[NNNN] Ragnarok WowWowAxe (170+) [G+50]": "[NNNN] Ragnarok WowWowAxe (170+) [G+50]"
+        },
+        "ids": [
+          "1455",
+          "1598",
+          "1599"
+        ],
+        "products": [
+          699410,
+          699411,
+          699412
+        ]
+      }
+    },
+    "hBP06-071": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "yellow"
+        },
+        "headers": {
+          "[PP] Together with La+ (80+)": "[PP] Together with La+ (80+) [Y+50]",
+          "[PP] Together with La+ (80+) [Y+50]": "[PP] Together with La+ (80+) [Y+50]"
+        },
+        "ids": [
+          "1456",
+          "1600"
+        ],
+        "products": [
+          699413,
+          699414
+        ]
+      },
+      "2": {
+        "bonus": {
+          "amount": 50,
+          "color": "yellow"
+        },
+        "headers": {
+          "[PPPPP] See Me, Hear Me, Everyone! (150)": "[PPPPP] See Me, Hear Me, Everyone! (150) [Y+50]",
+          "[PPPPP] See Me, Hear Me, Everyone! (150) [Y+50]": "[PPPPP] See Me, Hear Me, Everyone! (150) [Y+50]"
+        },
+        "ids": [
+          "1456",
+          "1600"
+        ],
+        "products": [
+          699413,
+          699414
+        ]
+      }
+    },
+    "hBP06-077": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "blue"
+        },
+        "headers": {
+          "[YYN] Never Give Up!! Natsuiro Spirits (140+)": "[YYN] Never Give Up!! Natsuiro Spirits (140+) [B+50]",
+          "[YYN] Never Give Up!! Natsuiro Spirits (140+) [B+50]": "[YYN] Never Give Up!! Natsuiro Spirits (140+) [B+50]"
+        },
+        "ids": [
+          "1462",
+          "1605",
+          "1606"
+        ],
+        "products": [
+          699424,
+          699425,
+          699426
+        ]
+      }
+    },
+    "hBP06-081": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "red"
+        },
+        "headers": {
+          "[YN] GUILTY or INNOCENT (100)": "[YN] GUILTY or INNOCENT (100) [R+50]",
+          "[YN] GUILTY or INNOCENT (100) [R+50]": "[YN] GUILTY or INNOCENT (100) [R+50]"
+        },
+        "ids": [
+          "1466",
+          "1610",
+          "1611"
+        ],
+        "products": [
+          699433,
+          699434,
+          699435
+        ]
+      }
+    },
+    "hBP06-082": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "blue"
+        },
+        "headers": {
+          "[Y] A Peculiar Visitor (70)": "[Y] A Peculiar Visitor (70) [B+50]",
+          "[Y] A Peculiar Visitor (70) [B+50]": "[Y] A Peculiar Visitor (70) [B+50]"
+        },
+        "ids": [
+          "1467",
+          "1612"
+        ],
+        "products": [
+          699436,
+          699437
+        ]
+      }
+    },
+    "hBP07-013": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "purple"
+        },
+        "headers": {
+          "[NN] Thank You, Oversheep! (90+)": "[NN] Thank You, Oversheep! (90+) [P+50]",
+          "[NN] Thank You, Oversheep! (90+) [P+50]": "[NN] Thank You, Oversheep! (90+) [P+50]"
+        },
+        "ids": [
+          "2048",
+          "2185"
+        ],
+        "products": [
+          733062,
+          733063
+        ]
+      }
+    },
+    "hBP07-014": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "red"
+        },
+        "headers": {
+          "[WWN] Watame's Hammer Straight to the Noggin (160)": "[WWN] Watame's Hammer Straight to the Noggin (160) [R+50]",
+          "[WWN] Watame's Hammer Straight to the Noggin (160) [R+50]": "[WWN] Watame's Hammer Straight to the Noggin (160) [R+50]"
+        },
+        "ids": [
+          "2049",
+          "2186",
+          "2187"
+        ],
+        "products": [
+          733064,
+          733065,
+          733066
+        ]
+      }
+    },
+    "hBP07-020": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "red"
+        },
+        "headers": {
+          "[WW] I Want to Perform More! (100)": "[WW] I Want to Perform More! (100) [R+50]",
+          "[WW] I Want to Perform More! (100) [R+50]": "[WW] I Want to Perform More! (100) [R+50]"
+        },
+        "ids": [
+          "2055",
+          "2192"
+        ],
+        "products": [
+          733077,
+          733078
+        ]
+      }
+    },
+    "hBP07-021": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "purple"
+        },
+        "headers": {
+          "[WWNN] Best Secret Agent (160+)": "[WWNN] Best Secret Agent (160+) [P+50]",
+          "[WWNN] Best Secret Agent (160+) [P+50]": "[WWNN] Best Secret Agent (160+) [P+50]"
+        },
+        "ids": [
+          "2056",
+          "2193",
+          "2194"
+        ],
+        "products": [
+          733079,
+          733080,
+          733081
+        ]
+      }
+    },
+    "hBP07-022": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "purple"
+        },
+        "headers": {
+          "[W] Sunday Muscle with Lots of Energy (50)": "[W] Sunday Muscle with Lots of Energy (50) [P+50]",
+          "[W] Sunday Muscle with Lots of Energy (50) [P+50]": "[W] Sunday Muscle with Lots of Energy (50) [P+50]"
+        },
+        "ids": [
+          "2057",
+          "2195"
+        ],
+        "products": [
+          733082,
+          733083
+        ]
+      }
+    },
+    "hBP07-028": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "blue"
+        },
+        "headers": {
+          "[GN] May Every Wish Reach the Heavens (90+)": "[GN] May Every Wish Reach the Heavens (90+) [B+50]",
+          "[GN] May Every Wish Reach the Heavens (90+) [B+50]": "[GN] May Every Wish Reach the Heavens (90+) [B+50]"
+        },
+        "ids": [
+          "2063",
+          "2200"
+        ],
+        "products": [
+          733093,
+          733094
+        ]
+      }
+    },
+    "hBP07-029": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "yellow"
+        },
+        "headers": {
+          "[NNN] Upright Leading (130+)": "[NNN] Upright Leading (130+) [Y+50]",
+          "[NNN] Upright Leading (130+) [Y+50]": "[NNN] Upright Leading (130+) [Y+50]"
+        },
+        "ids": [
+          "2064",
+          "2201",
+          "2202"
+        ],
+        "products": [
+          733095,
+          733096,
+          733097
+        ]
+      }
+    },
+    "hBP07-030": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "yellow"
+        },
+        "headers": {
+          "[GG] Lots of Treasure (100)": "[GG] Lots of Treasure (100) [Y+50]",
+          "[GG] Lots of Treasure (100) [Y+50]": "[GG] Lots of Treasure (100) [Y+50]"
+        },
+        "ids": [
+          "2065",
+          "2203"
+        ],
+        "products": [
+          733098,
+          733099
+        ]
+      }
+    },
+    "hBP07-035": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "blue"
+        },
+        "headers": {
+          "[GGNN] SURGING EXHAUST (160)": "[GGNN] SURGING EXHAUST (160) [B+50]",
+          "[GGNN] SURGING EXHAUST (160) [B+50]": "[GGNN] SURGING EXHAUST (160) [B+50]"
+        },
+        "ids": [
+          "2070",
+          "2207",
+          "2208"
+        ],
+        "products": [
+          733107,
+          733108,
+          733109
+        ]
+      }
+    },
+    "hBP07-041": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "green"
+        },
+        "headers": {
+          "[RN] Chama's Plan to Be Loved by All (80+)": "[RN] Chama's Plan to Be Loved by All (80+) [G+50]",
+          "[RN] Chama's Plan to Be Loved by All (80+) [G+50]": "[RN] Chama's Plan to Be Loved by All (80+) [G+50]"
+        },
+        "ids": [
+          "2076",
+          "2213"
+        ],
+        "products": [
+          733119,
+          733120
+        ]
+      }
+    },
+    "hBP07-042": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "purple"
+        },
+        "headers": {
+          "[RR] Pure Heart Tarantula (80)": "[RR] Pure Heart Tarantula (80) [P+50]",
+          "[RR] Pure Heart Tarantula (80) [P+50]": "[RR] Pure Heart Tarantula (80) [P+50]"
+        },
+        "ids": [
+          "2077",
+          "2214",
+          "2215"
+        ],
+        "products": [
+          733121,
+          733122,
+          733123
+        ]
+      },
+      "2": {
+        "bonus": {
+          "amount": 50,
+          "color": "purple"
+        },
+        "headers": {
+          "[RNN] Journey to Happiness (140+)": "[RNN] Journey to Happiness (140+) [P+50]",
+          "[RNN] Journey to Happiness (140+) [P+50]": "[RNN] Journey to Happiness (140+) [P+50]"
+        },
+        "ids": [
+          "2077",
+          "2214",
+          "2215"
+        ],
+        "products": [
+          733121,
+          733122,
+          733123
+        ]
+      }
+    },
+    "hBP07-043": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "purple"
+        },
+        "headers": {
+          "[RRRN] Cherry Blossom Trees Are Distinguished by Their Flowers (70+)": "[RRRN] Cherry Blossom Trees Are Distinguished by Their Flowers (70+) [P+50]",
+          "[RRRN] Cherry Blossom Trees Are Distinguished by Their Flowers (70+) [P+50]": "[RRRN] Cherry Blossom Trees Are Distinguished by Their Flowers (70+) [P+50]"
+        },
+        "ids": [
+          "2078",
+          "2216"
+        ],
+        "products": [
+          733124,
+          733125
+        ]
+      }
+    },
+    "hBP07-044": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "purple"
+        },
+        "headers": {
+          "[RR] Staff Comes First! (120)": "[RR] Staff Comes First! (120) [P+50]",
+          "[RR] Staff Comes First! (120) [P+50]": "[RR] Staff Comes First! (120) [P+50]"
+        },
+        "ids": [
+          "2079",
+          "2217"
+        ],
+        "products": [
+          733126,
+          733127
+        ]
+      }
+    },
+    "hBP07-049": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "yellow"
+        },
+        "headers": {
+          "[RNN] Undaunting Concerto (130+)": "[RNN] Undaunting Concerto (130+) [Y+50]",
+          "[RNN] Undaunting Concerto (130+) [Y+50]": "[RNN] Undaunting Concerto (130+) [Y+50]"
+        },
+        "ids": [
+          "2084",
+          "2221",
+          "2222"
+        ],
+        "products": [
+          733135,
+          733136,
+          733137
+        ]
+      }
+    },
+    "hBP07-055": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "white"
+        },
+        "headers": {
+          "[BN] Life Goes On (90)": "[BN] Life Goes On (90) [W+50]",
+          "[BN] Life Goes On (90) [W+50]": "[BN] Life Goes On (90) [W+50]"
+        },
+        "ids": [
+          "2090",
+          "2227"
+        ],
+        "products": [
+          733147,
+          733148
+        ]
+      }
+    },
+    "hBP07-056": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "red"
+        },
+        "headers": {
+          "[BBNN] You're Not Ready for Me. (80+)": "[BBNN] You're Not Ready for Me. (80+) [R+50]",
+          "[BBNN] You're Not Ready for Me. (80+) [R+50]": "[BBNN] You're Not Ready for Me. (80+) [R+50]"
+        },
+        "ids": [
+          "2091",
+          "2228",
+          "2229"
+        ],
+        "products": [
+          733149,
+          733150,
+          733151
+        ]
+      }
+    },
+    "hBP07-057": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "red"
+        },
+        "headers": {
+          "[BBN] Take That!! You Let Your Guard Down, Didn't You~ (100)": "[BBN] Take That!! You Let Your Guard Down, Didn't You~ (100) [R+50]",
+          "[BBN] Take That!! You Let Your Guard Down, Didn't You~ (100) [R+50]": "[BBN] Take That!! You Let Your Guard Down, Didn't You~ (100) [R+50]"
+        },
+        "ids": [
+          "2092",
+          "2230"
+        ],
+        "products": [
+          733152,
+          733153
+        ]
+      }
+    },
+    "hBP07-062": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "red"
+        },
+        "headers": {
+          "[B] Forbidden Knowledge Unleashed (60+)": "[B] Forbidden Knowledge Unleashed (60+) [R+50]",
+          "[B] Forbidden Knowledge Unleashed (60+) [R+50]": "[B] Forbidden Knowledge Unleashed (60+) [R+50]"
+        },
+        "ids": [
+          "2097",
+          "2234",
+          "2235"
+        ],
+        "products": [
+          733161,
+          733162,
+          733163
+        ]
+      }
+    },
+    "hBP07-068": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "yellow"
+        },
+        "headers": {
+          "[NN] I'll Be Waiting for My White Day Gift (100)": "[NN] I'll Be Waiting for My White Day Gift (100) [Y+50]",
+          "[NN] I'll Be Waiting for My White Day Gift (100) [Y+50]": "[NN] I'll Be Waiting for My White Day Gift (100) [Y+50]"
+        },
+        "ids": [
+          "2103",
+          "2240"
+        ],
+        "products": [
+          733173,
+          733174
+        ]
+      }
+    },
+    "hBP07-069": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "green"
+        },
+        "headers": {
+          "[PNN] Blazing the New Frontiers with You (140)": "[PNN] Blazing the New Frontiers with You (140) [G+50]",
+          "[PNN] Blazing the New Frontiers with You (140) [G+50]": "[PNN] Blazing the New Frontiers with You (140) [G+50]"
+        },
+        "ids": [
+          "2104",
+          "2241",
+          "2242"
+        ],
+        "products": [
+          733175,
+          733176,
+          733177
+        ]
+      },
+      "2": {
+        "bonus": {
+          "amount": 50,
+          "color": "green"
+        },
+        "headers": {
+          "[PPPN] A Song Dedicated to Our Frontier Spirit (200)": "[PPPN] A Song Dedicated to Our Frontier Spirit (200) [G+50]",
+          "[PPPN] A Song Dedicated to Our Frontier Spirit (200) [G+50]": "[PPPN] A Song Dedicated to Our Frontier Spirit (200) [G+50]"
+        },
+        "ids": [
+          "2104",
+          "2241",
+          "2242"
+        ],
+        "products": [
+          733175,
+          733176,
+          733177
+        ]
+      }
+    },
+    "hBP07-074": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "green"
+        },
+        "headers": {
+          "[PNN] Listen to My Song!!!! (110+)": "[PNN] Listen to My Song!!!! (110+) [G+50]",
+          "[PNN] Listen to My Song!!!! (110+) [G+50]": "[PNN] Listen to My Song!!!! (110+) [G+50]"
+        },
+        "ids": [
+          "2109",
+          "2247",
+          "2248"
+        ],
+        "products": [
+          733186,
+          733187,
+          733188
+        ]
+      }
+    },
+    "hBP07-075": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "blue"
+        },
+        "headers": {
+          "[P] CODE:81800 (70+)": "[P] CODE:81800 (70+) [B+50]",
+          "[P] CODE:81800 (70+) [B+50]": "[P] CODE:81800 (70+) [B+50]"
+        },
+        "ids": [
+          "2110",
+          "2249"
+        ],
+        "products": [
+          733189,
+          733190
+        ]
+      }
+    },
+    "hBP07-082": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "blue"
+        },
+        "headers": {
+          "[N] Hyah~~~! (50)": "[N] Hyah~~~! (50) [B+50]",
+          "[N] Hyah~~~! (50) [B+50]": "[N] Hyah~~~! (50) [B+50]"
+        },
+        "ids": [
+          "2117",
+          "2255"
+        ],
+        "products": [
+          733202,
+          733203
+        ]
+      }
+    },
+    "hBP07-083": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "red"
+        },
+        "headers": {
+          "[YNN] Extreme Cheerleading (100)": "[YNN] Extreme Cheerleading (100) [R+50]",
+          "[YNN] Extreme Cheerleading (100) [R+50]": "[YNN] Extreme Cheerleading (100) [R+50]"
+        },
+        "ids": [
+          "2118",
+          "2256",
+          "2257"
+        ],
+        "products": [
+          733204,
+          733205,
+          733206
+        ]
+      }
+    },
+    "hBP07-084": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "blue"
+        },
+        "headers": {
+          "[YN] It's Gotta Be an FPS, Right? (90)": "[YN] It's Gotta Be an FPS, Right? (90) [B+50]",
+          "[YN] It's Gotta Be an FPS, Right? (90) [B+50]": "[YN] It's Gotta Be an FPS, Right? (90) [B+50]"
+        },
+        "ids": [
+          "2119",
+          "2258"
+        ],
+        "products": [
+          733207,
+          733208
+        ]
+      }
+    },
+    "hBP07-086": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "blue"
+        },
+        "headers": {
+          "[YYN] Homing Riot (160+)": "[YYN] Homing Riot (160+) [B+50]",
+          "[YYN] Homing Riot (160+) [B+50]": "[YYN] Homing Riot (160+) [B+50]"
+        },
+        "ids": [
+          "2121",
+          "2260"
+        ],
+        "products": [
+          733211,
+          733212
+        ]
+      }
+    },
+    "hBP07-090": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "white"
+        },
+        "headers": {
+          "[YY] We're All Fired Up! (80+)": "[YY] We're All Fired Up! (80+) [W+50]",
+          "[YY] We're All Fired Up! (80+) [W+50]": "[YY] We're All Fired Up! (80+) [W+50]"
+        },
+        "ids": [
+          "2125",
+          "2263",
+          "2264"
+        ],
+        "products": [
+          733218,
+          733219,
+          733220
+        ]
+      }
+    },
+    "hEB01-009": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "purple"
+        },
+        "headers": {
+          "[RN] You Know You're More Special Than Anyone Else, Right? (50)": "[RN] You Know You're More Special Than Anyone Else, Right? (50) [P+50]",
+          "[RN] You Know You're More Special Than Anyone Else, Right? (50) [P+50]": "[RN] You Know You're More Special Than Anyone Else, Right? (50) [P+50]"
+        },
+        "ids": [
+          "1751",
+          "1859"
+        ],
+        "products": [
+          718850,
+          718851
+        ]
+      }
+    },
+    "hEB01-010": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "green"
+        },
+        "headers": {
+          "[RNN] You're Always There When I Turn Around (100)": "[RNN] You're Always There When I Turn Around (100) [G+50]",
+          "[RNN] You're Always There When I Turn Around (100) [G+50]": "[RNN] You're Always There When I Turn Around (100) [G+50]"
+        },
+        "ids": [
+          "1752",
+          "1860",
+          "1875"
+        ],
+        "products": [
+          718852,
+          718853,
+          718854
+        ]
+      }
+    },
+    "hEB01-016": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "white"
+        },
+        "headers": {
+          "[N] You're Hooked on Me for Life, Right? (40+)": "[N] You're Hooked on Me for Life, Right? (40+) [W+50]",
+          "[N] You're Hooked on Me for Life, Right? (40+) [W+50]": "[N] You're Hooked on Me for Life, Right? (40+) [W+50]"
+        },
+        "ids": [
+          "1758",
+          "1866"
+        ],
+        "products": [
+          718865,
+          718866
+        ]
+      }
+    },
+    "hEB01-017": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "red"
+        },
+        "headers": {
+          "[BBNN] Say, Could You... Get That Bit of Chocolate from My Lips? (100+)": "[BBNN] Say, Could You... Get That Bit of Chocolate from My Lips? (100+) [R+50]",
+          "[BBNN] Say, Could You... Get That Bit of Chocolate from My Lips? (100+) [R+50]": "[BBNN] Say, Could You... Get That Bit of Chocolate from My Lips? (100+) [R+50]",
+          "[BBNN] Say, Could You... Get That Bit of Chocolate from My Lips?? (100+)": "[BBNN] Say, Could You... Get That Bit of Chocolate from My Lips?? (100+) [R+50]",
+          "[BBNN] Say, Could You... Get That Bit of Chocolate from My Lips?? (100+) [R+50]": "[BBNN] Say, Could You... Get That Bit of Chocolate from My Lips?? (100+) [R+50]"
+        },
+        "ids": [
+          "1759",
+          "1867",
+          "1876"
+        ],
+        "products": [
+          718867,
+          718869,
+          718870
+        ]
+      }
+    },
+    "hEB01-023": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "white"
+        },
+        "headers": {
+          "[NN] Now You Can't See Anyone but Koyo! (50)": "[NN] Now You Can't See Anyone but Koyo! (50) [W+50]",
+          "[NN] Now You Can't See Anyone but Koyo! (50) [W+50]": "[NN] Now You Can't See Anyone but Koyo! (50) [W+50]"
+        },
+        "ids": [
+          "1765",
+          "1873"
+        ],
+        "products": [
+          718881,
+          718882
+        ]
+      }
+    },
+    "hEB01-024": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "white"
+        },
+        "headers": {
+          "[YNN] A Special Time Nobody Else Knows About... (120+)": "[YNN] A Special Time Nobody Else Knows About... (120+) [W+50]",
+          "[YNN] A Special Time Nobody Else Knows About... (120+) [W+50]": "[YNN] A Special Time Nobody Else Knows About... (120+) [W+50]"
+        },
+        "ids": [
+          "1766",
+          "1874",
+          "1877"
+        ],
+        "products": [
+          718883,
+          718884,
+          718885
+        ]
+      }
+    },
+    "hSD01-011": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "blue"
+        },
+        "headers": {
+          "[G] SorAZ Gravity (60) [B+50]": "[G] SorAZ Gravity (60) [B+50]"
+        },
+        "ids": [
+          "11",
+          "275"
+        ],
+        "products": [
+          646601,
+          653252
+        ]
+      },
+      "2": {
+        "bonus": {
+          "amount": 50,
+          "color": "blue"
+        },
+        "headers": {
+          "GGN Destiny Song (100+) [B+50]": "GGN Destiny Song (100+) [B+50]"
+        },
+        "ids": [
+          "11",
+          "275"
+        ],
+        "products": [
+          646601,
+          653252
+        ]
+      }
+    },
+    "hSD02-009": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "yellow"
+        },
+        "headers": {
+          "[R] AyaFubuMi's \"Aya\" (60)": "[R] AyaFubuMi's \"Aya\" (60) [Y+50]",
+          "[R] AyaFubuMi's \"Aya\" (60) [Y+50]": "[R] AyaFubuMi's \"Aya\" (60) [Y+50]"
+        },
+        "ids": [
+          "485",
+          "524"
+        ],
+        "products": [
+          657525,
+          657737
+        ]
+      },
+      "2": {
+        "bonus": {
+          "amount": 50,
+          "color": "yellow"
+        },
+        "headers": {
+          "[RRN] Tis I! (40)": "[RRN] Tis I! (40) [Y+50]",
+          "[RRN] Tis I! (40) [Y+50]": "[RRN] Tis I! (40) [Y+50]"
+        },
+        "ids": [
+          "485",
+          "524"
+        ],
+        "products": [
+          657525,
+          657737
+        ]
+      }
+    },
+    "hSD03-009": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "white"
+        },
+        "headers": {
+          "[BN] NOM NOM (60)": "[BN] NOM NOM (60) [W+50]",
+          "[BN] NOM NOM (60) [W+50]": "[BN] NOM NOM (60) [W+50]",
+          "[BN] Nom Nom (60) [W+50]": "[BN] Nom Nom (60) [W+50]"
+        },
+        "ids": [
+          "486",
+          "538"
+        ],
+        "products": [
+          657500,
+          657738
+        ]
+      },
+      "2": {
+        "bonus": {
+          "amount": 50,
+          "color": "white"
+        },
+        "headers": {
+          "[BBNN] Okayu~ (100)": "[BBNN] Okayu~ (100) [W+50]",
+          "[BBNN] Okayu~ (100) [W+50]": "[BBNN] Okayu~ (100) [W+50]"
+        },
+        "ids": [
+          "486",
+          "538"
+        ],
+        "products": [
+          657500,
+          657738
+        ]
+      }
+    },
+    "hSD04-009": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "green"
+        },
+        "headers": {
+          "[PN] 33… 22… 11… (50)": "[PN] 33… 22… 11… (50) [G+50]",
+          "[PN] 33… 22… 11… (50) [G+50]": "[PN] 33… 22… 11… (50) [G+50]"
+        },
+        "ids": [
+          "487",
+          "552"
+        ],
+        "products": [
+          657739,
+          657775
+        ]
+      },
+      "2": {
+        "bonus": {
+          "amount": 50,
+          "color": "green"
+        },
+        "headers": {
+          "[PPN] Act- (60+)": "[PPN] Act- (60+) [G+50]",
+          "[PPN] Act- (60+) [G+50]": "[PPN] Act- (60+) [G+50]"
+        },
+        "ids": [
+          "487",
+          "552"
+        ],
+        "products": [
+          657739,
+          657775
+        ]
+      }
+    },
+    "hSD05-009": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "purple"
+        },
+        "headers": {
+          "[WWN] Thunder of Deep Purple (80+) [P+50]": "[WWN] Thunder of Deep Purple (80+) [P+50]"
+        },
+        "ids": [
+          "693",
+          "826"
+        ],
+        "products": [
+          668998,
+          670147
+        ]
+      }
+    },
+    "hSD06-007": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "blue"
+        },
+        "headers": {
+          "[GNN] A genius, aren't I? (70+) [B+50]": "[GNN] A genius, aren't I? (70+) [B+50]",
+          "[GNN] A genius, aren't I? (70+) [G+50]": "[GNN] A genius, aren't I? (70+) [B+50]"
+        },
+        "ids": [
+          "694",
+          "841"
+        ],
+        "products": [
+          668984,
+          674318
+        ]
+      }
+    },
+    "hSD07-009": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "red"
+        },
+        "headers": {
+          "[YNN] Passionate Stage (70+) [R+50]": "[YNN] Passionate Stage (70+) [R+50]"
+        },
+        "ids": [
+          "695",
+          "855"
+        ],
+        "products": [
+          668971,
+          670917
+        ]
+      }
+    },
+    "hSD08-003": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "green"
+        },
+        "headers": {
+          "[WNN] Everyone's Super Darling (100+)": "[WNN] Everyone's Super Darling (100+) [G+50]",
+          "[WNN] Everyone's Super Darling (100+) [G+50]": "[WNN] Everyone's Super Darling (100+) [G+50]"
+        },
+        "ids": [
+          "1078",
+          "953"
+        ],
+        "products": [
+          679484,
+          679485
+        ]
+      }
+    },
+    "hSD08-004": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "red"
+        },
+        "headers": {
+          "[WWN] So that I Can Catch Up to You (120)": "[WWN] So that I Can Catch Up to You (120) [R+50]",
+          "[WWN] So that I Can Catch Up to You (120) [R+50]": "[WWN] So that I Can Catch Up to You (120) [R+50]"
+        },
+        "ids": [
+          "1079",
+          "954"
+        ],
+        "products": [
+          679486,
+          679487
+        ]
+      }
+    },
+    "hSD09-004": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "yellow"
+        },
+        "headers": {
+          "[R] Bonds of Gen 3 (60)": "[R] Bonds of Gen 3 (60) [Y+50]",
+          "[R] Bonds of Gen 3 (60) [Y+50]": "[R] Bonds of Gen 3 (60) [Y+50]"
+        },
+        "ids": [
+          "1215",
+          "1344"
+        ],
+        "products": [
+          690145,
+          690146
+        ]
+      },
+      "2": {
+        "bonus": {
+          "amount": 50,
+          "color": "yellow"
+        },
+        "headers": {
+          "[RRN] Beyond the Horizon with You (120)": "[RRN] Beyond the Horizon with You (120) [Y+50]",
+          "[RRN] Beyond the Horizon with You (120) [Y+50]": "[RRN] Beyond the Horizon with You (120) [Y+50]"
+        },
+        "ids": [
+          "1215",
+          "1344"
+        ],
+        "products": [
+          690145,
+          690146
+        ]
+      }
+    },
+    "hSD10-006": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "white"
+        },
+        "headers": {
+          "[GN] Navigator of Beat (80+)": "[GN] Navigator of Beat (80+) [W+50]",
+          "[GN] Navigator of Beat (80+) [W+50]": "[GN] Navigator of Beat (80+) [W+50]"
+        },
+        "ids": [
+          "1474",
+          "1618"
+        ],
+        "products": [
+          699491,
+          699492
+        ]
+      },
+      "2": {
+        "bonus": {
+          "amount": 50,
+          "color": "white"
+        },
+        "headers": {
+          "[GNN] Accele-BeatBlaze (140)": "[GNN] Accele-BeatBlaze (140) [W+50]",
+          "[GNN] Accele-BeatBlaze (140) [W+50]": "[GNN] Accele-BeatBlaze (140) [W+50]"
+        },
+        "ids": [
+          "1474",
+          "1618"
+        ],
+        "products": [
+          699491,
+          699492
+        ]
+      }
+    },
+    "hSD10-009": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "blue"
+        },
+        "headers": {
+          "[PN] Vigilance Venus (80+)": "[PN] Vigilance Venus (80+) [B+50]",
+          "[PN] Vigilance Venus (80+) [B+50]": "[PN] Vigilance Venus (80+) [B+50]"
+        },
+        "ids": [
+          "1477",
+          "1620"
+        ],
+        "products": [
+          699496,
+          699497
+        ]
+      }
+    },
+    "hSD11-006": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "red"
+        },
+        "headers": {
+          "[Y] Tigers Roar and the Wind Rises (40+)": "[Y] Tigers Roar and the Wind Rises (40+) [R+50]",
+          "[Y] Tigers Roar and the Wind Rises (40+) [R+50]": "[Y] Tigers Roar and the Wind Rises (40+) [R+50]"
+        },
+        "ids": [
+          "1483",
+          "1625"
+        ],
+        "products": [
+          699514,
+          699515
+        ]
+      }
+    },
+    "hSD11-009": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "purple"
+        },
+        "headers": {
+          "[BN] Sweet Obsession (100)": "[BN] Sweet Obsession (100) [P+50]",
+          "[BN] Sweet Obsession (100) [P+50]": "[BN] Sweet Obsession (100) [P+50]"
+        },
+        "ids": [
+          "1486",
+          "1627"
+        ],
+        "products": [
+          699519,
+          699520
+        ]
+      }
+    },
+    "hSD12-007": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "white"
+        },
+        "headers": {
+          "[BNN] Could You Refrain from Underestimating Us? (110)": "[BNN] Could You Refrain from Underestimating Us? (110) [W+50]",
+          "[BNN] Could You Refrain from Underestimating Us? (110) [W+50]": "[BNN] Could You Refrain from Underestimating Us? (110) [W+50]"
+        },
+        "ids": [
+          "1690",
+          "1721"
+        ],
+        "products": [
+          707371,
+          707423
+        ]
+      }
+    },
+    "hSD12-011": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "yellow"
+        },
+        "headers": {
+          "[PNNN] Behold the Sparkle! (110)": "[PNNN] Behold the Sparkle! (110) [Y+50]",
+          "[PNNN] Behold the Sparkle! (110) [Y+50]": "[PNNN] Behold the Sparkle! (110) [Y+50]"
+        },
+        "ids": [
+          "1694",
+          "1722"
+        ],
+        "products": [
+          707375,
+          707422
+        ]
+      }
+    },
+    "hSD13-007": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "purple"
+        },
+        "headers": {
+          "[RNN] Baneslayer Cadenza (100+)": "[RNN] Baneslayer Cadenza (100+) [P+50]",
+          "[RNN] Baneslayer Cadenza (100+) [P+50]": "[RNN] Baneslayer Cadenza (100+) [P+50]"
+        },
+        "ids": [
+          "1709",
+          "1723"
+        ],
+        "products": [
+          707396,
+          707419
+        ]
+      }
+    },
+    "hSD13-013": {
+      "1": {
+        "bonus": {
+          "amount": 50,
+          "color": "white"
+        },
+        "headers": {
+          "[YNNN] Shatter Riot (90+)": "[YNNN] Shatter Riot (90+) [W+50]",
+          "[YNNN] Shatter Riot (90+) [W+50]": "[YNNN] Shatter Riot (90+) [W+50]"
+        },
+        "ids": [
+          "1715",
+          "1724",
+          "1949"
+        ],
+        "products": [
+          707402,
+          707420,
+          732830
+        ]
+      }
+    },
+    "hSD14-009": {
+      "1": {
+        "bonus": {
+          "amount": 30,
+          "color": "red"
+        },
+        "headers": {
+          "[WN] I'll Continue to Sing with Pride (90)": "[WN] I'll Continue to Sing with Pride (90) [R+30]",
+          "[WN] I'll Continue to Sing with Pride (90) [R+30]": "[WN] I'll Continue to Sing with Pride (90) [R+30]"
+        },
+        "ids": [
+          "1964"
+        ],
+        "products": [
+          724242
+        ]
+      }
+    },
+    "hSD15-009": {
+      "1": {
+        "bonus": {
+          "amount": 30,
+          "color": "blue"
+        },
+        "headers": {
+          "[GNN] Tradition and Innovation for You (90)": "[GNN] Tradition and Innovation for You (90) [B+30]",
+          "[GNN] Tradition and Innovation for You (90) [B+30]": "[GNN] Tradition and Innovation for You (90) [B+30]"
+        },
+        "ids": [
+          "1972"
+        ],
+        "products": [
+          724265
+        ]
+      }
+    },
+    "hSD16-009": {
+      "1": {
+        "bonus": {
+          "amount": 30,
+          "color": "yellow"
+        },
+        "headers": {
+          "[RNN] Hoping to Show You This Exact Moment (100)": "[RNN] Hoping to Show You This Exact Moment (100) [Y+30]",
+          "[RNN] Hoping to Show You This Exact Moment (100) [Y+30]": "[RNN] Hoping to Show You This Exact Moment (100) [Y+30]"
+        },
+        "ids": [
+          "1980"
+        ],
+        "products": [
+          724287
+        ]
+      }
+    },
+    "hSD17-009": {
+      "1": {
+        "bonus": {
+          "amount": 30,
+          "color": "purple"
+        },
+        "headers": {
+          "[BBN] Beyond the Dazzle (110)": "[BBN] Beyond the Dazzle (110) [P+30]",
+          "[BBN] Beyond the Dazzle (110) [P+30]": "[BBN] Beyond the Dazzle (110) [P+30]"
+        },
+        "ids": [
+          "1988"
+        ],
+        "products": [
+          724254
+        ]
+      }
+    },
+    "hSD18-009": {
+      "1": {
+        "bonus": {
+          "amount": 30,
+          "color": "green"
+        },
+        "headers": {
+          "[PP] Laying Down Some Underworld Beats (90)": "[PP] Laying Down Some Underworld Beats (90) [G+30]",
+          "[PP] Laying Down Some Underworld Beats (90) [G+30]": "[PP] Laying Down Some Underworld Beats (90) [G+30]"
+        },
+        "ids": [
+          "1996"
+        ],
+        "products": [
+          724276
+        ]
+      }
+    },
+    "hSD19-009": {
+      "1": {
+        "bonus": {
+          "amount": 30,
+          "color": "white"
+        },
+        "headers": {
+          "[YY] Dancing Pleiades (80+)": "[YY] Dancing Pleiades (80+) [W+30]",
+          "[YY] Dancing Pleiades (80+) [W+30]": "[YY] Dancing Pleiades (80+) [W+30]"
+        },
+        "ids": [
+          "2004"
+        ],
+        "products": [
+          724298
+        ]
+      }
+    }
+  },
+  "sourceDate": "2026-12-19",
+  "sources": {
+    "1001": [
+      "hBP04",
+      "0f0fb47d9d8d8263d3a96e4b07bb76bf19bf8782f5655048a6d2b056078cc253"
+    ],
+    "1002": [
+      "hBP04",
+      "3fcb66b4044e904f6ab101fc63fbb0b0863ca6ee549035736388fc8b0ca80b23"
+    ],
+    "1003": [
+      "hBP04",
+      "19c9991976d0d9ca612dda8a8a90f04e9d09f9a04a5e6b461e74461f8f751cc4"
+    ],
+    "1007": [
+      "hBP04",
+      "82c55d2a131e7a27e2075d102d87c8f81968f248448c206c2bf361fd2b6fff37"
+    ],
+    "1012": [
+      "hBP04",
+      "2f06d8406116a3b7752e8890f2a178b560cea42c03446b0081b0e7470e64d2e3"
+    ],
+    "1013": [
+      "hBP04",
+      "5b7e8b5f22fef8ad7a01f095e7fd67a82b0390430cea989601adb3852dcfccda"
+    ],
+    "1014": [
+      "hBP04",
+      "bce7981785fdf9040319a8c7b6c5ae7591cb1d9247912a37f694de5da0ab04a5"
+    ],
+    "1018": [
+      "hBP04",
+      "32233cdf8167cdc26c3a0974febd5df2d27250d1b67e22f882db42f990364769"
+    ],
+    "1023": [
+      "hBP04",
+      "c707bf6837f54cc6241569acb3c1b5c46cbb11bb224b07b09044a9e61d5f663b"
+    ],
+    "1024": [
+      "hBP04",
+      "4838184d7eb81c89713eb17b6f9a1d54d0923f5c36014082d99fd0b5d100ee39"
+    ],
+    "1025": [
+      "hBP04",
+      "ea91b2e431b757e31a72585166ec255240973733efb20ef0fe4b8e3dfa4bef70"
+    ],
+    "103": [
+      "hBP01",
+      "a755eb8f5e2cf3dbf056ccf2131dda861a8bc96049a2faa5b6fcfd96f10ab49b"
+    ],
+    "1034": [
+      "hBP04",
+      "b352795f0c92945cc336b609189724115ebfe037e3773e437fcfa870d12738de"
+    ],
+    "1035": [
+      "hBP04",
+      "ea710a06b6f315097453ebf5ad640ee7b700e8371c453b604dc66b35099e6352"
+    ],
+    "1036": [
+      "hBP04",
+      "09622a4c601b500d1733bd839077ac87f762ef9038440e7e00438bec2df75a7d"
+    ],
+    "1046": [
+      "hBP04",
+      "905f5abdecebe6a315a1fe55d257e730e500696509e958bfbff304bb76163de0"
+    ],
+    "1047": [
+      "hBP04",
+      "d48fc7d9a3a07ff43bad1d6c460fc9f37c8a9928b6bc211b3cc971b9409d12e9"
+    ],
+    "1049": [
+      "hBP04",
+      "3f437b150503c641c529454bb8441ab88cd32f157d8f635bf69e5f176f4bbabf"
+    ],
+    "1053": [
+      "hBP04",
+      "97056709df3ef9d43a0e9a34b4e3d410f56c5edbe2559dd439eadaeef0a17082"
+    ],
+    "1054": [
+      "hBP04",
+      "b4201a4057744cc0b353bf3222823c0c7f3f1dad09efb14db4cb87fe5e09e0fa"
+    ],
+    "1059": [
+      "hBP04",
+      "1762fd457db35416ed46e745a4693a0a08dc504032b99c0b433436aa3d5ca6de"
+    ],
+    "1060": [
+      "hBP04",
+      "a755c6d304715a9744d6af6bd94b07c5e2e393be3570a81c1504916411b8f2d4"
+    ],
+    "1065": [
+      "hBP04",
+      "4110879b51f37e4eb083880f4f6e56074f2f606ce2a6bb109de245238c0933f1"
+    ],
+    "1066": [
+      "hBP04",
+      "17666f4f0d6ae8d285ec7f1a2701913a272bd24d1bd9a75b84315875057c669e"
+    ],
+    "1069": [
+      "hBP04",
+      "b370577d173db43122ef049d60502097d7d571f0593d279c76fb5a555b544c4c"
+    ],
+    "1070": [
+      "hBP04",
+      "a4e1602323d6a796d54e05196c25c79bba941f55cd1467a41931c31c8f87fda2"
+    ],
+    "1073": [
+      "hBP04",
+      "32306abdd3edcdf1fc26074855a69797d04bdf7e444574f04b8cdad51a4e3e09"
+    ],
+    "1074": [
+      "hBP04",
+      "c80c0c78e09eeea34cd4cb9f355fd9a95401316795e51aaf8580735ad6d4447d"
+    ],
+    "1078": [
+      "hBP04",
+      "3630593f07a649ff3541acfdb6dff0f2114451bf866947d337fec5e9f4192d93"
+    ],
+    "1079": [
+      "hBP04",
+      "ce242ab8ffa4a7d3fb28924f907afd84517d0360a917fb40535d3bea5e8f0e4c"
+    ],
+    "109": [
+      "hBP01",
+      "ef3a970f507fc1331ff35c823c7d2b11b616105bb51b80b8846db9dd9d2c5be6"
+    ],
+    "11": [
+      "hSD01",
+      "7141a944eac970d5752a256cfa80e0b0189060e41bbbab09b7f51d72bc7270f8"
+    ],
+    "1121": [
+      "hPR",
+      "9eb85254d7af61a76475617302f76e03ed0cc6c802fa466b68c399a7d4b539b0"
+    ],
+    "1139": [
+      "hPR",
+      "be28154baf834bfcb938aae721ce3997a34548dd398466062f97448c9e6fee98"
+    ],
+    "115": [
+      "hBP01",
+      "b4419856b539af05f26a4f6d98b2922084c5a07ef778a41e84fcd0e5963e17c8"
+    ],
+    "1151": [
+      "hBP05",
+      "ea90c0127ade57f279ba0b4b660794705ef7879677f21599d68c231509b5c74a"
+    ],
+    "1152": [
+      "hBP05",
+      "bc116a837be47cea8a8d4d64cc4585be055995a9ff9579c93f4285a9e4949fef"
+    ],
+    "1155": [
+      "hBP05",
+      "d808939045ac08f9292c80e7fc63cd386629a5bb06a391a9b58e9e3167febc5e"
+    ],
+    "1157": [
+      "hBP05",
+      "48c00e02233dd3da00f1d3fc5519b5fca51c2da3ffa749c6a15e66184d2afe10"
+    ],
+    "1162": [
+      "hBP05",
+      "2387642d4ad8a03f4948138fe168357cf8041bef96aa54856c6873cdc2844a55"
+    ],
+    "1166": [
+      "hBP05",
+      "26e9948b022aeab5c2d6857914ebcab98f181a76e9bcedd26448cf2c32060dce"
+    ],
+    "1173": [
+      "hBP05",
+      "34a7a6c3197fba09b637d60802c43b5547e0254e870efc559f7828efe51e48bd"
+    ],
+    "1174": [
+      "hBP05",
+      "179703878274f1cc5c50feb2cd4577bf88459eeb6655841e68a8a0a2d91677f9"
+    ],
+    "1176": [
+      "hBP05",
+      "c82f54e52bc6388609f031bf7e3d1ce0a21da0d43b4f4bf8998e0ef056cda757"
+    ],
+    "1184": [
+      "hBP05",
+      "88fa1ee437085b0d3a081e2a0319074aa08a2821c5c9cdf22372fc1495d4ed2a"
+    ],
+    "1188": [
+      "hBP05",
+      "26c2b20c7ea7aa51f1dfe86949c9093d896a135109618a247f773f4ffb5fd639"
+    ],
+    "1195": [
+      "hBP05",
+      "27039bb86760e9cbbaa85360a6415a9d2173519110362675c8951a4a4cfab0b2"
+    ],
+    "1200": [
+      "hBP05",
+      "9e2006a6d56ec46ea7b14a883fc1d67e42ab7acb064f7f7a7cca30231f207a54"
+    ],
+    "1201": [
+      "hBP05",
+      "df3deb4e2aa8df0601f05597d618eb5db4563881a5d80bb49ea30eb9b4b0208e"
+    ],
+    "1206": [
+      "hBP05",
+      "94d561599ec5761a1bf56d73839d98cf60f0f5e311a49fa203ceaa99c1dc8ed4"
+    ],
+    "1209": [
+      "hBP05",
+      "3dfdfef41facfc9848893c8243232c5372834d3dc0f820c493fed540f59f5f24"
+    ],
+    "1210": [
+      "hBP05",
+      "b422d3e840ee9cf231896253863d77c138f8ad6e7a44e8d10f5a0f19554cbe78"
+    ],
+    "1212": [
+      "hBP05",
+      "ca680d224a3eb5237df20e0e68f28c870a1f74e95fa311b32aae3e90f8bf9871"
+    ],
+    "1215": [
+      "hBP05",
+      "a6e20b2f4fe27fe83de87f2a5e5f80d79b9255d343ea7032d4c62ce80c146fda"
+    ],
+    "123": [
+      "hBP01",
+      "2e10a1c2af8697ceff8e0223909a44df8aa30723c674c92bfa3d297e07f8280f"
+    ],
+    "1267": [
+      "hBP05",
+      "5df7ad2dc6beecd047aaa07da2e9b4bdaba3d137c4f56238d39a216149ec05c2"
+    ],
+    "1268": [
+      "hBP05",
+      "eb71422ca2defa9bab4f5dad072576cf465166d9eea1f5f04f437b6d6010186f"
+    ],
+    "1269": [
+      "hBP05",
+      "459c24d4fe9ef62078767033090d71553c919f34588dcf1b94a2a88cb82dbecf"
+    ],
+    "1272": [
+      "hBP05",
+      "26b2e86a7c7212b9b2232e005003cdc7521c13c3f2f2f0acc5471fc405e41818"
+    ],
+    "1273": [
+      "hBP05",
+      "071ec565ed3089c7dc123c362c0cb02a9f997368c47d3d78ae15aabee6586785"
+    ],
+    "1274": [
+      "hBP05",
+      "53ec28af525670a8cd8b84df244b14ebab04edc21a252739e75ee01a7786871c"
+    ],
+    "1276": [
+      "hBP05",
+      "f67319d93424f7d467318d0a5dcf77336ee0d079c690c4c2a2e79719bf7bca51"
+    ],
+    "1281": [
+      "hBP05",
+      "f6d7c2003d3d3ca3ba04d55ad02d98aef9b90a66654d24ad60232d36217a914e"
+    ],
+    "1282": [
+      "hBP05",
+      "fe2b0fd8cdbe9460d1ddcbcee91b477b1b7558e940fe599bc1e707dfc62b92d9"
+    ],
+    "1286": [
+      "hBP05",
+      "45c0f992d347d6159d7d4a5e1708a012e4e1f6308a45f6cf5f64682b45dbb4fa"
+    ],
+    "1287": [
+      "hBP05",
+      "4d0c1e9664f13961e3316ef1348648c43a46ee8d9220c6a651d55a1c12f0ffd7"
+    ],
+    "1294": [
+      "hBP05",
+      "01df364cb6ca9957aad98bfb915f4ce1624e6a84be1db529a8580cf2a08a96cb"
+    ],
+    "1295": [
+      "hBP05",
+      "fbd32f1a20448b57b53d0c5c01d709c426be2bb13f323fd7555b9cc1e9ded279"
+    ],
+    "1296": [
+      "hBP05",
+      "103569b62ea196c5c7ee234034919c79e89d6e123fc79901fa98785de857e6a6"
+    ],
+    "1298": [
+      "hBP05",
+      "de8063b248428e3ea59c9501b046d2760c4292049b942be09862eae292cb8c9e"
+    ],
+    "1299": [
+      "hBP05",
+      "37afb7d32c19b004e7de12b550817a7f631f246369cff1fe6435a6aeec3fc329"
+    ],
+    "1307": [
+      "hBP05",
+      "50084bd61391ea54d64ae88a38545d2ec85ac507178d3026730dccff5dde62b8"
+    ],
+    "1308": [
+      "hBP05",
+      "a0ac9c7905e95d6d58b6d6a2c266c9a1667c9e025004a6066ef4cc9c9e411ab5"
+    ],
+    "1312": [
+      "hBP05",
+      "d1b8b89dea0022b283990b2a717611702539af7bde21273095f22b1bf8c181c4"
+    ],
+    "1313": [
+      "hBP05",
+      "bff8fbe8b91ea27cad166e849a8c8310dedc2f8f61f1fcfd8a704791499bf0be"
+    ],
+    "1320": [
+      "hBP05",
+      "b81c060820fc1a3beb5238f21f91a715369e784fb1ad0d6e7f70d9cddd0b6900"
+    ],
+    "1321": [
+      "hBP05",
+      "41156a0ca531779fd18f5673892a1e3c33b9888b3ad81dc240d35621da4c8f9c"
+    ],
+    "1326": [
+      "hBP05",
+      "68e45f158fc9a5e405d54b982239583c68287dbfda61d46abe57c9558a0fdb84"
+    ],
+    "1327": [
+      "hBP05",
+      "53107d6f2d3ca7443fab50348fc156bdd9e0378823a84dc0299c060c7fcee833"
+    ],
+    "1328": [
+      "hBP05",
+      "5eba8245c817945f6e286ff2267e2295c55b766f378b1ba62b9eecc11553e559"
+    ],
+    "1333": [
+      "hBP05",
+      "d5856768ea54e2a488e3065249ca65cc25542a883f2a5668e3016f68513f9555"
+    ],
+    "1334": [
+      "hBP05",
+      "9b0dc594605e37e0ed1189c620e47ef2e03267f524507647f9e0ef02f5bbfc41"
+    ],
+    "1337": [
+      "hBP05",
+      "cbb1b113f744bd184a8ae56f6c24d34cd72d7f63f34b868da968847c777bc850"
+    ],
+    "1338": [
+      "hBP05",
+      "89b417b78f69874ebf9eea6a75b7742ff63231d6c5952299c3dffe0cb097f3e2"
+    ],
+    "1339": [
+      "hBP05",
+      "666e64b847c82a9e00a61bf197e005cbe915b5a95a05f9b8072dd88f34704623"
+    ],
+    "1341": [
+      "hBP05",
+      "47f12e039c9ad577117ae4f88370ed85b61fb49961c6ecb2a838c60f87504a98"
+    ],
+    "1344": [
+      "hBP05",
+      "95a79a0b238b83779303a878175e4c45b11dccb6e6b7010813065c33bd241b88"
+    ],
+    "1399": [
+      "hBP06",
+      "9c2c69e416045faeeb4d1d85442a694eb0841599bad04f4ad78925fe559647ba"
+    ],
+    "1405": [
+      "hBP06",
+      "02a7a860c5f4590622297e4403ec32067d387c9850fee280f12e3d0a5a5a4558"
+    ],
+    "1406": [
+      "hBP06",
+      "aea6f3b6fca4d3c99fa067606fba8fe5ab4f307da6bba090e468c9724b3d8f68"
+    ],
+    "1412": [
+      "hBP06",
+      "3bdb73d32b899511adf77003764f6314d36fe955d1cf24e3417f1651ee894f67"
+    ],
+    "1416": [
+      "hBP06",
+      "a781bb28a25680550b83c5455e253eb2b6372e4cfc67e223773847538ce21cc5"
+    ],
+    "1424": [
+      "hBP06",
+      "db849a701e79b6139cb8617e83e9cd622bafce08abcdb0580df1184285db8918"
+    ],
+    "1430": [
+      "hBP06",
+      "d1d6e31739cce215ca366d69752a8e65d96df9d04337fa461e1e50d3ea4ff227"
+    ],
+    "1431": [
+      "hBP06",
+      "bb176fc2525e9cfc69a9cfdf314d9071403d8d2cd644e0e586a80701519e4c1f"
+    ],
+    "1432": [
+      "hBP06",
+      "11d098903fbb98239210769c17579bc2e3d748027e752c319bd1d38849810c4c"
+    ],
+    "1438": [
+      "hBP06",
+      "a6065794c15745f12f0abe564808c86ae83ed50466f8d43c11efd9b2c80bdfd0"
+    ],
+    "1439": [
+      "hBP06",
+      "dd2e8b5a694a9e71aeb82dfe7d541924d2ba0aa75049377d32f540a3619c839f"
+    ],
+    "1440": [
+      "hBP06",
+      "acf3aef517a90c632fabf98511118097d08a5c01a25cbd59a2d03dff818043eb"
+    ],
+    "1441": [
+      "hBP06",
+      "bb2a707dbdf979be154f7c42b8b4070bd75cee21a0e1d73c0fe8062f0e7b2534"
+    ],
+    "1445": [
+      "hBP06",
+      "9e350ab0aed2e4158022719e439878c0865987ec5565fb66a32c0166b2e552f1"
+    ],
+    "1451": [
+      "hBP06",
+      "d6aa4bb019fe66681ecd1e401e65958116ab72c317aaaf1267dbf9a44c00d93e"
+    ],
+    "1455": [
+      "hBP06",
+      "fb7491eb4149bdc3861e7222ea7236aae8da342604a5598e84643ed6bcd21156"
+    ],
+    "1456": [
+      "hBP06",
+      "59303e7e5060c879b1513c5a2676006685cf8147bba6c5268a0c2e9e548e64d5"
+    ],
+    "1462": [
+      "hBP06",
+      "0805b49492c379d6dcaba3dbd3f30ed3eb65052eb3ed83add4b70f8bc4c8280f"
+    ],
+    "1466": [
+      "hBP06",
+      "e7b7e302126f661a3fe613997785cfce639009050a56a67f9ef2b9a83e4f26c4"
+    ],
+    "1467": [
+      "hBP06",
+      "09a72e05b9937170f312f11768362cc0b8878b65f0ffb7fc1931281bb8f3b847"
+    ],
+    "1474": [
+      "hBP06",
+      "852f241809cd0385e16230932fbc0c59035adb63b2f42ab9beedf221ab9392d5"
+    ],
+    "1477": [
+      "hBP06",
+      "2ddc2f3e137b20bbc1ad39a392b062c689abb9a8254a3e27d9554bc650595697"
+    ],
+    "1483": [
+      "hBP06",
+      "833c0fa382facb8a09054edeeb504e47e69d6b5dd55df7d0a497b9c52c31d351"
+    ],
+    "1486": [
+      "hBP06",
+      "1b55fdd843f437239950fd49ce94c5ac26d2587cb17357392c174b8585f4a5ab"
+    ],
+    "1539": [
+      "hBP06",
+      "fd7e278005cecc90e2d2b51e89af9ceab5e837f88f8c17b16643074e3f86bcdd"
+    ],
+    "1540": [
+      "hBP06",
+      "f2230bf78262ea97e6f9be9157bd25f38a8b3fc6471a65074e906ec051ac86b4"
+    ],
+    "1545": [
+      "hBP06",
+      "90456ed9d60ed4a2a78a8ea8ef4c83e64f39de00e5757ace2854ea0f5cd1919d"
+    ],
+    "1546": [
+      "hBP06",
+      "f32c5582ae61f63be31c8aa8ddc68156a5b10ab8f656956812d1685c7f3da0b3"
+    ],
+    "1547": [
+      "hBP06",
+      "fb548860061c6ea25bbde5591c147340cc45b346152b4bef95f40b6dfa013478"
+    ],
+    "1552": [
+      "hBP06",
+      "e00c4064435a0b0ef2763052e29fbe7b3e3956919f8174ad22cd93445b52dbe4"
+    ],
+    "1553": [
+      "hBP06",
+      "8900493d1c776f5b88b5f41591e1f19930c70dfa9afd74e8ffaaec33db66e6e0"
+    ],
+    "1557": [
+      "hBP06",
+      "084e3e39ee68db39ad2339f9aeb2aee53fcb713888ff70e9c79265c2ff8a8bc6"
+    ],
+    "1558": [
+      "hBP06",
+      "358cf9a83c38693abee328dae09d859eaf38a99b00d8a44cd00ea6003e5a22b8"
+    ],
+    "1565": [
+      "hBP06",
+      "a388a6f22d3af6c5b957637837e13c9c59ee0998e86f89c7318bd928760e5764"
+    ],
+    "1566": [
+      "hBP06",
+      "c937768cfa68b573522b4fa80fc322d0d97c7fbab66898f29a559f2091a63186"
+    ],
+    "1571": [
+      "hBP06",
+      "8a8d27630ae59da43b42fac40afda249c6e34adf00233c010047c9dac7b0760c"
+    ],
+    "1572": [
+      "hBP06",
+      "8dbd19973a2b43953fbf44bae5ec8b9d57518c410e37a5fc3e85b6301f1e4d74"
+    ],
+    "1573": [
+      "hBP06",
+      "a84eaa1f61265155a3bb56ece42c3dc35c7d6725995994498d33a4e39ce7164d"
+    ],
+    "1574": [
+      "hBP06",
+      "1190e4a86ded3d07ab3a438da6b09ac8f9a04458dd8a5983ae657fb6aac921c6"
+    ],
+    "1579": [
+      "hBP06",
+      "3eda80b578676855a512ed23aaad5940aab12a2a6485792d5d8c157ff615d25c"
+    ],
+    "1580": [
+      "hBP06",
+      "40f98908de8b0c79c11c8e91452fffaeec84002979da58752392ec4acb3f423c"
+    ],
+    "1581": [
+      "hBP06",
+      "40a61cac605550f7c9e37897ec76b4ceb436ed1d3ae1525c75f01f66ef0a7850"
+    ],
+    "1582": [
+      "hBP06",
+      "e657190b0f449608f980aedfa0c3d0555341261b6bfd49c7966639cc6ec87b1a"
+    ],
+    "1583": [
+      "hBP06",
+      "cc207bf452e3c4cf1d0ddb3771b07e861e0621641c1060a8ade812432ef6c8a4"
+    ],
+    "1587": [
+      "hBP06",
+      "c15cbf90eecef646c442d32156d0a1fc4847c34286ef96db6f8e3ff32a8c5f27"
+    ],
+    "1588": [
+      "hBP06",
+      "52a92fca90cb8c45f6dadcefb741e1e4d469032e862ae7a00eb95161311f101c"
+    ],
+    "1593": [
+      "hBP06",
+      "47f4b3ac151521e36827c499546508e6a346e44ff0d9892d6a1a84a4623b2962"
+    ],
+    "1594": [
+      "hBP06",
+      "c43dbcdfcb99bd27a9988d740dadabef9f3c462ff9e1eb741d77c5dfc2f43821"
+    ],
+    "1598": [
+      "hBP06",
+      "1b8601700e7d6762a15f9c98b392c76370985358cdafe6a710f384e6fb1e1982"
+    ],
+    "1599": [
+      "hBP06",
+      "fe6b37d7c41c84dbc738d8d0af7b99d55981cfa83440342832177fa812d32877"
+    ],
+    "1600": [
+      "hBP06",
+      "01df7f1a6686c823ceac4d50c2d43a5a2dd492e42d48493cd81e1ca921c938f0"
+    ],
+    "1605": [
+      "hBP06",
+      "737b90b9852f2e8beb1fa7e61550cdf18f88e6614693c57c1eb5f0b796cbd21f"
+    ],
+    "1606": [
+      "hBP06",
+      "7aa327a8e0bff2f8503b0227667a7b57d9f9fd676e9b5d54db757f18d1a947ce"
+    ],
+    "1610": [
+      "hBP06",
+      "368bddf4e0e5c5fbce032ba71031287ab7124d3adfe4e5d3650a3fcf62630ac0"
+    ],
+    "1611": [
+      "hBP06",
+      "c4ac099d5c8ad90e72e77c5da950b0d054b6a88d1267c82d1914599a721ae7ad"
+    ],
+    "1612": [
+      "hBP06",
+      "01cf397455120447289f46b6379c2c6f5e68d68c602f994c12cade7b752ce34c"
+    ],
+    "1618": [
+      "hBP06",
+      "53b44d6616616e0daba73a472a366c7a5c00b11758c52b746295ef26e2c23c60"
+    ],
+    "1620": [
+      "hBP06",
+      "fc64122409cfa6bde271c09eb0ce13dc2ccf1f7475834b6a02d52c7f99711e9a"
+    ],
+    "1625": [
+      "hBP06",
+      "27c8babaed1b492585218fdfdebab7b64ef1e6c2a2d592bf91228ea2d080741a"
+    ],
+    "1627": [
+      "hBP06",
+      "566f4dbd78945ccdda7db0169f007f27dcaf7abf1099141f4a4f9b3a361f988c"
+    ],
+    "1667": [
+      "hPR",
+      "551c85c8757a25850572324164b023fb9fcb88852690d7c168441d298ce442c5"
+    ],
+    "168": [
+      "hBP01",
+      "6c34bd6cc8a5facf2860661afaf0f90a405d2b75aa8f14dc4c23d60e985ebd7d"
+    ],
+    "169": [
+      "hBP01",
+      "2b74c9f1ea2a3f8e22ae5a0a54b5f716ee9c7030da7ddc2434a24ac6508ab5b0"
+    ],
+    "1690": [
+      "hSD12",
+      "006b5a7e5404a9cbf25a1c4dbf3591ada3beff7ef4ab17779f5f45462d6cad04"
+    ],
+    "1694": [
+      "hSD12",
+      "4bc09dcc24ded283298dcb1408ac052a4f804161eb5577f13470d01f54ba0959"
+    ],
+    "1709": [
+      "hSD13",
+      "6b74fc4484df848c3995b7472cccfdf96f4fa04405f63ad549a1c39b6124ad06"
+    ],
+    "1715": [
+      "hSD13",
+      "505d3cfbb6eb5ec86cdefe2ac7c1595a8a29b2b194f177b22e334be8e695cc20"
+    ],
+    "1721": [
+      "hPR",
+      "5687cf04e1f4c695898d5c1d9aee41447764f4cf92beab3c5e6ca260a13caaac"
+    ],
+    "1722": [
+      "hPR",
+      "8ef529ef933e4813a2a078ce08aa55fe0651443bf2d29681883e87a97f87f602"
+    ],
+    "1723": [
+      "hPR",
+      "629f51584a759d58bfe6da09013efe7f42cdc0d440e684724bf6dfd61921d949"
+    ],
+    "1724": [
+      "hPR",
+      "7511eebfe17e7b7cbe45e6117e08cacffd26ecf6a8465e359c6c322d5e7506cf"
+    ],
+    "1725": [
+      "hPR",
+      "06f144d3b9d13083c0390dccb3dcc55f882da7e4022dbfb9f34b2f2f304a23a3"
+    ],
+    "174": [
+      "hBP01",
+      "6b5f34dc191a652a2e761996a07c252c7d248a0c7c64b9847f3b7400e093811b"
+    ],
+    "1751": [
+      "hEB01",
+      "117a83e1b730edcafc08da6246fa9807c572ac591f9c066c4d02dcabb38532af"
+    ],
+    "1752": [
+      "hEB01",
+      "14b5d6cc7a218c492cbf2009351f91d918bf92817cf06b2b591eb1aa5f977c63"
+    ],
+    "1758": [
+      "hEB01",
+      "3db9f1196078f885246ab628f141f23d79c493ec590f40deaff069d5d6da4e95"
+    ],
+    "1759": [
+      "hEB01",
+      "eae731a4b401a5dc97edd54bc7359ba003c50ff1989f25bcd691ac1e7da14a81"
+    ],
+    "176": [
+      "hBP01",
+      "829b99e452792d54615c0224a49903a9222414b05d0f36e996ce263e8ded4dd4"
+    ],
+    "1765": [
+      "hEB01",
+      "fa77de92db952530d4bf8d01dde5df09c574f54de975f3c40291fde3f72fea49"
+    ],
+    "1766": [
+      "hEB01",
+      "373983efbfbc968c988419d350bddb5c8cdd92a3735c86138798c58578cbc65a"
+    ],
+    "177": [
+      "hBP01",
+      "991d7045bce7b519fc62f0868517f54ebacc66b206f27b973ce310cf11a5a07e"
+    ],
+    "1781": [
+      "hEB01",
+      "b2016e24f41a6f63694a916b630e20513124bb84dc8dc6afb3979a5fc7191012"
+    ],
+    "1784": [
+      "hEB01",
+      "daa9ed98f19ecb468c77b5aadd11ba39223f519d7efdc1cbbb913f8266dfe827"
+    ],
+    "1785": [
+      "hEB01",
+      "e28ebe6403a654d3fb8d23cf29d78b16a05db1f68c61c9a0f48db74031ba6800"
+    ],
+    "1786": [
+      "hEB01",
+      "84cdb59772474bc6249e971ce77bb65bf9cbc9f012371376e37bc1295446578a"
+    ],
+    "1788": [
+      "hEB01",
+      "993ddcc5ef81bae7b2242e0d78e1b84e46e5b3e7ba4b16b8d9768ff01cc55865"
+    ],
+    "1789": [
+      "hEB01",
+      "c51be2a8bedb99379bd5c01922044a22b0c9e1c9c519725d9bd470b540c69a5f"
+    ],
+    "1790": [
+      "hEB01",
+      "2b076a8457d7dd97313da2647df1d8883b0b4a38f38da542a7571a537e6a155d"
+    ],
+    "1791": [
+      "hEB01",
+      "84575cd90734cbb4f9b850197abe29592305f58e142603a1953c0679e05e65fc"
+    ],
+    "1792": [
+      "hEB01",
+      "e52ef2cc6b557586e659b3a9fd9fdeb1cb123d690ecbfaf861e602b52e1ce9d3"
+    ],
+    "1795": [
+      "hEB01",
+      "d1476aaa8c9ac9196b0792c30c9cbb1198b16785a6f894127864f1ba1fa4bef2"
+    ],
+    "1797": [
+      "hEB01",
+      "383a3954bf8d08cfbfd40ea68c3991fe193b0cc4085c7d2dddafc04e7d70a411"
+    ],
+    "1804": [
+      "hEB01",
+      "3d8ee2807c910c75b0874787fd5658a0617751ec04caa204a2ac762db97a74c5"
+    ],
+    "184": [
+      "hBP01",
+      "900905cbd84a13c858d0a0b48f3d5b517680986096760cb981fb5da7abfe2894"
+    ],
+    "1859": [
+      "hEB01",
+      "3bd7bcbd24a793430b0b2e5367c20000b2c288b2d09f281aafe21620ffd4618b"
+    ],
+    "1860": [
+      "hEB01",
+      "6c3a0646bba48a409ac09050707f7ee6b90d41957814c8b56df6b5bc75eb5dca"
+    ],
+    "1866": [
+      "hEB01",
+      "3a039e0d8bf3c5c19493675ba8a57b2fe39e192c65a239bcd4549ca6bb5e7fc5"
+    ],
+    "1867": [
+      "hEB01",
+      "c7fbbaf1f40d2343292ba9fe536773642ebbf0366c277b8b9e55eeca8779ee50"
+    ],
+    "1873": [
+      "hEB01",
+      "59df12cf068469b6c58991fad1b25d53177f28989c37f5c6402a794e02bf57d4"
+    ],
+    "1874": [
+      "hEB01",
+      "81b2b99842bc757493ca91b8a710c610812435e55ff0b2d7326d35c3c2a71e5c"
+    ],
+    "1875": [
+      "hEB01",
+      "2d3885b7f5999c0d6247e403d18b5fee19714cdf027d311190c52aac89cd7b8f"
+    ],
+    "1876": [
+      "hEB01",
+      "b7fda5992a220a394525db8d3ad99946a94904ed249cdcaff306ce2c7888ed25"
+    ],
+    "1877": [
+      "hEB01",
+      "4e43a2d987e55fc4a242b4127d0469dafd6904e73d5b36929476ff63bbd09228"
+    ],
+    "1882": [
+      "hEB01",
+      "05bb68f9352b02500860aff71e4ff269307e311ce8d3f4069ee59e9eec5e1703"
+    ],
+    "1885": [
+      "hEB01",
+      "282194ff75db37a8c10c1f4055bd0fdef59433c284ab321ad6d4a3a1e40ff0e2"
+    ],
+    "1886": [
+      "hEB01",
+      "a69cd9fde3833d3d19ceb07e1895c54559a48cda281a015cdbd1118344d0c052"
+    ],
+    "1887": [
+      "hEB01",
+      "dc2e7a94b267ed1c4f98ca717c9acc63f3da9ca7e9ed9bc701a0f1cb018082c7"
+    ],
+    "1889": [
+      "hEB01",
+      "2a7160ac9b9a0888644692d18d9e37c533c71c868e3a80a891d395104b91bb47"
+    ],
+    "189": [
+      "hBP01",
+      "9627135adc609a2232ed7f3930ad64643fe247bfe2946607bfb6782c46f666ea"
+    ],
+    "1890": [
+      "hEB01",
+      "bd278116d1fb651ddafe1fff62ddfa5330b589c20b3c014495fe2b7711019de9"
+    ],
+    "1891": [
+      "hEB01",
+      "8384ee6444cc6dea160816927a49910f27511e59dca45d64fa19f910b7eddaac"
+    ],
+    "1892": [
+      "hEB01",
+      "eb467fef2b59e28f03707834f059cacd85e30289a8e0ffb79033c04ba4bf745b"
+    ],
+    "1893": [
+      "hEB01",
+      "8ad17d0043209fbf5daa4911368901c36ef851639b50bcd5861452e455b5133c"
+    ],
+    "1896": [
+      "hEB01",
+      "480ee502457821acefcd2ad19c6c0688f43255518aa79c83969cda2cd5538b92"
+    ],
+    "1898": [
+      "hEB01",
+      "d131ad71af162eedb91d2b6e2f03c43053b5b5dc0925a7f6cc4fd59e10ab7cab"
+    ],
+    "1905": [
+      "hEB01",
+      "49f1f84c97696707537b5332adf6d65367b101fd9e6442c908d249dd89019144"
+    ],
+    "1936": [
+      "hEB01",
+      "8758ee47090a553353de0b5e699a6772d4a6c97438965ce275c97b5c336e0bda"
+    ],
+    "1939": [
+      "hEB01",
+      "6f2952a89674cb14526b633afb8022bf50505fce35a2b7392f5a2bb7efc955ed"
+    ],
+    "194": [
+      "hBP01",
+      "c27865150d5286fe9aea346db7f189f4b55c950299904a1685dc25e985c1a5e4"
+    ],
+    "1940": [
+      "hEB01",
+      "0fda7262c63132fa58dde692afb7adc18d5918a4072ad83472b70096778a2b07"
+    ],
+    "1941": [
+      "hEB01",
+      "e529f6fed8ceb0a7d5ae517d5ffb80602024d0dd09ffd61019e8de28a26788a3"
+    ],
+    "1943": [
+      "hEB01",
+      "5900c3648056ebc78b4b45e4ed438e3e3efcdbb5d4972b25d9fe404bd95cad09"
+    ],
+    "1944": [
+      "hEB01",
+      "c0bd3b1a886fe7951198076f726332de037a4bcf130c9d8ff72e629c7cf43ff4"
+    ],
+    "1945": [
+      "hEB01",
+      "901594d566f99f6809d09b5d0e7a9b707adbfafc82b7276996fc8481c3aa0e36"
+    ],
+    "1946": [
+      "hEB01",
+      "b45a92367045f749b3d79f86226d171905ee795faf224672a0298a02a0ce7f15"
+    ],
+    "1949": [
+      "hPR",
+      "8c1f7286bfbfc2891c3744f5f60e52fde6c1f23f90996c07ae9adee744c910ad"
+    ],
+    "195": [
+      "hBP01",
+      "1363da034144d1a95239567388a3c0514bade08dac4a3c5b15fa3892caf55517"
+    ],
+    "1964": [
+      "hSD14",
+      "4be33088175a4c943a7c868d51e334bb053f427cd8b08b97899400b8ec0924bb"
+    ],
+    "1972": [
+      "hSD15",
+      "4ec3f83cce6606fd00dfb56f7c7a6d2dcfb5cd10388fcfaa77dbd0d7e95ca308"
+    ],
+    "198": [
+      "hBP01",
+      "e5bfd7f79545f158caaa295fc9a9673b3c675d5649e36d1d606c9f5d92a988eb"
+    ],
+    "1980": [
+      "hSD16",
+      "f6774d6cc6825b6bf7c5d5b8c835241cb802c44d3473183c177484611cfb1d82"
+    ],
+    "1988": [
+      "hSD17",
+      "9f3e61392839ec95ed2ebe5a543b33cb2492c8aa7b0ef6711836efbcac7f1ebe"
+    ],
+    "199": [
+      "hBP01",
+      "aa147d9064155b5ecf1c2ea9d6c8fe0ad090457fe58dd66050b8494837c23450"
+    ],
+    "1996": [
+      "hSD18",
+      "27ad5e2e19597a61b9e9f69f0c9d0c3b3473b594efb6104bb24f09157bbe3e46"
+    ],
+    "2004": [
+      "hSD19",
+      "a8d7b232c426373da48390f6fbb5dcce803f4efda3fea599363280f634692d1d"
+    ],
+    "2033": [
+      "hPR",
+      "b0c1cab81d0612fbd471ac85c2d8175ed55702fd9f9614ad477551cc7c4d6c15"
+    ],
+    "2048": [
+      "hBP07",
+      "be868ee0da41b482949436a9d925458d690e74a05e0cb52cf49e7f27cfcff6d9"
+    ],
+    "2049": [
+      "hBP07",
+      "3d8df05acbfba13d418380d876b236b17ef1df25bfcdd07b59dea702cb266b30"
+    ],
+    "2055": [
+      "hBP07",
+      "2488ffff576e7c7e2d60e9b1bd59e0ef16bc7686be025912532b631439ed104a"
+    ],
+    "2056": [
+      "hBP07",
+      "665ce69a7887f7d61ff3d45e3680e57a5564f00512f87bba5510e4fb04f557fd"
+    ],
+    "2057": [
+      "hBP07",
+      "70e919a9353be4505acea9dabc6305c8ce8a36be2a4e4ff541110b40ef331530"
+    ],
+    "206": [
+      "hBP01",
+      "bfe71c927b9eaf0757870dc7b13c79ea76922a1f2aaf62665a49e86ae20e6e45"
+    ],
+    "2063": [
+      "hBP07",
+      "f2359e1ff6b1882075a79e0ca913307b2708b86c269f118e082c36ca727cc368"
+    ],
+    "2064": [
+      "hBP07",
+      "7037449ae18afac630836ed120ea631154de080f22fb0f9cf71fdb7a720308a2"
+    ],
+    "2065": [
+      "hBP07",
+      "662fb1af4a3343f58dd96b0505408a36b1cd69ffe9821abfcc8f50520820c852"
+    ],
+    "2070": [
+      "hBP07",
+      "c3c9256a95d67d9789bd42c7c383d0a4037cf1724d8c49976e4feb2e5c942c48"
+    ],
+    "2076": [
+      "hBP07",
+      "7a8d3e5802150e538dc24cf17e180547c2b1826270e4d651c705066676bb542d"
+    ],
+    "2077": [
+      "hBP07",
+      "a2f492cb178fb166634e5a518a4e14a4e45ca0e03cb84c1c47acb17bfdb460c4"
+    ],
+    "2078": [
+      "hBP07",
+      "d65ce18eeb8262ffdb28a1d853c93551b7d79a19d6b79136dd03ec1d3f27e6e7"
+    ],
+    "2079": [
+      "hBP07",
+      "9a007cd0d11462bc9af909c1f6f1524a0ae0efd48aa767c3da191caffc9be3e6"
+    ],
+    "2084": [
+      "hBP07",
+      "daccb16a6ebdca33034a707c3ed905d13a39f2cef4c9d94f7bb68d888b491242"
+    ],
+    "2090": [
+      "hBP07",
+      "2e561e0e6cc72f13b7eb7edee6e25d8de5fc3f08811d87fee96b9b45e45cd49a"
+    ],
+    "2091": [
+      "hBP07",
+      "c50d097ca8203d69a4ff4f61ed469f88e93efe50e926922e0e5609f024da401d"
+    ],
+    "2092": [
+      "hBP07",
+      "fb9cc425011aef388faa2a3a471cad0bd5b3a05e266995ddd2f581294b4dc164"
+    ],
+    "2097": [
+      "hBP07",
+      "ada37807ff40e53a882948ace1de968002275d01a0f3bc91f0a905c93a5e8c32"
+    ],
+    "2103": [
+      "hBP07",
+      "dfcf7335cb26c9670315fdf1c306359997c050572613f450974716aa889ecf13"
+    ],
+    "2104": [
+      "hBP07",
+      "a1b3b3cf26476e05a9ab5e6e9cd9bf1a0be427a7d365b26d98cca25f7c3f9ab4"
+    ],
+    "2109": [
+      "hBP07",
+      "e376ea88a1be6fda2e86f1a51372948be8335c57ec72bc16af2c2f999e4b94e9"
+    ],
+    "211": [
+      "hBP01",
+      "c404a3155beff03a111731c8135a931ad9f02acf176c0899b4944fcec84c2d94"
+    ],
+    "2110": [
+      "hBP07",
+      "e52d21303ca177ebd3b502e6e8595e359b16cfb3b358e7bdfbe6b62f581477b1"
+    ],
+    "2117": [
+      "hBP07",
+      "c64fc8db0bb215c90223724f20ac06f59c941139fe36f25a234d59bbec8f0594"
+    ],
+    "2118": [
+      "hBP07",
+      "4f5ae67c4351d026993e3b6fbe1b3057790d2485dc1c252658bd8a1125baf2d3"
+    ],
+    "2119": [
+      "hBP07",
+      "9279553d66e1ca4676ed96e386d4d057ce555ed7f0408198fe366eb6e4025bc7"
+    ],
+    "2121": [
+      "hBP07",
+      "e7bac3145f9dde6f484365cfd8ce091f261d702bed8ec17212c3e23df7104408"
+    ],
+    "2125": [
+      "hBP07",
+      "28f342e1de90aa45df8e6f51e4fe50cb5c4adfce559b364cf1f57f75f2ad9efe"
+    ],
+    "216": [
+      "hBP01",
+      "1c41a2564dabad021d6858feb5bcc5e8a71fc693c9b4ce85d57e87849dbfdb2d"
+    ],
+    "217": [
+      "hBP01",
+      "fef623e48407143332de6f23015c37fbc9d7cd8267ed0b86d9d585cd5e0350cd"
+    ],
+    "2185": [
+      "hBP07",
+      "27c62e14ed9119f4498d84e20489acdbd8904b8d4d8f88c7a456d49140ef55a2"
+    ],
+    "2186": [
+      "hBP07",
+      "e4c0a2f41fcdaaf76ea36924fe2f6e1cfcaeaaeb97865f29e2580585bdd8257f"
+    ],
+    "2187": [
+      "hBP07",
+      "fbb8ab403e51f24a34ae2b78c5093d55562d518e0e716adf984efbf33c6dace5"
+    ],
+    "2192": [
+      "hBP07",
+      "f082c06330f4b97a3685f32830a5077da689304f595f316de4b41a41964a82de"
+    ],
+    "2193": [
+      "hBP07",
+      "af436de6902f65def49c5ac4196a048bd8e3bda072514ca528708a2e759c2b2d"
+    ],
+    "2194": [
+      "hBP07",
+      "be7c8ea5db48b14313b7cbda4390bc609b0c1ee35fc62f4db3adb80a583b227c"
+    ],
+    "2195": [
+      "hBP07",
+      "39b9ee160dac7c65e62953649aa795c5084679db3848c8d936a37c3cf2a2b8d2"
+    ],
+    "2200": [
+      "hBP07",
+      "bdd6b0a3845d0dca1e93d6f39f75a3e1c01f181932c1362f48678a37e8a063dd"
+    ],
+    "2201": [
+      "hBP07",
+      "e419ab6cdbc6ace4fba7c80fcd74eb50cd13d13b253813de6b64ee2d0c16d558"
+    ],
+    "2202": [
+      "hBP07",
+      "00b51fe07518775e9cfb3e06277b1de6bd2cbdd1d2a8a74c830e1122dc0bde06"
+    ],
+    "2203": [
+      "hBP07",
+      "23526a4f90c744ba472fca82f49af5ece9b7ae01e1526e2de8d4983b7780c10b"
+    ],
+    "2207": [
+      "hBP07",
+      "f01906e2ee8dc11b56ebb6cc2f3fa4bf6e07c463668d96ffd79a4f352bf370e0"
+    ],
+    "2208": [
+      "hBP07",
+      "578ffe4bd02b07d7584b3925fe148b1fa006f6a55596dfd8b52facd84c90ed0a"
+    ],
+    "2213": [
+      "hBP07",
+      "ff4f2b6c081e15391b7751919a8d2f5b4ddb725231a75bb8dcd48c3bce974912"
+    ],
+    "2214": [
+      "hBP07",
+      "c15aaa219ab84a21b4f51ce313fc11af4a51783dd50d88c6ea46ccde3f9f76e9"
+    ],
+    "2215": [
+      "hBP07",
+      "488aad5889f23c9488be7fc90afdcf2e4175884f311385cee0fbc5270463d105"
+    ],
+    "2216": [
+      "hBP07",
+      "5019a97fa573a11541102336e98c75ed2c1c4b026a62dbf2c2480118be5c725f"
+    ],
+    "2217": [
+      "hBP07",
+      "d9e376c65ea9b6281270f8ce69c25577b289aaaa309499096d4ad65cf773c102"
+    ],
+    "2221": [
+      "hBP07",
+      "dc01ff8ffee24072316ccdcd22f53b7ede1d3ded8df206218461f690297c4281"
+    ],
+    "2222": [
+      "hBP07",
+      "54cb638f7fb25fbdeb68723bb386245e2d53bb1c50088b1363e1267f7e2c0cc0"
+    ],
+    "2227": [
+      "hBP07",
+      "0764c13e67549f501d9a94abf2bec3de384a2159f1c60a4ac784bc0a3a2f9c5f"
+    ],
+    "2228": [
+      "hBP07",
+      "fa28f8747d7f6c5083eb5408f9bbb2376cc00ac85946b46981902acfa6e7df3f"
+    ],
+    "2229": [
+      "hBP07",
+      "4ab32e8289b36935ec5eced76c5563a2bad2bd5b0dec60785a70f91b7a4a4ba2"
+    ],
+    "2230": [
+      "hBP07",
+      "a5e1177708d141c1199a0fefea7b0b53c68a8e6776c92c13faee91f654b668e3"
+    ],
+    "2234": [
+      "hBP07",
+      "fdb2a8d215da2ae9838c94374b9584c2deba341754c4995be29e244d8af4f91a"
+    ],
+    "2235": [
+      "hBP07",
+      "23c424ee3163b60ef0221019deff8fe99d6d20ed282897122df11c8a82b322a1"
+    ],
+    "224": [
+      "hBP01",
+      "6b3bfb38226502c08fce4e801f6d49187c1812ae40195d74c0e79ab7773f10ff"
+    ],
+    "2240": [
+      "hBP07",
+      "ae5a05b5ee42dec6a9b398d419cf5d676fae34d5a7cd7285a25b270cdbe787c1"
+    ],
+    "2241": [
+      "hBP07",
+      "2d6a72839ed979307c65c244fa4b7ea47a0bdd3a4b3fbb1431b8d909019f46ba"
+    ],
+    "2242": [
+      "hBP07",
+      "6e5de4b09ec22edb3841ad28414838de43fc34f0506549f67af34733804d53ad"
+    ],
+    "2247": [
+      "hBP07",
+      "3d69e93b86692c4c30b2e62668f68162ac7c484bf58945eb949675174bda5a0d"
+    ],
+    "2248": [
+      "hBP07",
+      "57b1eea2ff26383fd7a49c2c4779aa167f090a5f4fc86dc5856164fa6d3eebc6"
+    ],
+    "2249": [
+      "hBP07",
+      "042d31660420cbac92ecd16676b6234c7ea4d1ebc0ec47ba143241c06be51637"
+    ],
+    "2255": [
+      "hBP07",
+      "e21791f728142182aa03655797b963776b592b42d234ee7a75877b4b228d4606"
+    ],
+    "2256": [
+      "hBP07",
+      "347ef54cf5562fd0c51bb25d11cd209d168d6bba523d181bc210f19f6ab9fe54"
+    ],
+    "2257": [
+      "hBP07",
+      "e462a2e59d292054b40e882f01c0080f719c07868b5c661c2f68e8eecf0dc214"
+    ],
+    "2258": [
+      "hBP07",
+      "1eebca25378ed44fd848ac9f9155b02bc584dae615dd33cf033f627a7a0355cb"
+    ],
+    "2260": [
+      "hBP07",
+      "3a84a264f43febb9ab4839084175f1c010568634a63ad5015ac069dce13decee"
+    ],
+    "2263": [
+      "hBP07",
+      "3a350148265f1f75f594a8264bd16fa93f9db8dffca41875a47f387697c4e7d9"
+    ],
+    "2264": [
+      "hBP07",
+      "8773f462e7922cb1fcac55ab6231eaa0660f924ce3e452f62991537d34eb1147"
+    ],
+    "229": [
+      "hBP01",
+      "4265791631793c5b33117ad1fe340cfabcf423e34aaefd9ff69dc0bbbc0b5507"
+    ],
+    "230": [
+      "hBP01",
+      "91a468c689fe04ae381cbdbef3a52cdaa259c6cbfcca2d1fb7635cc9593914ff"
+    ],
+    "235": [
+      "hBP01",
+      "c4c6334c56be88ccd5cef3c2747dc09e42717508ff904ad77a7e0eeddaf744dd"
+    ],
+    "242": [
+      "hBP01",
+      "529568f2c4e1af0e749e122a6bfdb172c0bbf5a6a00c02e2d515c286c6224c5c"
+    ],
+    "275": [
+      "hBP01",
+      "539d8ca2ebc78af200560590e8185dd764c2f2cc214ed9a41cafb6e5852e72af"
+    ],
+    "313": [
+      "hBP02",
+      "6f838c4e9c78074cb2278a5cfb34b6d8fd62f2a8a444b29487577f1ae6c991c1"
+    ],
+    "323": [
+      "hBP02",
+      "65b05db023016d0705d90c87977353d7789b6ed50cc857f9216cfc75857bd1bc"
+    ],
+    "333": [
+      "hBP02",
+      "01221d4c2406179b65cb4e87e3fbaef20bdaf60c0b766ea8e98985bff580c705"
+    ],
+    "340": [
+      "hBP02",
+      "e717e26ac4b5f9173981cebb99c256ea61174ae22b77a530b59e85d3ad804886"
+    ],
+    "347": [
+      "hBP02",
+      "f4aec7097455ca787afaf9e0462d6e7bc86e02acabe92fe56af0082545c74ed8"
+    ],
+    "353": [
+      "hBP02",
+      "9a45179d2d31f9a14d817ae5256fa4b8ed50156463f3d6bf16355d6ae51dd83c"
+    ],
+    "359": [
+      "hBP02",
+      "26326361031a23f82fdf14c9fc8c46098b235036bdf14bd11f7ffe05f1014235"
+    ],
+    "368": [
+      "hBP02",
+      "97c3e5e1a299cb280574866a764e89ae85a1985bfb0ffd5a721c0e08e4263e2e"
+    ],
+    "423": [
+      "hBP02",
+      "9e9728b40f3deb334a8ba5c37e49d7127d52d9cc30deb2a8c13b30ba3e09c307"
+    ],
+    "424": [
+      "hBP02",
+      "39390a3735d07a830069f2b7c1542603013acab61a18de9d0a3d9ee93276a93b"
+    ],
+    "433": [
+      "hBP02",
+      "7a92387d6de3da597346c69efdbbb231006c8f2df871f932c5bbee2d2c85bb50"
+    ],
+    "434": [
+      "hBP02",
+      "87949786a5350dbd5932867e0d00a09d407da9c16c7a9b992f4adc8b26fa1b56"
+    ],
+    "44": [
+      "hBP01",
+      "0ef997ef7993c4525da75f445a8de33d67c2a1f0b3dbf693fafbff23f738a05b"
+    ],
+    "442": [
+      "hBP02",
+      "e82ea63455e82d88d7141c1aadd1877a5c64aed8bb3b90958edf8a084d6985a8"
+    ],
+    "443": [
+      "hBP02",
+      "f550c0cb512fa70f265c83f24005bbb8120a57895d3238dc940a1f211e200204"
+    ],
+    "450": [
+      "hBP02",
+      "9f7e1d48d545efded760c29383bb45c04795af396ce8e8532da84911ece4a50f"
+    ],
+    "451": [
+      "hBP02",
+      "660ce38517e95530ee634ce65e2c2d3090269b3e79fb32a76dad3f5f9b4cabe0"
+    ],
+    "457": [
+      "hBP02",
+      "44e78c809a93c3a8057771ff650d52f8eae2a040f1c159740c4e4925f5e9b88a"
+    ],
+    "458": [
+      "hBP02",
+      "3119b451cea31f63eaf5453e1511417ae5677c4201dd09cfa4be460c4fac99c6"
+    ],
+    "463": [
+      "hBP02",
+      "19a60d57927ebc3dd0c26efada0d72c7140ba862d47c9162361dd684dada312a"
+    ],
+    "464": [
+      "hBP02",
+      "381a5da4c09d24dc284c1da3cd2b0fff3ebab863f5a38934b5c69fbd1bef41c7"
+    ],
+    "469": [
+      "hBP02",
+      "f4a7cc3fb9330f87ff7678e8d409b3e80df3a4e736392aefbb572bbdd79d93e0"
+    ],
+    "470": [
+      "hBP02",
+      "fc84b69d45750086eaa51f223da1cfe92cf2013406095446eb66eb99152881c9"
+    ],
+    "478": [
+      "hBP02",
+      "b5b9ec0ba108ea4d55abf3e488b5dd03f5675069bd543d87c434e309472e6ba4"
+    ],
+    "485": [
+      "hBP02",
+      "2e720c4f55504e35c3632864604a4529fda9e87a04083d7d1a76b8cbbae4cd20"
+    ],
+    "486": [
+      "hBP02",
+      "abcc4cdbeb0e820e43867d75a08add1de1d4d748500f57162a3a9979c238b697"
+    ],
+    "487": [
+      "hBP02",
+      "c80f01de5fb8ca36b28d1daecf55986000ef0cc92eac7b1d06ebb3112ec1d36c"
+    ],
+    "50": [
+      "hBP01",
+      "07d14eeb7822ffc3fecb9297a559092a2afb5585a89f9989181bd819e56c08f6"
+    ],
+    "52": [
+      "hBP01",
+      "50bf853435ef5315694b53cb1cf1b4c3c41922b457c9b1334c396f52dae2932e"
+    ],
+    "524": [
+      "hSD02",
+      "b218030c2fb55156424e9ee9bd21671a2a02855bfb280ab8e5ac0b04f23dbacd"
+    ],
+    "538": [
+      "hSD03",
+      "4ef53797c9f39521436a09e18fb096149b42cce2a5a1fa3cd1c7ab09c194950e"
+    ],
+    "552": [
+      "hSD04",
+      "611405a7f6092dcff40fb6fc83cb2d3cc1735f5c8db0af4afdc66d3eea9cde1d"
+    ],
+    "560": [
+      "hPR",
+      "9853ee4596d00e92a9c2dd35475da70d1f0b5f848b2d7b782b7cd38e21829c39"
+    ],
+    "593": [
+      "hBP03",
+      "8ba07fbae7c5035801a84c925c82ee4886e59c06746a6ba8052ddd9504e5023c"
+    ],
+    "594": [
+      "hBP03",
+      "e3ec478fdefc1bd095fbf6b4f8176e025d7ff7e5866ceb6449946877b2bbd843"
+    ],
+    "60": [
+      "hBP01",
+      "de952efc41e9c02e0ce27982d2813a7b5eff29e132407238612ce3316687c00b"
+    ],
+    "600": [
+      "hBP03",
+      "a5bcdd019e51c8a84293f379eb6b12c557a8ec8994bb0d948f58b405069111b3"
+    ],
+    "603": [
+      "hBP03",
+      "f4dc5cdda0bdc890eb45e35a1eca918b41b52e2aa60f3fb76eac566585bea9b6"
+    ],
+    "609": [
+      "hBP03",
+      "8b3e6ccbf8005471616150247897bb31872387558f5b00e7815ab2a35384d1ac"
+    ],
+    "622": [
+      "hBP03",
+      "2f44ed18dcc526b69be3d8b10e928960aac499c47060deb1d4069de35e5d2d3c"
+    ],
+    "635": [
+      "hBP03",
+      "d243dcc11bdfbb18859c9ff031f95faded4f36f9dd7fbfd73209f64a06a81370"
+    ],
+    "639": [
+      "hBP03",
+      "034d11d47e30bf93a8fb54c64a01b86a582d32819ebbfc190c69f9674a4e7291"
+    ],
+    "645": [
+      "hBP03",
+      "a39b01e95ee7f8efc868b74c8f30bf0fd1b4f4cab68be466ec1005d4fef71f1a"
+    ],
+    "651": [
+      "hBP03",
+      "7c000041c99927844e197914e3e3787ba9d7825b24e94cb479dec67a8b0d927a"
+    ],
+    "657": [
+      "hBP03",
+      "e13b46ab3fc029ddd6f1ab287e8c937e1d9de150c7d4422a0bbbd0f9988f4e54"
+    ],
+    "66": [
+      "hBP01",
+      "4199cd2ce3546df13f769b70160be384545d23bf99587c38da3eae26677f93a4"
+    ],
+    "693": [
+      "hBP03",
+      "d63a7409db81c794ef69005bf09338b0e2c819523d528f85567cd456850a1436"
+    ],
+    "694": [
+      "hBP03",
+      "2806bfc6c360aec603098e171c6ef4013ffaa0bdbcdc429a7a9009006d99e26c"
+    ],
+    "695": [
+      "hBP03",
+      "9e931d97ee48cb40f5a65998d3e00874130c98364759c803f9e985b3649c937a"
+    ],
+    "712": [
+      "hBP03",
+      "bdf125abe8e7ec7272d64acb58d83b439bca867b3f18f5e5733de806c33689ba"
+    ],
+    "713": [
+      "hBP03",
+      "43c7dabc409f92b0adc3ca986f3b00829ef31a33295d766c4ce789c855edfb49"
+    ],
+    "714": [
+      "hBP03",
+      "9e8a8d1e2a52bbddc1654dc3d12f464e5de15429dc45a083b70bec1ac8f6fdd8"
+    ],
+    "715": [
+      "hBP03",
+      "8397b4df442be32e2ccee2eb4444e78cc9fd63a386052cfc53d79e25a0801f6e"
+    ],
+    "72": [
+      "hBP01",
+      "16d9f25bf5bc7ce3aaa06223f6505812404a246d5c70dad4e974ef0fd52c7117"
+    ],
+    "720": [
+      "hBP03",
+      "e4a0b7b9743b592a27baccad4fa5951a8ba941c405081505d9aceefe90b6f241"
+    ],
+    "721": [
+      "hBP03",
+      "e77e17dc5f2c58f46010b4375a1f1bd787cb4ac7eca3812d55f45af646ea4ded"
+    ],
+    "724": [
+      "hBP03",
+      "921a9f42463e444ea6ea5379f314625fcffaa2959283408c4499737fbe7e6e4d"
+    ],
+    "725": [
+      "hBP03",
+      "21a9fc18b3275ab45cd685db359050325e72a4ff0297802f363a29306a7ff07c"
+    ],
+    "730": [
+      "hBP03",
+      "8d82b5ac975e26cd90b825e03215c5aa7ea2a331c2d9dc16e34a7deb6134fdd4"
+    ],
+    "731": [
+      "hBP03",
+      "11fe5103bae52cfe1104c852c1e0edb1d82077ce497450d156c5aa1ac3d8da43"
+    ],
+    "742": [
+      "hBP03",
+      "27b0d8db7103b1805cf613b4c3486f17d05e3d70765f2c76425418e12be29058"
+    ],
+    "743": [
+      "hBP03",
+      "71b621fd1e61206397a16d9bc0f93b52d2542bf6c3979c343cd51b02beb22245"
+    ],
+    "75": [
+      "hBP01",
+      "272b88d88e4414e2e69da527dfd85440c75f00f58710d84263d1711e1a543b95"
+    ],
+    "754": [
+      "hBP03",
+      "ba183d414e1de97e94b0c30125354f783f1ef855e03b4f027b9dc8eaef395919"
+    ],
+    "755": [
+      "hBP03",
+      "982b9cb6a671d66c5edab9d7a90e3c371a6715fb4734477c8ef895ad28eb6a08"
+    ],
+    "758": [
+      "hBP03",
+      "8a8daabe26058e7d2a895f1713c83ccdd2be2c508ed6594474eabb33b6af6783"
+    ],
+    "763": [
+      "hBP03",
+      "e9803cc8c7e24780f09a5316841a0390725dca46f07115fe29141e35aebee2b8"
+    ],
+    "764": [
+      "hBP03",
+      "339abee0c1c92e6af71db8163f5150943c56d4b11384dd50036268da77bcb61b"
+    ],
+    "769": [
+      "hBP03",
+      "f17708487d7a6aecfa438ad015f921895f780fecada0a6edd575e916b3972be6"
+    ],
+    "770": [
+      "hBP03",
+      "4f34fbd2f58781688669daa2d5a53a1e71ec3e8bcd9780c4a7cc2d0cc78eff2b"
+    ],
+    "775": [
+      "hBP03",
+      "eab794fb8de1916e45615b6fc2842e2c3e7fec96191b81bb4c6ade57df0464ff"
+    ],
+    "776": [
+      "hBP03",
+      "74c97d164e022c8aa8b1114e4894ee95546deacd260c20dbed1400045cd9a724"
+    ],
+    "826": [
+      "hSD05",
+      "81f53bb5985c3488b1f1db76ec0bcdccfea277339f9748a72f08b8c74c8e237b"
+    ],
+    "83": [
+      "hBP01",
+      "6815f27c4e3334e803b170af97419df6cea16901d96f3db02a17ddb8eab426f1"
+    ],
+    "841": [
+      "hSD06",
+      "1032e2965dd8438ab6f2e32b200aee9bc3ffd2bac740e230681379077b0de4c5"
+    ],
+    "855": [
+      "hSD07",
+      "65209abe634bcfde27e1b832ef24319bbae330e6de80b980d37dc75305ad61f5"
+    ],
+    "876": [
+      "hBP04",
+      "d2cec0c0dc8b3190de201e91109f7cef68e065820549f942d1b77c9a645b856d"
+    ],
+    "877": [
+      "hBP04",
+      "d09cc292c487c1fcd66fce5df6fb1d5ef4060b55a46b47cd918dc77cbe2553dd"
+    ],
+    "882": [
+      "hBP04",
+      "16c321d1c4480d82a7d1876a414fb4293daf2e8805a10621d73e00fa6c3fda7f"
+    ],
+    "888": [
+      "hBP04",
+      "db320d0e9c574ae8910abb069a0f1bedaba7bf4d4184292b97de31aab08d7664"
+    ],
+    "889": [
+      "hBP04",
+      "f3b3bab94c5e4ca1ae07f5c92e8dd8155b09a8b8fbe43ee712e9488b30c172cf"
+    ],
+    "89": [
+      "hBP01",
+      "cafad26e1ee43f47e964bb07f6c585f08aec24554e3adc5726cb77fbe34c047a"
+    ],
+    "894": [
+      "hBP04",
+      "e2eb2d8fb2cdd6e30200a9cbb2f45ac927b616d3527fbe1599659fc2bf7a7c39"
+    ],
+    "900": [
+      "hBP04",
+      "a0fe1b5bfab4f9864dcca2d5070216e02aa85c2969a129d8377eceb54337bb87"
+    ],
+    "901": [
+      "hBP04",
+      "2571c905104f6ec92e927ec39bb94f89b943f6f33c728f41bb31f0588d1f51c5"
+    ],
+    "911": [
+      "hBP04",
+      "64b1ee3ed8b3c71df3f3438f0ce0cf304f3fb0b9b87d4a8815c3a96ddc9df973"
+    ],
+    "912": [
+      "hBP04",
+      "d402e011f83fd9e2227b8f55f0c0dd4c946a704cea6f676ee087788979aaaa22"
+    ],
+    "922": [
+      "hBP04",
+      "2e92326a97237e5b63ddcf9323c4e617b61ae0e0fa232e91d03a6456af6295b1"
+    ],
+    "924": [
+      "hBP04",
+      "8b9eaaccf3db86f33dc255ce9994c7de590763daa3f880de66f0e1488bb9c0a5"
+    ],
+    "929": [
+      "hBP04",
+      "98ae246800ec1f4f76668fafa5795bdea35698f1e8104486622babcb7cd36c8b"
+    ],
+    "935": [
+      "hBP04",
+      "9a6860dfd34a9e7ada8066fb8a1f998debd80673eeae537927fbad0f3b440400"
+    ],
+    "941": [
+      "hBP04",
+      "0523b2c60a937214d449d90693c67b6fc08df6d6e3a506024287f880e5a694f5"
+    ],
+    "945": [
+      "hBP04",
+      "8b343a6f90287a970f0cd858bac3477f3686d82367d0e45e5eaaf76eb09d455d"
+    ],
+    "949": [
+      "hBP04",
+      "4d92dc7756c13ac54373e0826665ae56d0f4b97ecb293d9f57140a72396c74ad"
+    ],
+    "95": [
+      "hBP01",
+      "93244e41c4d65326f11e1634c8f96fb28ef5021d4ba115f75e41d85b75e4534d"
+    ],
+    "953": [
+      "hBP04",
+      "e62aa9e5a6724509fef626d1035734bc234b41f3137a25449ef2595b8ed1391a"
+    ],
+    "954": [
+      "hBP04",
+      "3ef7a795b2ffa6cf98873b8a5553dd2af3163a340c5efe5dde4f40ca3e3c6114"
+    ]
+  },
+  "visualEvidence": {
+    "486": {
+      "imageSha256": "f7491c24c86d6b176b912c24296b4c34fbdf2dabb185726c0b63c0f5b9b337df",
+      "imageUrl": "https://en.hololive-official-cardgame.com/wp-content/images/cardlist/hBP02/EN_hSD03-009_SR.png",
+      "method": "visual_ai",
+      "number": "hSD03-009"
+    },
+    "487": {
+      "imageSha256": "7769645d594cd62659a0ad2fe07ecbb79c3298838becff23f91660ef48152a4e",
+      "imageUrl": "https://en.hololive-official-cardgame.com/wp-content/images/cardlist/hBP02/EN_hSD04-009_SR.png",
+      "method": "visual_ai",
+      "number": "hSD04-009"
+    }
+  }
+}

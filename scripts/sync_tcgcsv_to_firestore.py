@@ -83,6 +83,7 @@ def build_sync_payloads() -> dict[str, Any]:
     groups_data = json.loads(groups_path.read_text(encoding="utf-8"))
     groups = groups_data.get("results") or []
     cards = json.loads(cards_path.read_text(encoding="utf-8"))
+    tcgcsv.apply_verified(cards)
     audit_report = json.loads(audit_path.read_text(encoding="utf-8")) if audit_path.is_file() else {}
 
     if len(groups) < MIN_EDITIONS_SANITY:

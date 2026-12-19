@@ -152,7 +152,8 @@ const CARD_WITH_COLLECTION_SELECT: &str = "
 fn map_card_with_collection(row: &Row) -> Result<CardWithCollection> {
     let quantity_normal = row.get_i64(40);
     let quantity_foil = row.get_i64(41);
-    Ok(CardWithCollection {
+    let mut result = CardWithCollection {
+        arts_critical: None,
         card: CardRecord {
             product_id: row.get_i64(0),
             group_id: row.get_i64(1),
@@ -206,7 +207,9 @@ fn map_card_with_collection(row: &Row) -> Result<CardWithCollection> {
         wishlist_target_qty: row.get_i64(47),
         notes: row.get_string(48),
         updated_at: row.get_opt_string(49),
-    })
+    };
+    result.arts_critical = crate::arts_critical::reconcile(&mut result.card);
+    Ok(result)
 }
 
 fn fetch_single_card_with_collection(

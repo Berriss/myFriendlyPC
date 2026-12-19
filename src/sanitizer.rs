@@ -686,6 +686,10 @@ pub fn reconcile_cards_by_number(cards: &mut [CardRecord]) {
     }
 
     reconcile_tags_and_subtypes(cards);
+    // Apply after Bloom-level reconciliation, including reprints with missing raw levels.
+    for card in cards {
+        crate::arts_critical::reconcile(card);
+    }
 }
 
 fn normalize_holomem_base_name(raw_name: &str) -> String {

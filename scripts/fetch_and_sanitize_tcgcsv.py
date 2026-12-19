@@ -23,6 +23,11 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+if __package__:
+    from .arts_critical import apply_verified
+else:
+    from arts_critical import apply_verified
+
 CATEGORY_ID = 87
 BASE_URL = f"https://tcgcsv.com/tcgplayer/{CATEGORY_ID}"
 USER_AGENT = "HololiveOCGTracker/1.0 (+local-collection-app)"
@@ -1038,6 +1043,7 @@ def sanitize_all() -> None:
                 )
 
     reconcile_catalog_records(cleaned_records)
+    apply_verified(cleaned_records)
     stats["discovered_extended_keys"] = sorted(stats["discovered_extended_keys"])
 
     (RESOURCES_DIR / "cards_cleaned.json").write_text(
