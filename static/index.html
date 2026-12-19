@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Hololive OCG Tracker — Colección &amp; Catálogo</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <link rel="stylesheet" href="/css/styles.css?v=20261218-1" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261219-3" />
 </head>
 <body>
   <div class="app-shell">
@@ -565,9 +565,15 @@
               <h2>Mazos (hOCG)</h2>
               <p class="muted-text" id="decks-gallery-subtitle">Arma mazos oficiales (1 Oshi · 50 Main · 20 Cheer) o explora recetas Trial &amp; Recomendadas por Oshi.</p>
             </div>
-            <div class="action-row">
-              <button id="open-deck-import-btn" class="outlined-btn" type="button">Importar lista / JSON</button>
-              <button id="new-deck-btn" class="filled-btn" type="button">+ Nuevo Mazo</button>
+            <div class="deck-start">
+              <button id="open-deck-import-btn" class="filled-btn" type="button">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v13m-6-6 6 6 6-6M3 15v6h18v-6"/></svg>
+                <span>Importar mazo<small>Deck Log, lista o JSON</small></span>
+              </button>
+              <button id="new-deck-btn" class="tonal-btn" type="button">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M6 12h12M12 6v12"/></svg>
+                <span>Crear mazo desde cero<small>Empezar en el editor</small></span>
+              </button>
             </div>
           </div>
 
@@ -1648,12 +1654,12 @@
         </button>
       </div>
       <div class="modal-body">
-        <div class="segmented-view decklog-import-tabs" role="tablist" aria-label="Fuente de importación">
-          <button class="seg-btn active" data-deck-import-tab="list" type="button" aria-pressed="true">Lista / JSON</button>
-          <button class="seg-btn" data-deck-import-tab="decklog" type="button" aria-pressed="false">Bushiroad Deck Log (EN)</button>
+        <div class="segmented-view decklog-import-tabs" role="group" aria-label="Fuente de importación">
+          <button class="seg-btn active" data-deck-import-tab="decklog" type="button" aria-controls="deck-import-pane-decklog" aria-pressed="true">Bushiroad Deck Log (EN)</button>
+          <button class="seg-btn" data-deck-import-tab="list" type="button" aria-controls="deck-import-pane-list" aria-pressed="false">Lista / JSON</button>
         </div>
 
-        <div id="deck-import-pane-list">
+        <div id="deck-import-pane-list" class="hidden">
           <p class="muted-text" style="margin-top:0;">
             Pega una lista por código de carta (<code>4 hBP01-009</code>, <code>1 hBP01-001</code>) o sube un respaldo <code>.json</code> exportado desde hOCG Tracker.
           </p>
@@ -1669,16 +1675,16 @@
           </div>
           <div class="action-row end" style="margin-top:14px;">
             <button id="deck-import-cancel-btn" class="outlined-btn" type="button">Cancelar</button>
-            <button id="deck-import-confirm-btn" class="filled-btn" type="button">Importar en editor</button>
+            <button id="deck-import-confirm-btn" class="filled-btn" type="button">Abrir en el editor de mazos</button>
           </div>
         </div>
 
-        <div id="deck-import-pane-decklog" class="hidden">
+        <div id="deck-import-pane-decklog">
           <div id="decklog-web-proxy-notice" class="decklog-proxy-notice hidden">
             <strong>Bushiroad Deck Log EN</strong>
             <span>Inicia sesión con Google para importar códigos. Como invitado puedes pegar el JSON normalizado o usar Lista / JSON.</span>
             <div>
-              <button id="decklog-switch-to-list-btn" class="outlined-btn" type="button">Volver a Lista / JSON</button>
+              <button id="decklog-switch-to-list-btn" class="outlined-btn" type="button">Usar Lista / JSON</button>
             </div>
           </div>
 
@@ -1696,7 +1702,7 @@
           <details id="decklog-manual-json-details" class="decklog-manual-details">
             <summary>Pegar JSON normalizado (opcional / respaldo)</summary>
             <div class="field-group" style="margin-top:8px;">
-              <label for="decklog-manual-json-input">Payload JSON normalizado (<code>title</code>, <code>gameTitleId: 8</code>, <code>lines</code>)</label>
+              <label for="decklog-manual-json-input">JSON normalizado (<code>title</code>, <code>gameTitleId: 8</code>, <code>lines</code>)</label>
               <textarea id="decklog-manual-json-input" rows="4" placeholder='{"title":"...","code":"3WACT","region":"en","gameTitleId":8,"lines":[...]}'></textarea>
             </div>
             <div class="action-row end" style="margin-top:8px;">
@@ -1704,11 +1710,22 @@
             </div>
           </details>
 
-          <div id="decklog-en-preview" class="decklog-en-preview hidden"></div>
+          <div id="decklog-en-preview" class="decklog-en-preview hidden">
+            <div id="decklog-heading"></div>
+            <div class="decklog-choice">
+              <label for="decklog-simplify-toggle">Simplificar rarezas
+                <input id="decklog-simplify-toggle" type="checkbox" role="switch" aria-describedby="decklog-help" />
+              </label>
+              <p id="decklog-help">Usa versiones base de las mismas cartas. Entre ediciones con igual ilustración y rareza se priorizan tus copias. Algunas ilustraciones pueden cambiar. Desactiva la opción para recuperar la receta original.</p>
+              <strong id="decklog-forecast"></strong>
+            </div>
+            <div id="decklog-balance" role="status" aria-atomic="true"></div>
+            <div id="decklog-result"></div>
+          </div>
 
           <div class="action-row end" style="margin-top:14px;">
             <button id="decklog-en-cancel-btn" class="outlined-btn" type="button">Cancelar</button>
-            <button id="decklog-open-studio-btn" class="filled-btn" type="button" disabled>Abrir en Studio</button>
+            <button id="decklog-open-studio-btn" class="filled-btn" type="button" disabled>Abrir en el editor de mazos</button>
           </div>
         </div>
       </div>
@@ -2242,6 +2259,6 @@
 
   <script src="/js/firebase-config.js?v=20261219-1"></script>
   <script src="/js/firebase-cloud.js?v=20261219-1"></script>
-  <script type="module" src="/js/main.js?v=20261219-2"></script>
+  <script type="module" src="/js/main.js?v=20261219-3"></script>
 </body>
 </html>

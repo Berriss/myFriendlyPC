@@ -1,3 +1,4 @@
+import { renderDeckLogSummary } from "./decklog-summary.js";
 import { apiFetch, showSnackbar } from "../../core/api.js";
 import { escapeHtml } from "../../core/formatters.js";
 import { state } from "../../core/state.js";
@@ -24,7 +25,7 @@ let cachedIndexPromise = null;
 const memoryRecipeCache = new Map();
 
 let modalState = {
-  activeTab: "list",
+  activeTab: "decklog",
   recipe: null,
   sourceMeta: "",
   simplifyRarities: false,
@@ -326,7 +327,9 @@ function renderDeckLogPreview() {
   const view = modalState.currentView;
   if (!view) {
     host.classList.add("hidden");
-    host.innerHTML = "";
+    for (const id of ["decklog-heading", "decklog-balance", "decklog-result", "decklog-forecast"]) {
+      document.getElementById(id).textContent = "";
+    }
     if (openBtn) openBtn.disabled = true;
     return;
   }
@@ -351,49 +354,10 @@ function renderDeckLogPreview() {
     if (ch.requiresArtReview) artChangeSet.add(ch.sourceIndex);
   }
 
-  const changesHtml =
-    modalState.simplifyRarities && (view.changes.length || view.keptOriginal.length)
-      ? `
-      <div class="decklog-diff-box">
-        <div class="decklog-diff-head">
-          <strong>Cambios al simplificar rarezas (${view.changes.length} línea(s) · ${view.comparison.changedCopiesCount} copias · ${view.artChangesCount} con revisión de arte)</strong>
-        </div>
-        ${
-          view.changes.length
-            ? `<ul class="decklog-diff-list">
-                ${view.changes
-                  .map(
-                    (c) => `
-                  <li class="decklog-diff-item ${c.requiresArtReview ? "is-art-review" : ""}">
-                    <span class="decklog-diff-code">${escapeHtml(c.cardNumber)} ×${c.quantity}</span>
-                    <span>${escapeHtml(c.before.rare)} → <strong>${escapeHtml(c.after.rare)}</strong></span>
-                    ${c.requiresArtReview ? `<span class="decklog-pill is-warn">⚠ Cambia la ilustración</span>` : `<span class="decklog-pill is-ok">Misma ilustración</span>`}
-                  </li>`
-                  )
-                  .join("")}
-              </ul>`
-            : `<p class="muted-text" style="margin:6px 0 0;font-size:0.82rem;">Ninguna línea se simplificó a rareza base.</p>`
-        }
-        ${
-          view.keptOriginal.length
-            ? `<div class="decklog-kept-block">
-                <span class="muted-text" style="font-size:0.8rem;font-weight:600;">Conservadas sin cambios (${view.keptOriginal.length}):</span>
-                <ul class="decklog-diff-list">
-                  ${view.keptOriginal
-                    .map(
-                      (k) => `
-                    <li class="decklog-diff-item">
-                      <span class="decklog-diff-code">${escapeHtml(k.cardNumber)} (${escapeHtml(k.rare)}) ×${k.quantity}</span>
-                      <span class="muted-text">${escapeHtml(formatDeckLogReasonLabel(k.reason))}</span>
-                    </li>`
-                    )
-                    .join("")}
-                </ul>
-              </div>`
-            : ""
-        }
-      </div>`
-      : "";
+  const summary = renderDeckLogSummary(view, formatDeckLogReasonLabel);
+  document.getElementById("decklog-simplify-toggle").checked = view.simplifyRarities;
+  document.getElementById("decklog-forecast").textContent = summary.forecast;
+  document.getElementById("decklog-balance").textContent = summary.balance;
 
   const pendingHtml = view.pending?.length
     ? `
@@ -449,7 +413,7 @@ function renderDeckLogPreview() {
       </div>`;
   };
 
-  host.innerHTML = `
+  document.getElementById("decklog-heading").innerHTML = `
     <div class="decklog-preview-header">
       <div>
         <div class="decklog-preview-title">${escapeHtml(view.recipe?.title || "Receta Deck Log EN")}</div>
@@ -457,23 +421,17 @@ function renderDeckLogPreview() {
           Código <code>${escapeHtml(view.recipe?.code || "")}</code> · Oshi: <strong>${escapeHtml(oshiName)}</strong> · ${escapeHtml(modalState.sourceMeta)}
         </div>
       </div>
-      <label class="decklog-simplify-switch">
-        <input id="decklog-simplify-toggle" type="checkbox" ${modalState.simplifyRarities ? "checked" : ""} />
-        <span>Simplificar rarezas</span>
-      </label>
     </div>
 
     <div class="decklog-stats-strip">
       <span class="decklog-stat-pill">Oshi: <strong>${zt.oshi?.sourceQty || 0}/1</strong></span>
       <span class="decklog-stat-pill">Main: <strong>${zt.main?.sourceQty || 0}/50</strong></span>
       <span class="decklog-stat-pill">Cheer: <strong>${zt.cheer?.sourceQty || 0}/20</strong></span>
-      <span class="decklog-stat-pill is-ok">Propias: <strong>${total.coveredQty || 0}</strong></span>
-      <span class="decklog-stat-pill ${total.missingQty > 0 ? "is-warn" : ""}">Faltantes: <strong>${total.missingQty || 0}</strong></span>
-      ${total.pendingQty > 0 ? `<span class="decklog-stat-pill is-error">Pendientes: <strong>${total.pendingQty}</strong></span>` : ""}
     </div>
-
+  `;
+  document.getElementById("decklog-result").innerHTML = `
     ${enWarningsHtml}
-    ${changesHtml}
+    ${summary.html}
     ${pendingHtml}
 
     <div class="decklog-groups-scroll">
@@ -487,16 +445,6 @@ function renderDeckLogPreview() {
     const hasAnyAssigned = (view.groupedByZoneAndProduct || []).length > 0;
     openBtn.disabled = !hasAnyAssigned;
   }
-
-  document.getElementById("decklog-simplify-toggle")?.addEventListener("change", (e) => {
-    const simplifyRarities = e.target.checked;
-    const { recipe, index, catalogData } = modalState;
-    modalState.currentView = buildSimplifiedDeckLogView(
-      recipe, index, catalogData.activeCatalog, catalogData.ownedByProductId, { simplifyRarities }
-    );
-    modalState.simplifyRarities = simplifyRarities;
-    renderDeckLogPreview();
-  });
 }
 
 async function recomputeCurrentDeckLogView(recipe = modalState.recipe, sourceMeta = modalState.sourceMeta,
@@ -560,7 +508,7 @@ async function handleFetchDeckLogEn({ forceRefresh = false } = {}) {
     setDeckLogStatus(
       pendingCount > 0
         ? `Receta "${recipe.title}" cargada con ${pendingCount} línea(s) pendiente(s) de revisión.`
-        : `✓ Receta "${recipe.title}" lista en modo fiel (${recipe.lines.length} líneas).`
+        : `✓ Receta "${recipe.title}" lista (${recipe.lines.length} líneas).`
     );
   } catch (err) {
     if (snapshot !== modalState) return;
@@ -596,7 +544,7 @@ async function handleOpenDeckLogInStudio() {
   if (!view) return;
   const draft = buildStudioDraftFromResolvedView(view);
   if (!draft.oshiCard && draft.cards.length === 0) {
-    showSnackbar("No hay cartas resueltas para abrir en el Studio.");
+    showSnackbar("No hay cartas resueltas para abrir en el editor de mazos.");
     return;
   }
 
@@ -626,12 +574,12 @@ async function handleOpenDeckLogInStudio() {
   const pendingNote = view.pending?.length
     ? ` (${view.pending.length} línea(s) pendiente(s) quedaron fuera para revisión)`
     : "";
-  showSnackbar(`Borrador "${draft.name}" abierto en el editor${pendingNote}. Pulsa Guardar Mazo para conservarlo.`);
+  showSnackbar(`Borrador "${draft.name}" abierto en el editor de mazos${pendingNote}. Pulsa Guardar Mazo para conservarlo.`);
 }
 
 export function resetDeckLogImportModalState() {
   modalState = {
-    activeTab: "list",
+    activeTab: "decklog",
     recipe: null,
     sourceMeta: "",
     simplifyRarities: false,
@@ -648,10 +596,19 @@ export function resetDeckLogImportModalState() {
   if (refreshBtn) refreshBtn.disabled = true;
   setDeckLogStatus("");
   renderDeckLogPreview();
-  syncImportModalTabs("list");
+  syncImportModalTabs("decklog");
 }
 
 export function bindDeckLogImportEvents() {
+  document.getElementById("decklog-simplify-toggle")?.addEventListener("change", (e) => {
+    const simplifyRarities = e.target.checked;
+    const { recipe, index, catalogData } = modalState;
+    modalState.currentView = buildSimplifiedDeckLogView(
+      recipe, index, catalogData.activeCatalog, catalogData.ownedByProductId, { simplifyRarities }
+    );
+    modalState.simplifyRarities = simplifyRarities;
+    renderDeckLogPreview();
+  });
   window.addEventListener("hocg-decklog-session", () => {
     const tab = modalState.activeTab;
     resetDeckLogImportModalState();
@@ -665,6 +622,7 @@ export function bindDeckLogImportEvents() {
 
   document.getElementById("decklog-switch-to-list-btn")?.addEventListener("click", () => {
     syncImportModalTabs("list");
+    document.getElementById("deck-import-text")?.focus();
   });
 
   document.getElementById("decklog-fetch-btn")?.addEventListener("click", () => {

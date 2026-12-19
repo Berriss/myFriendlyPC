@@ -13226,20 +13226,6 @@ body.is-deck-dragging-remove .deck-browser-pane.is-drop-hover .deck-remove-dropz
   color: var(--md-sys-color-on-surface);
 }
 
-.decklog-simplify-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--ui-chip-border);
-  background: var(--ui-chip-bg);
-  color: var(--ui-chip-fg);
-  font-size: 0.82rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
 .decklog-stats-strip {
   display: flex;
   flex-wrap: wrap;
@@ -13431,6 +13417,102 @@ body.is-deck-dragging-remove .deck-browser-pane.is-drop-hover .deck-remove-dropz
   #decklog-manual-json-input {
     font-size: 16px;
   }
+}
+
+/* Mis Mazos: accesos y comparación de la receta */
+#decks-gallery-view > .section-header-card > :first-child { flex: 1 1 280px; }
+.deck-start {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(218px, 100%), 1fr));
+  gap: 12px;
+  flex: 1 1 480px;
+  min-width: 0;
+}
+.deck-start button {
+  min-height: 66px;
+  height: auto;
+  padding: 12px;
+  text-align: left;
+  line-height: 1.4;
+  border-radius: 16px;
+  white-space: normal;
+}
+.deck-start svg {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.deck-start small { display: block; font-size: .8rem; font-weight: 500; }
+.decklog-import-sheet :is(button, .file-label, summary) { min-height: 44px; }
+.decklog-import-sheet button { height: auto; white-space: normal; }
+.decklog-import-sheet .action-row { flex-wrap: wrap; }
+.decklog-import-sheet, .decklog-en-preview { overflow-wrap: anywhere; }
+.decklog-choice, #decklog-balance {
+  background: var(--ui-chip-bg);
+  color: var(--ui-chip-fg);
+  padding: 12px 16px;
+  border: 1px solid var(--ui-chip-border);
+  border-radius: 16px;
+  margin-block: 0;
+  line-height: 1.5;
+  font-size: .9rem;
+}
+.decklog-choice label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 1rem;
+  font-weight: 750;
+  min-height: 44px;
+  cursor: pointer;
+}
+.decklog-choice p { margin: 4px 0 8px; }
+#decklog-simplify-toggle {
+  appearance: none;
+  background: var(--md-sys-color-on-surface);
+  border: 0;
+  padding: 4px;
+  border-radius: 24px;
+  width: 52px;
+  height: 30px;
+  cursor: pointer;
+}
+#decklog-simplify-toggle::before {
+  content: "";
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--md-sys-color-surface);
+}
+#decklog-simplify-toggle:checked { background: var(--ui-control-active-bg); }
+#decklog-simplify-toggle:checked::before { transform: translateX(22px); background: var(--ui-control-active-fg); }
+.deck-start button:focus-visible, .decklog-import-sheet :focus-visible {
+  outline: 3px solid var(--md-sys-color-primary);
+  outline-offset: 3px;
+}
+#decklog-balance { font-weight: 700; }
+.decklog-transition {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding-block: 10px;
+  border-bottom: 1px solid var(--ui-chip-border);
+}
+.decklog-transition small { display: block; margin-top: 4px; }
+.decklog-transition > span { white-space: nowrap; }
+.decklog-art-note { font-weight: bold; }
+.decklog-diff-box h4 { margin: 10px 0 4px; }
+@media (max-width: 560px) {
+  .deck-start { grid-template-columns: 1fr; }
+  .decklog-transition { grid-template-columns: auto minmax(0,1fr); }
+  .decklog-transition > span { grid-column: 2; }
+  #deck-import-modal .action-row > button { width: 100%; }
 }
 
 /* ================= PRINT TO PDF STYLES ================= */

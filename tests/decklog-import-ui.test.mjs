@@ -141,3 +141,37 @@ test("G4-3/G4-4: flujo real con decklog_en_index.json y cards_cleaned.json gener
   assert.ok(simplifiedProductIds.has(646608));
   assert.ok(simplifiedProductIds.has(646622));
 });
+
+test("HOCG-010: comparación por número, transiciones separadas y cobertura real", async () => {
+  const { renderDeckLogSummary } = await import("../static/js/views/decks/decklog-summary.js");
+  const row = { cardNumber: "hSD01-018", sourceIndex: 0, quantity: 1, before: { rare: "P" },
+    after: { rare: "C" }, artChanged: true };
+  const original = { coveredQty: 2, missingQty: 0, pendingQty: 1 };
+  const view = {
+    faithful: { zoneTotals: { total: original }, groupedByZoneAndProduct: [
+      { sourceLineIndices: [0], card: { name: "<img>" + "L".repeat(220) } },
+    ] },
+    zoneTotals: { total: { ...original, coveredQty: 0, missingQty: 2 } },
+    comparison: { changedCopiesCount: 2 }, simplifyRarities: true,
+    changes: [row, { ...row, before: { rare: "S" } }], keptOriginal: [],
+  };
+  const summary = () => renderDeckLogSummary(view, formatDeckLogReasonLabel);
+  assert.match(summary().balance, /2 copias más.*Propias 2 → 0.*Faltantes 0 → 2.*Pendientes 1/);
+  assert.match(summary().html, /1 carta · 2 copias/);
+  assert.match(summary().html, /Promo → Común/);
+  assert.match(summary().html, /Especial → Común/);
+  assert.match(summary().html, /&lt;img&gt;/);
+  assert.doesNotMatch(summary().html, /<img>/);
+  view.zoneTotals.total = original;
+  assert.match(summary().balance, /Mismos faltantes/);
+  view.faithful.zoneTotals.total = { coveredQty: 0, missingQty: 2 };
+  assert.match(summary().balance, /2 copias menos/);
+  view.simplifyRarities = false;
+  assert.match(summary().forecast, /2 copias/);
+  assert.equal(summary().html, "");
+  view.simplifyRarities = true;
+  view.changes = [];
+  view.comparison.changedCopiesCount = 0;
+  assert.match(summary().forecast, /No hay versiones base/);
+  assert.equal(summary().html, "");
+});

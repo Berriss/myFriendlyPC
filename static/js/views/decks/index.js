@@ -156,7 +156,7 @@ export function renderDecksList(decks) {
   if (!decks.length) {
     host.innerHTML = `
       <div class="panel-card" style="grid-column:1/-1;">
-        <p class="muted-text" style="margin:0;">Aún no tienes mazos creados. Pulsa <strong>+ Nuevo Mazo</strong> o <strong>Importar lista / JSON</strong> para comenzar a armar tu primer deck.</p>
+        <p class="muted-text" style="margin:0;">Aún no tienes mazos creados. Pulsa <strong>Crear mazo desde cero</strong> o <strong>Importar mazo</strong> para comenzar a armar tu primer deck.</p>
       </div>`;
     return;
   }
@@ -768,6 +768,7 @@ export function bindDecksEvents() {
     if (ta) ta.value = "";
     resetDeckLogImportModalState();
     document.getElementById("deck-import-modal")?.classList.remove("hidden");
+    document.querySelector('[data-deck-import-tab="decklog"]')?.focus();
   });
   document.getElementById("deck-import-close")?.addEventListener("click", () => {
     document.getElementById("deck-import-modal")?.classList.add("hidden");
@@ -794,7 +795,7 @@ export function bindDecksEvents() {
       showSnackbar(`Error al importar mazo: ${err.message}`);
     } finally {
       btn.disabled = false;
-      btn.textContent = "Importar en editor";
+      btn.textContent = "Abrir en el editor de mazos";
     }
   });
 
