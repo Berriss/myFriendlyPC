@@ -7,3 +7,5 @@ window.FIREBASE_CONFIG = {
   authDomain: "hololive-ocg-tracker-sb.firebaseapp.com",
   messagingSenderId: "1015023252804"
 };
+
+window.HOLOLIVE_DECKLOG_PROXY_URL = "https://decklog-proxy.hololive-ocg-decklog-berris.workers.dev/api/decklog";

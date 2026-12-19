@@ -88,9 +88,7 @@ export function parseDeckLogEnInput(rawInput) {
       );
     }
 
-    const parts = parsed.pathname.split("/").filter(Boolean);
-    const viewIdx = parts.findIndex((seg) => seg.toLowerCase() === "view");
-    const code = viewIdx >= 0 ? parts[viewIdx + 1] : parts[parts.length - 1];
+    const code = /^https:\/\/decklog-en\.bushiroad\.com\/view\/([a-z0-9]{3,20})\/?$/i.exec(candidate)?.[1];
     if (!code || !CODE_RE.test(code)) {
       throw new Error("No se encontró un código Deck Log válido en la URL EN.");
     }
@@ -200,12 +198,14 @@ export function buildStudioDraftFromResolvedView(view) {
   return { name, oshiCard, cards, unresolvedCodes };
 }
 
-function isCloudModeWithoutProxy() {
-  const isCloud = Boolean(window.HololiveCloudBackend?.isCloudMode());
-  const proxyUrl = typeof window !== "undefined" ? String(window.HOLOLIVE_DECKLOG_PROXY_URL || "").trim() : "";
-  return isCloud && !proxyUrl;
+function isWebGuest() {
+  const cloud = window.HololiveCloudBackend;
+  const user = cloud?.getCurrentUser();
+  return cloud?.isCloudMode() && (!user || user.isAnonymous);
 }
 
+// Only local Rust uses this cache. On the web both editors share the session
+// cache inside the authenticated Firebase adapter.
 function readRecipeCache(code) {
   const key = `${DECKLOG_CACHE_PREFIX}${code.toUpperCase()}`;
   const now = Date.now();
@@ -294,11 +294,23 @@ function syncImportModalTabs(nextTab) {
   document.getElementById("deck-import-pane-list")?.classList.toggle("hidden", resolved !== "list");
   document.getElementById("deck-import-pane-decklog")?.classList.toggle("hidden", resolved !== "decklog");
 
-  const noProxy = isCloudModeWithoutProxy();
-  document.getElementById("decklog-web-proxy-notice")?.classList.toggle("hidden", !noProxy);
-  if (noProxy) {
+  const web = window.HololiveCloudBackend?.isCloudMode();
+  const guest = isWebGuest();
+  document.getElementById("decklog-en-input")?.closest(".field-group")?.classList.toggle("hidden", Boolean(guest));
+  const notice = document.getElementById("decklog-web-proxy-notice");
+  notice?.classList.toggle("hidden", !web);
+  if (web && notice) {
+    notice.querySelector("span").textContent = guest
+      ? "Inicia sesión con Google para importar códigos. Como invitado puedes pegar el JSON normalizado o usar Lista / JSON."
+      : "Consulta directa EN habilitada. Las recetas se guardan en caché durante 15 minutos. Actualizar consume una de tus 5 consultas por minuto.";
+    notice.querySelector("button").classList.toggle("hidden", !guest);
     const details = document.getElementById("decklog-manual-json-details");
-    if (details) details.open = true;
+    if (details && guest) details.open = true;
+  }
+  const fetchBtn = document.getElementById("decklog-fetch-btn");
+  if (fetchBtn) {
+    fetchBtn.disabled = Boolean(guest || modalState.isBusy);
+    fetchBtn.textContent = modalState.isBusy ? "Consultando..." : "Traer receta";
   }
 }
 
@@ -481,20 +493,18 @@ function renderDeckLogPreview() {
   });
 }
 
-async function recomputeCurrentDeckLogView() {
-  if (!modalState.recipe) return;
-  const [index, catalogData] = await Promise.all([
-    loadDeckLogEnIndex(),
-    loadActiveCatalogAndOwned(),
-  ]);
-  modalState.currentView = buildSimplifiedDeckLogView(
-    modalState.recipe,
-    index,
-    catalogData.activeCatalog,
-    catalogData.ownedByProductId,
-    { simplifyRarities: modalState.simplifyRarities }
+async function recomputeCurrentDeckLogView(recipe = modalState.recipe, sourceMeta = modalState.sourceMeta,
+    simplifyRarities = modalState.simplifyRarities) {
+  if (!recipe) return false;
+  const snapshot = modalState;
+  const [index, catalogData] = await Promise.all([loadDeckLogEnIndex(), loadActiveCatalogAndOwned()]);
+  if (snapshot !== modalState) return false;
+  const currentView = buildSimplifiedDeckLogView(
+    recipe, index, catalogData.activeCatalog, catalogData.ownedByProductId, { simplifyRarities }
   );
+  Object.assign(modalState, { recipe, sourceMeta, simplifyRarities, currentView });
   renderDeckLogPreview();
+  return true;
 }
 
 async function handleFetchDeckLogEn({ forceRefresh = false } = {}) {
@@ -509,17 +519,12 @@ async function handleFetchDeckLogEn({ forceRefresh = false } = {}) {
     return;
   }
 
-  if (isCloudModeWithoutProxy()) {
-    const cached = !forceRefresh ? readRecipeCache(parsed.code) : null;
-    if (!cached) {
-      const msg =
-        "La consulta en vivo en modo Web requiere configurar el proxy Cloudflare (etapa G5). Usa 'Pegar JSON normalizado' abajo o vuelve a 'Lista / JSON'.";
-      setDeckLogStatus(msg, true);
-      showSnackbar(msg);
-      return;
-    }
+  if (isWebGuest()) {
+    setDeckLogStatus("Inicia sesión con Google para consultar Deck Log EN.", true);
+    return;
   }
-
+  const snapshot = modalState;
+  const web = window.HololiveCloudBackend?.isCloudMode();
   const fetchBtn = document.getElementById("decklog-fetch-btn");
   const refreshBtn = document.getElementById("decklog-refresh-btn");
   modalState.isBusy = true;
@@ -531,22 +536,20 @@ async function handleFetchDeckLogEn({ forceRefresh = false } = {}) {
   setDeckLogStatus(`Consultando Deck Log EN (${parsed.code})...`);
 
   try {
-    let recipe = forceRefresh ? null : readRecipeCache(parsed.code);
+    let recipe = web || forceRefresh ? null : readRecipeCache(parsed.code);
     let sourceMeta = "Caché sesión (15 min)";
     if (!recipe) {
       const apiRes = await apiFetch("/api/import/decklog", {
         method: "POST",
-        body: JSON.stringify({ codeOrUrl: parsed.code, region: "en" }),
+        body: JSON.stringify({ codeOrUrl: parsed.code, region: "en", ...(web && { forceRefresh }) }),
       });
+      if (snapshot !== modalState) return;
       recipe = normalizeBackendPayloadToRecipe(apiRes, parsed.code);
-      writeRecipeCache(parsed.code, recipe);
-      sourceMeta = "Consulta Deck Log EN";
+      if (!web) writeRecipeCache(parsed.code, recipe);
+      if (!apiRes.fromCache) sourceMeta = "Consulta Deck Log EN";
     }
 
-    modalState.recipe = recipe;
-    modalState.sourceMeta = sourceMeta;
-    modalState.simplifyRarities = false;
-    await recomputeCurrentDeckLogView();
+    if (!await recomputeCurrentDeckLogView(recipe, sourceMeta, false)) return;
     const pendingCount = modalState.currentView?.pending?.length || 0;
     setDeckLogStatus(
       pendingCount > 0
@@ -554,9 +557,11 @@ async function handleFetchDeckLogEn({ forceRefresh = false } = {}) {
         : `✓ Receta "${recipe.title}" lista en modo fiel (${recipe.lines.length} líneas).`
     );
   } catch (err) {
+    if (snapshot !== modalState) return;
     setDeckLogStatus(err.message, true);
     showSnackbar(`Deck Log: ${err.message}`);
   } finally {
+    if (snapshot !== modalState) return;
     modalState.isBusy = false;
     if (fetchBtn) {
       fetchBtn.disabled = false;
@@ -570,10 +575,7 @@ async function handlePreviewManualJson() {
   const rawJson = document.getElementById("decklog-manual-json-input")?.value || "";
   try {
     const recipe = parsePastedNormalizedRecipeJson(rawJson);
-    modalState.recipe = recipe;
-    modalState.sourceMeta = "JSON normalizado pegado";
-    modalState.simplifyRarities = false;
-    await recomputeCurrentDeckLogView();
+    if (!await recomputeCurrentDeckLogView(recipe, "JSON normalizado pegado", false)) return;
     setDeckLogStatus(`✓ Vista previa generada para "${recipe.title}" (${recipe.lines.length} líneas).`);
     const refreshBtn = document.getElementById("decklog-refresh-btn");
     if (refreshBtn) refreshBtn.disabled = true;
@@ -634,6 +636,8 @@ export function resetDeckLogImportModalState() {
   if (input) input.value = "";
   const manualJson = document.getElementById("decklog-manual-json-input");
   if (manualJson) manualJson.value = "";
+  const details = document.getElementById("decklog-manual-json-details");
+  if (details) details.open = Boolean(isWebGuest());
   const refreshBtn = document.getElementById("decklog-refresh-btn");
   if (refreshBtn) refreshBtn.disabled = true;
   setDeckLogStatus("");
@@ -642,6 +646,11 @@ export function resetDeckLogImportModalState() {
 }
 
 export function bindDeckLogImportEvents() {
+  window.addEventListener("hocg-decklog-session", () => {
+    const tab = modalState.activeTab;
+    resetDeckLogImportModalState();
+    syncImportModalTabs(tab);
+  });
   document.querySelectorAll("[data-deck-import-tab]").forEach((btn) => {
     btn.addEventListener("click", () => {
       syncImportModalTabs(btn.getAttribute("data-deck-import-tab"));

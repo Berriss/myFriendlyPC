@@ -1740,6 +1740,8 @@
         let settled = false;
         mods.fbAuthMod.onAuthStateChanged(mods.auth, async (user) => {
           currentUser = user;
+          deckLogSession = new Map();
+          if (useCloudBackend) window.dispatchEvent(new Event("hocg-decklog-session"));
           if (user) {
             await migrateGuestCollectionToCloud(user.uid);
             attachFirestoreListeners(user.uid);
@@ -2134,6 +2136,75 @@
     return activeRate;
   }
 
+  // The token destination is pinned independently of the mutable runtime config.
+  const deckLogEndpoint = "https://decklog-proxy.hololive-ocg-decklog-berris.workers.dev/api/decklog";
+  let deckLogSession = new Map();
+
+  async function fetchDeckLog(body) {
+    const user = currentUser;
+    const session = deckLogSession;
+    if (!user || user.isAnonymous) {
+      throw new Error("Inicia sesión con Google para importar códigos directamente desde Bushiroad Deck Log en la web. Como invitado puedes usar Lista / JSON o pegar el JSON normalizado.");
+    }
+    function checkSession() {
+      if (user !== currentUser || user !== auth?.currentUser || session !== deckLogSession || user.isAnonymous) {
+        throw new Error("La sesión cambió. Vuelve a consultar la receta.");
+      }
+    }
+    checkSession();
+    if (window.HOLOLIVE_DECKLOG_PROXY_URL !== deckLogEndpoint) {
+      throw new Error("La consulta web no está disponible. Usa Lista / JSON.");
+    }
+    const raw = String(body.codeOrUrl || "").trim();
+    if ((body.region && body.region !== "en") || /decklog\.bushiroad\.com|\/(ja|jp)\//i.test(raw)) {
+      throw new Error("Deck Log JP solo está disponible en el editor local. En la web usa EN.");
+    }
+    const candidate = /^https:\/\/decklog-en\.bushiroad\.com\/view\/([a-z0-9]{3,20})\/?$/i.exec(raw)?.[1] || raw;
+    if (!/^[A-Z0-9]{3,20}$/i.test(candidate)) throw new Error("Código o enlace EN inválido.");
+    const code = candidate.toUpperCase();
+    const key = "en:" + code;
+    const cached = session.get(key);
+    if (!body.forceRefresh && cached && cached.expires > Date.now()) {
+      return { recipe: cached.recipe, fromCache: true };
+    }
+    let idToken;
+    try {
+      idToken = await user.getIdToken();
+    } catch {
+      throw new Error("No se pudo validar la sesión. Vuelve a iniciar sesión con Google.");
+    }
+    checkSession();
+    let res;
+    try {
+      res = await fetch(deckLogEndpoint, {
+        method: "POST", redirect: "error", credentials: "omit", referrerPolicy: "no-referrer",
+        signal: AbortSignal.timeout(20000),
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + idToken },
+        body: JSON.stringify({ codeOrUrl: code, region: "en" }),
+      });
+    } catch {
+      throw new Error("No se pudo conectar con Deck Log. Inténtalo más tarde.");
+    }
+    checkSession();
+    if (res.status === 401 || res.status === 403) throw new Error("Vuelve a iniciar sesión con Google para consultar Deck Log.");
+    if (res.status === 429) {
+      const delay = Number(res.headers.get("Retry-After"));
+      const seconds = Number.isInteger(delay) && delay > 0 && delay <= 60 ? delay : 60;
+      throw new Error(`Límite de 5 consultas por minuto. Vuelve a intentarlo en ${seconds} s.`);
+    }
+    if (res.status === 400 || res.status === 422) throw new Error("Comprueba que la receta sea de Hololive OCG en Deck Log EN.");
+    if (!res.ok) throw new Error("No se pudo obtener la receta de Deck Log. Comprueba el código o inténtalo más tarde.");
+    const recipe = await res.json().catch(() => null);
+    checkSession();
+    if (recipe?.code !== code || recipe.region !== "en" || recipe.gameTitleId !== 8 ||
+        !Array.isArray(recipe.lines) || !recipe.lines.length) {
+      throw new Error("Deck Log devolvió una receta no válida.");
+    }
+    for (const [k, row] of session) if (row.expires <= Date.now()) session.delete(k);
+    session.set(key, { recipe, expires: Date.now() + 15 * 60 * 1000 });
+    return { recipe, fromCache: false };
+  }
+
   async function handleRequest(url, options = {}) {
     await ensureCatalogLoaded();
     const method = (options.method || "GET").toUpperCase();
@@ -2434,33 +2505,7 @@
     }
 
     if (path === "/api/import/decklog" && method === "POST") {
-      if (!isCurrentUserAdmin()) {
-        throw new Error("Acceso denegado: solo el administrador puede importar desde Deck Log.");
-      }
-      const proxyUrl =
-        typeof window !== "undefined" ? String(window.HOLOLIVE_DECKLOG_PROXY_URL || "").trim() : "";
-      if (!proxyUrl) {
-        throw new Error(
-          "En modo online sin proxy configurado (Fase 2), carga la receta desde Mis Mazos o pegando lista/JSON. La importación directa por código Deck Log funciona en modo local (./hocg)."
-        );
-      }
-      const res = await fetch(proxyUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          codeOrUrl: body.codeOrUrl || "",
-          region: body.region || "",
-        }),
-      });
-      if (!res.ok) {
-        let msg = `Error HTTP ${res.status} en proxy Deck Log`;
-        try {
-          const err = await res.json();
-          if (err?.error) msg = err.error;
-        } catch (_) {}
-        throw new Error(msg);
-      }
-      const rawRes = await res.json();
+      const { recipe: rawRes, fromCache } = await fetchDeckLog(body);
       const lines = Array.isArray(rawRes.lines) ? rawRes.lines : [];
       const gameTitleId = rawRes.gameTitleId ?? rawRes.game_title_id ?? null;
       const oshiLine = lines.find((l) => l && l.zone === "oshi");
@@ -2483,6 +2528,7 @@
         else if (entry.cardNumber) unresolvedCodes.push(entry.cardNumber);
       }
       return {
+        fromCache,
         code: String(rawRes.code || ""),
         region: String(rawRes.region || "en"),
         title: String(rawRes.title || ""),

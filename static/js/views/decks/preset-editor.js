@@ -275,13 +275,10 @@ export function openDeckPresetEditor(existingPreset = null, { returnTo = "galler
   setDecklogStatus("");
   updateSummaryCounter();
 
-  const isCloudNoProxy = Boolean(
-    window.HololiveCloudBackend?.isCloudMode() && !window.HOLOLIVE_DECKLOG_PROXY_URL
-  );
-  const cloudHintEl = document.getElementById("preset-decklog-cloud-hint");
-  if (cloudHintEl) {
-    cloudHintEl.classList.toggle("hidden", !isCloudNoProxy);
-  }
+  const cloud = Boolean(window.HololiveCloudBackend?.isCloudMode());
+  document.getElementById("preset-decklog-cloud-hint")?.classList.toggle("hidden", !cloud);
+  const jp = document.querySelector('#preset-decklog-region-input option[value="jp"]');
+  if (jp) jp.disabled = cloud;
 
   setSaveButtonsState(false);
   setPresetEditorDirty(false);
@@ -341,10 +338,12 @@ async function handleImportDeckLog() {
   setDecklogStatus("Consultando Bushiroad Deck Log...");
 
   try {
+    const editing = draft;
     const res = await apiFetch("/api/import/decklog", {
       method: "POST",
       body: JSON.stringify({ codeOrUrl: rawInput, region }),
     });
+    if (draft !== editing || !hasPermission("decks:manage_presets")) return;
 
     const nameEl = document.getElementById("preset-name-input");
     if (nameEl && !nameEl.value.trim() && res.title) {
