@@ -13707,3 +13707,84 @@ body.is-deck-dragging-remove .deck-browser-pane.is-drop-hover .deck-remove-dropz
     print-color-adjust: exact !important;
   }
 }
+
+/* Ficha compartida de carta */
+body:has(#card-modal-backdrop[open]) { overflow: hidden; }
+#card-modal-backdrop {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  color: var(--md-sys-color-on-surface);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+#card-modal-backdrop::backdrop { background: transparent; }
+#card-modal-backdrop .modal-sheet { max-width: 980px; max-height: min(100%, 94dvh); }
+#card-modal-backdrop .modal-header { gap: 12px; }
+#card-modal-backdrop .modal-header > div { flex: 1; }
+#card-modal-backdrop h2 { font-size: clamp(1.25rem, 3vw, 1.8rem); }
+#detail-health, .detail-power { font-size: 1.7rem; white-space: nowrap; }
+#detail-health { color: var(--md-sys-color-primary); }
+#detail-health:empty { display: none; }
+#card-modal-backdrop :is(button, input, select, summary, a, .modal-wish-stepper) {
+  min-width: 44px;
+  min-height: 44px;
+}
+#card-modal-backdrop :focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 2px; }
+#modal-body-content { overscroll-behavior: contain; }
+#modal-body-content details { border-top: 1px solid var(--md-sys-color-outline-variant); padding: 6px 0; }
+#modal-body-content summary { cursor: pointer; font-weight: 700; line-height: 44px; }
+#modal-body-content p { white-space: pre-wrap; line-height: 1.55; margin: 8px 0; }
+#modal-body-content .modal-quick-actions { justify-content: center; margin: 14px 0; }
+#modal-body-content .modal-wish-stepper { width: auto; height: auto; }
+.detail-layout {
+  display: grid;
+  grid-template-columns: 32% minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  column-gap: 24px;
+}
+.detail-layout aside { grid-row: span 2; }
+.detail-zoom, #detail-viewer button {
+  border: none;
+  padding: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--md-sys-color-primary);
+  cursor: zoom-in;
+  width: 100%;
+}
+.detail-zoom span { display: block; line-height: 44px; font-weight: 700; }
+.detail-zoom img { display: block; width: 100%; border-radius: 12px; }
+#detail-viewer { background: transparent; padding: 0; border: 0; margin: auto; }
+#detail-viewer::backdrop { background: #000d; }
+#detail-viewer button { cursor: zoom-out; display: block; }
+#detail-viewer img { display: block; width: min(90vw, 64dvh); max-height: 92dvh; object-fit: contain; }
+.detail-stats, .detail-line, .detail-stats div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.detail-stats { font-weight: 700; }
+.detail-stats div { width: 100%; gap: 5px; }
+.detail-stats small { padding: 3px 8px; border-radius: 8px; background: var(--md-sys-color-surface-container-high); }
+.detail-stats span:first-child, .detail-bonus, .detail-cost { display: inline-flex; align-items: center; gap: 6px; }
+.detail-stats span:first-child { text-transform: capitalize; }
+.detail-layout i { flex-shrink: 0; background: var(--ink); width: 16px; height: 16px; border: 1px solid currentColor; border-radius: 50%; }
+.detail-effects section { border-top: 1px solid var(--md-sys-color-outline-variant); padding-top: 14px; margin-top: 14px; }
+.detail-effects b { color: var(--md-sys-color-primary); text-transform: uppercase; letter-spacing: .07em; font-size: .8rem; }
+.detail-effects h3 { margin: 5px 0; font-size: 1.22rem; }
+.detail-effects article { margin-top: 14px; padding: 16px; background: color-mix(in srgb, var(--md-sys-color-primary) 9%, transparent); border-radius: 16px; }
+.detail-line > :first-child { flex: 1; }
+.detail-bonus { margin: 6px 0; padding: 5px 9px; border-radius: 9px; background: var(--md-sys-color-surface-container-lowest); }
+@media (max-width: 750px) {
+  #card-modal-backdrop { padding: 7px; }
+  #card-modal-backdrop .modal-header, #modal-body-content { padding: 12px; }
+  #card-modal-backdrop .modal-header { gap: 6px; }
+  #card-modal-backdrop .modal-kicker { font-size: .7rem; }
+  #detail-health { font-size: 1.15rem; }
+  .detail-layout { grid-template-columns: 27% minmax(0, 1fr); gap: 0 14px; font-size: .92rem; }
+  .detail-layout aside { grid-row: auto; }
+  .detail-stats { align-content: center; flex-direction: column; align-items: start; }
+  .detail-effects { grid-column: 1 / -1; }
+  .detail-effects article { padding: 12px; }
+  #modal-body-content .form-grid-3 { grid-template-columns: 1fr; }
+}

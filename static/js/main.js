@@ -247,16 +247,7 @@ function bindGlobalEvents() {
 
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
-    const cardModal = document.getElementById("card-modal-backdrop");
-    if (cardModal && !cardModal.classList.contains("hidden")) {
-      cardModal.classList.add("hidden");
-      const deckBar = document.getElementById("modal-deck-studio-bar");
-      if (deckBar) {
-        deckBar.classList.add("hidden");
-        deckBar.innerHTML = "";
-      }
-      return;
-    }
+    if (document.getElementById("card-modal-backdrop")?.open) return;
     [
       "exchange-rate-modal",
       "sellable-cutoff-modal",

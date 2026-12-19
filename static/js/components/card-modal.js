@@ -1,20 +1,15 @@
 import { actions } from "../core/actions.js";
 import { apiFetch, showSnackbar } from "../core/api.js";
-import {
-  escapeHtml,
-  fmtClp,
-  fmtMoney,
-  fmtUsd,
-  formatEffectTextHtml,
-  getRarityTierLabel,
-  isCardFoil,
-  wishHeartSvg,
-} from "../core/formatters.js";
+import { escapeHtml, wishHeartSvg } from "../core/formatters.js";
+import { displayName, renderOverview, renderSecondary } from "./card-detail.js";
 import { state } from "../core/state.js";
 import { quickAdjustCard, updateCardWishlist } from "./card-ui.js";
 
 function closeCardModal() {
-  document.getElementById("card-modal-backdrop")?.classList.add("hidden");
+  const backdrop = document.getElementById("card-modal-backdrop");
+  backdrop.close();
+  backdrop.classList.add("hidden");
+  delete backdrop.dataset.request;
   const deckBar = document.getElementById("modal-deck-studio-bar");
   if (deckBar) {
     deckBar.classList.add("hidden");
@@ -30,76 +25,28 @@ export async function openCardModal(productId) {
     deckBar.classList.add("hidden");
     deckBar.innerHTML = "";
   }
+  const request = String(productId);
+  backdrop.dataset.request = request;
   backdrop.classList.remove("hidden");
+  document.getElementById("modal-card-title").textContent = "Detalle de carta";
+  document.getElementById("modal-card-meta").textContent = "";
+  const health = document.getElementById("detail-health");
+  health.textContent = "";
+  backdrop.showModal();
+  document.getElementById("modal-close-btn").focus();
+  body.scrollTop = 0;
   body.innerHTML = `<p class="muted-text">Cargando información de la carta...</p>`;
 
   try {
     const c = await apiFetch(`/api/cards/${productId}`);
-    document.getElementById("modal-card-title").textContent = c.name;
+    if (backdrop.dataset.request !== request) return;
+    document.getElementById("modal-card-title").textContent = displayName(c);
     document.getElementById("modal-card-meta").textContent =
-      `${c.editionName} · ${c.cardNumber || "Sin código"} · ${c.rarityName || c.rarity || "Producto"}`;
-
-    const attrs = [
-      ["Tipo", c.cardType],
-      ["Subtipo", c.subtype],
-      ["Color", c.color],
-      ["Bloom Level", c.bloomLevel],
-      ["HP", c.hp],
-      ["Life", c.life],
-      ["Baton Pass", c.batonPass],
-      ["Tags", c.tags],
-    ]
-      .filter(([, val]) => val !== null && val !== undefined && val !== "")
-      .map(([k, val]) => `<span class="attr-chip"><strong>${escapeHtml(k)}:</strong> ${escapeHtml(val)}</span>`)
-      .join("");
-
-    const sanitizedBadge = c.sanitizedFlag
-      ? `<span class="edition-abbr" title="Saneado de comas/HTML/typos en el barrido">✓ Texto saneado TCGCSV</span>`
-      : "";
-    const rarityTierBadge = `<span class="attr-chip">${isCardFoil(c) ? "✦ " : ""}${escapeHtml(getRarityTierLabel(c))}</span>`;
-    const effectiveMarket = c.marketPrice ?? c.foilMarketPrice;
-
+      [c.editionName, c.cardNumber, c.rarity || c.rarityName].filter(Boolean).join(" · ");
+    health.textContent = c.hp ? `HP ${c.hp}` : c.life ? `Life ${c.life}` : "";
+    const hidden = state.hideCollectionValue;
     body.innerHTML = `
-      <div class="modal-grid">
-        <div>
-          ${
-            c.imageUrl
-              ? `<img class="modal-art" src="${escapeHtml(c.imageUrl)}" alt="${escapeHtml(c.name)}" />`
-              : `<div class="art-fallback">Sin imagen</div>`
-          }
-          <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px;font-size:0.84rem;">
-            <div><strong>Market Price (${escapeHtml(state.currency)}):</strong> ${fmtMoney(effectiveMarket)}</div>
-            <div><strong>Equivalencia:</strong> ${fmtUsd(effectiveMarket)} USD / ${fmtClp(effectiveMarket)}</div>
-            <div><strong>Low / Mid / High:</strong> ${fmtMoney(c.lowPrice)} / ${fmtMoney(c.midPrice)} / ${fmtMoney(c.highPrice)}</div>
-            <div><strong>Acabado de rareza:</strong> ${escapeHtml(getRarityTierLabel(c))}</div>
-            ${
-              c.url
-                ? `<a class="outlined-btn" style="margin-top:6px;text-decoration:none;" href="${escapeHtml(c.url)}" target="_blank" rel="noopener noreferrer">Ver en TCGplayer ↗</a>`
-                : ""
-            }
-          </div>
-        </div>
-
-        <div>
-          <div class="card-attr-chips" style="margin-bottom:10px;">${rarityTierBadge} ${attrs} ${sanitizedBadge}</div>
-
-          ${
-            c.effectText
-              ? `<div>
-                  <strong>Efectos &amp; Reglas</strong>
-                  <div class="effect-box">${formatEffectTextHtml(c.effectText)}</div>
-                  ${
-                    c.rawDescription && c.rawDescription !== c.effectText
-                      ? `<details style="font-size:0.8rem;margin-bottom:8px;">
-                           <summary style="cursor:pointer;color:var(--md-sys-color-primary);">Ver texto crudo original de TCGplayer</summary>
-                           <div class="audit-box" style="margin-top:6px;">${escapeHtml(c.rawDescription)}</div>
-                         </details>`
-                      : ""
-                  }
-                 </div>`
-              : `<p class="muted-text">Sin descripción de efecto registrada.</p>`
-          }
-
+          ${renderOverview(c)}
           <div class="modal-quick-actions">
             <div id="modal-wish-control" class="modal-wish-control"></div>
             <button id="modal-fav-toggle-btn" class="fav-toggle-btn modal-action-pill ${c.isFavorite ? "is-favorited" : ""}" type="button" aria-pressed="${c.isFavorite ? "true" : "false"}">
@@ -111,6 +58,7 @@ export async function openCardModal(productId) {
             </button>
           </div>
 
+          <details><summary>Mi colección · ${Number(c.totalOwned || 0)} ${c.totalOwned === 1 ? "copia" : "copias"}</summary>
           <form id="modal-collection-form" class="collection-form-box">
             <strong style="display:block;margin-bottom:10px;">Guardar en Mi Colección</strong>
             <div class="form-grid-3">
@@ -118,10 +66,10 @@ export async function openCardModal(productId) {
                 <label for="m-qty-total">Cantidad en Colección</label>
                 <input id="m-qty-total" type="number" min="0" value="${c.totalOwned}" />
               </div>
-              <div class="field-group">
+              ${hidden ? "" : `<div class="field-group">
                 <label for="m-purchase-price">Compra c/u (USD)</label>
-                <input id="m-purchase-price" type="number" min="0" step="0.01" value="${c.purchasePrice ?? ""}" placeholder="Opcional" />
-              </div>
+                <input id="m-purchase-price" type="number" min="0" step="0.01" value="${escapeHtml(c.purchasePrice)}" placeholder="Opcional" />
+              </div>`}
               <div class="field-group">
                 <label for="m-condition">Condición</label>
                 <select id="m-condition">
@@ -150,9 +98,27 @@ export async function openCardModal(productId) {
             <div class="action-row end">
               <button class="filled-btn" type="submit">Guardar cambios</button>
             </div>
-          </form>
-        </div>
-      </div>`;
+          </form></details>
+          ${renderSecondary(c, hidden)}`;
+
+    const zoom = body.querySelector(".detail-zoom");
+    if (zoom) {
+      const image = zoom.querySelector("img");
+      const missing = () => zoom.replaceWith("Sin imagen");
+      image.onerror = missing;
+      if (image.complete && !image.naturalWidth) missing();
+      zoom.onclick = () => {
+        const viewer = document.getElementById("detail-viewer");
+        const large = viewer.querySelector("img");
+        large.alt = c.name;
+        large.onerror = () => {
+          large.onerror = null;
+          large.src = image.src;
+        };
+        large.src = image.src.replace(/_(200|400)w[.]jpg$/, "_in_1000x1000.jpg");
+        viewer.showModal();
+      };
+    }
 
     let modalIsWishlist = Boolean(c.isWishlist);
     let modalWishTarget = Math.max(1, Math.min(99, Number(c.wishlistTargetQty || 1)));
@@ -335,10 +301,10 @@ export async function openCardModal(productId) {
 
     document.getElementById("modal-collection-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const priceRaw = document.getElementById("m-purchase-price").value.trim();
+      const priceRaw = document.getElementById("m-purchase-price")?.value.trim();
       const payload = {
         quantity: Number(document.getElementById("m-qty-total").value || 0),
-        purchasePrice: priceRaw === "" ? null : Number(priceRaw),
+        ...(hidden ? {} : { purchasePrice: priceRaw === "" ? null : Number(priceRaw) }),
         condition: document.getElementById("m-condition").value,
         language: document.getElementById("m-language").value,
         wishlistTargetQty: Math.max(
@@ -366,11 +332,30 @@ export async function openCardModal(productId) {
       }
     });
   } catch (err) {
+    if (backdrop.dataset.request !== request) return;
     body.innerHTML = `<p class="muted-text">No se pudo cargar la carta: ${escapeHtml(err.message)}</p>`;
   }
 }
 
 export function bindCardModalEvents() {
+  const viewer = document.getElementById("detail-viewer");
+  viewer.addEventListener("click", () => viewer.close());
+  const backdrop = document.getElementById("card-modal-backdrop");
+  backdrop.addEventListener("keydown", e => {
+    if (e.key !== "Tab" || viewer.open) return;
+    const controls = [...backdrop.querySelectorAll("button, summary, input, select, textarea, a[href]")]
+      .filter(el => !el.disabled && el.getClientRects().length);
+    const first = controls[0];
+    const last = controls.at(-1);
+    if (document.activeElement === (e.shiftKey ? first : last)) {
+      e.preventDefault();
+      (e.shiftKey ? last : first)?.focus();
+    }
+  });
+  backdrop.addEventListener("cancel", e => {
+    e.preventDefault();
+    closeCardModal();
+  });
   document.getElementById("modal-close-btn")?.addEventListener("click", closeCardModal);
   document.getElementById("card-modal-backdrop")?.addEventListener("click", (e) => {
     if (e.target.id === "card-modal-backdrop") {
