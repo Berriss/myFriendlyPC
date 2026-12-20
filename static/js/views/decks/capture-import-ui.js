@@ -43,6 +43,7 @@ let session = 0;
 let nextId = 0;
 let quantityTemplates = null;
 let lastQuantityRowId = null;
+let activeReviewId = null;
 let artIndexPromise = null;
 let artIndexEntries = null;
 let cardNamesPromise = null;
@@ -93,6 +94,7 @@ function eligibleAutomaticRows(simplify) {
 function touchRow(row) { row.editVersion = (row.editVersion || 0) + 1; }
 
 function resetReviewOptions() {
+  activeReviewId = null;
   simplifiedBatch = [];
   reviewLoading = false;
   reviewCatalog = [];
@@ -221,10 +223,10 @@ function renderArtSuggestionsHtml(row) {
       const code = escapeHtml(c.cardNumber || `#${c.bestProductId}`);
       const zTag = c.suggestedZone && c.suggestedZone !== row.zone ? ` · ${labels[c.suggestedZone] || c.suggestedZone}` : "";
       const titleText = name ? `${escapeHtml(name)} (${code})` : code;
-      return `<button type="button" class="outlined-btn capture-art-chip" data-field="pick-art-suggestion" data-card-number="${escapeHtml(c.cardNumber)}" data-product-id="${Number(c.bestProductId)}" data-suggested-zone="${escapeHtml(c.suggestedZone || row.zone)}">${idx + 1}. ${titleText}${escapeHtml(zTag)}</button>`;
+      return `<button type="button" class="outlined-btn capture-art-chip" data-field="pick-art-suggestion" aria-pressed="${row.code === c.cardNumber}" data-card-number="${escapeHtml(c.cardNumber)}" data-product-id="${Number(c.bestProductId)}" data-suggested-zone="${escapeHtml(c.suggestedZone || row.zone)}">${idx + 1}. ${titleText}${escapeHtml(zTag)}</button>`;
     })
     .join(" ");
-  return `<div class="capture-art-suggestions">${m.confidence === "high" ? "" : `<span class="${badgeClass}">${escapeHtml(label)}</span> `}${chips}</div>`;
+  return `<div class="capture-candidates"><h3>Top 3</h3><div class="capture-art-suggestions">${chips}</div></div>`;
 }
 
 async function applyCardNumberSelection(row, cardNumber, suggestedZone) {
@@ -248,7 +250,6 @@ async function applyCardNumberSelection(row, cardNumber, suggestedZone) {
 function invalidatePrinting(row) {
   row.card = null;
   row.choices = [];
-  row.printingChoice = undefined;
   row.confirmed = false;
   row.equivalenceConfirmed = false;
 }
@@ -352,7 +353,7 @@ function status(message) {
   const el = $("capture-status");
   if (el) el.textContent = message;
   const bar = $("capture-status-bar");
-  if (bar) bar.classList.toggle("hidden", !message && !rows.length);
+  if (bar) bar.classList.toggle("hidden", !rows.length);
 }
 function region() { return $("capture-region").value; }
 function newRow(zone, classification, quantity = null) {
@@ -397,10 +398,80 @@ function sampleQuantity(slot, sx, sy) {
   return decodeFixtureQuantity(bits);
 }
 
+function captureRowName(row) {
+  const code = row.code || (row.artMatch?.confidence === "high" ? row.artMatch.candidates?.[0]?.cardNumber : "");
+  return row.card?.name || (row.manualIdentity && row.query) || getCardDisplayName(code) || code || `Carta #${row.id}`;
+}
+
+function updateReviewList() {
+  const list = $("capture-row-list");
+  const sameRows = list.children.length === rows.length &&
+    rows.every((row, index) => Number(list.children[index]?.dataset.reviewId) === row.id);
+  if (!sameRows) {
+    list.replaceChildren(...rows.map(row => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.reviewId = row.id;
+      button.className = "capture-list-item";
+      button.innerHTML = '<strong></strong><small></small>';
+      return button;
+    }));
+  }
+  for (const row of rows) {
+    const button = list.querySelector(`[data-review-id="${row.id}"]`);
+    const state = row.excluded ? "Excluida" : captureReviewReason(row, rows) ? "Pendiente" : "Lista";
+    button.querySelector("strong").textContent = captureRowName(row);
+    button.querySelector("small").textContent = `${labels[row.zone]} · ×${row.quantity ?? "—"} · ${state}`;
+    button.dataset.reviewState = state;
+    button.setAttribute("aria-current", row.id === activeReviewId ? "true" : "false");
+  }
+  $("capture-review-workspace").classList.toggle("hidden", !rows.length);
+}
+
+function activateReviewRow(id, focusField = "quantity") {
+  if (!rows.some(row => row.id === id)) return null;
+  activeReviewId = id;
+  const host = $("capture-rows").querySelector(`[data-capture-row="${id}"]`);
+  for (const node of $("capture-rows").children) node.hidden = node !== host;
+  updateReviewList();
+  if (host && focusField) {
+    const control = host.querySelector(`[data-field="${focusField}"]`);
+    control?.focus({preventScroll:true});
+    if (window.matchMedia("(max-width: 899px)").matches) host.scrollIntoView({block:"start"});
+    else $("capture-rows").scrollTop = 0;
+  }
+  return host;
+}
+
+function focusPendingRow(row) {
+  const host = activateReviewRow(row.id, null);
+  if (!host) return;
+  const reason = captureReviewReason(row, rows);
+  let target = host.querySelector('[data-field="confirmed"]');
+  if (!isValidCaptureQuantity(row.quantity) || (row.zone === "oshi" && row.quantity !== 1)) target = host.querySelector('[data-field="quantity"]');
+  else if (!row.card) {
+    const picker = host.querySelector(".capture-printing-picker");
+    const suggestion = host.querySelector('[data-field="pick-art-suggestion"]');
+    if (picker) {
+      picker.open = true;
+      target = picker.querySelector("summary");
+    } else if (suggestion && !row.manualIdentity) target = suggestion;
+    else {
+      const details = host.querySelector(".capture-row-manual-search");
+      details.open = true;
+      target = details.querySelector("summary");
+    }
+  } else if (row.region === "jp" && !row.equivalenceConfirmed) target = host.querySelector('[data-field="equivalence"]');
+  else if (reason.includes("sección") || reason.includes("Oshi")) target = host.querySelector('[data-field="zone"]');
+  target?.focus({preventScroll:true});
+  host.scrollIntoView({block:window.matchMedia("(max-width: 899px)").matches ? "start" : "nearest"});
+  target?.scrollIntoView({block:"nearest"});
+  status(reason);
+}
+
 function reviewSummary() {
   const { pending, ready, excluded } = captureReviewGroups(rows);
   const included = [...pending, ...ready];
-  const ordered = [...pending, ...ready, ...excluded];
   const totals = Object.fromEntries(Object.keys(labels).map(zone =>
     [zone, ready.filter(row => row.zone === zone).reduce((n,row)=>n+row.quantity,0)]));
   $("capture-review-summary").textContent = rows.length
@@ -409,26 +480,23 @@ function reviewSummary() {
   $("capture-open-studio").disabled = !included.length;
   $("capture-open-studio").textContent = pending.length ? `Revisar ${pending.length} pendientes` : "Abrir en el editor";
   const list = $("capture-rows");
-  const active = document.activeElement;
-  ordered.forEach((row, index) => {
+  rows.forEach(row => {
     const node = list.querySelector(`[data-capture-row="${row.id}"]`);
     if (!node) return;
     const reason = captureReviewReason(row, rows);
-    node.querySelector("[data-review-reason]").textContent = row.excluded ? "Excluida" : reason || "Lista";
+    node.querySelector("[data-review-reason]").textContent = row.excluded ? "Excluida · puedes restaurarla" : reason || "Lista";
     node.classList.toggle("is-excluded", row.excluded);
     node.classList.toggle("capture-quantity-pending", !row.excluded && !isValidCaptureQuantity(row.quantity));
     node.querySelector('[data-field="confirmed"]').checked = row.confirmed && (row.excluded || !captureReviewReason(row, rows, false));
+    node.querySelector('[data-field="excluded"]').textContent = row.excluded ? "Restaurar fila" : "Excluir fila";
     const equivalence = node.querySelector('[data-field="equivalence"]');
     if (equivalence) equivalence.checked = row.equivalenceConfirmed;
     const simplifyReason = $("capture-simplify-rarities").checked && !row.card && !row.excluded
       ? automaticPlan(row, true).reason || "" : "";
     node.querySelector("[data-simplify-reason]").textContent = simplifyReason;
-    if (list.children[index] !== node) {
-      if (list.moveBefore) list.moveBefore(node, list.children[index] || null);
-      else list.insertBefore(node, list.children[index] || null);
-    }
   });
-  if (active?.isConnected && list.contains(active) && document.activeElement !== active) active.focus({preventScroll:true});
+  updateReviewList();
+  $("capture-next-pending").disabled = !pending.length;
   const unread = included.filter(row => !isValidCaptureQuantity(row.quantity)).length;
   $("capture-quantity-navigation").classList.toggle("hidden", !rows.length || unread === 0);
   $("capture-quantity-summary").textContent = unread === 0
@@ -436,23 +504,16 @@ function reviewSummary() {
     : `${unread} ${unread === 1 ? "cantidad pendiente" : "cantidades pendientes"}`;
   $("capture-next-quantity").disabled = unread === 0;
   const bar = $("capture-status-bar");
-  if (bar) bar.classList.toggle("hidden", !rows.length && !$("capture-status")?.textContent);
+  if (bar) bar.classList.toggle("hidden", !rows.length);
   updateHighConfidenceButton();
 }
 
 function renderPrintingPicker(row) {
   const selected = row.card;
-  const choice = row.printingChoice ?? String(selected?.productId || "");
-  return `<details class="capture-printing-picker">
-    <summary>${selected ? escapeHtml(`${selected.name} · ${selected.editionAbbr || selected.editionName || ""}`) : "Elegir impresión"} <small>(${row.choices.length})</small></summary>
-    <fieldset>
-      <legend class="muted-text">Impresión del catálogo</legend>
-      <label class="capture-printing-option">
-        <input type="radio" name="capture-printing-${row.id}" data-field="product" value="" ${choice === "" ? "checked" : ""}>
-        <span>Sin elegir</span>
-      </label>
-      ${row.choices.map(card => `<label class="capture-printing-option">
-        <input type="radio" name="capture-printing-${row.id}" data-field="product" value="${Number(card.productId)}" ${choice === String(card.productId) ? "checked" : ""}>
+  return `<details class="capture-printing-picker" open>
+    <summary>Elegir impresión <small>(${row.choices.length})</small></summary>
+    <div class="capture-printing-options" role="group" aria-label="Impresiones del catálogo">
+      ${row.choices.map(card => `<button type="button" class="capture-printing-option" data-field="product" value="${Number(card.productId)}" aria-pressed="${Number(selected?.productId) === Number(card.productId)}">
         <span class="capture-printing-art">
           ${card.imageUrl ? `<img src="${escapeHtml(card.imageUrl)}" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false;">` : ""}
           <span class="capture-printing-placeholder" ${card.imageUrl ? "hidden" : ""}>Sin imagen</span>
@@ -461,20 +522,24 @@ function renderPrintingPicker(row) {
           <span>${escapeHtml(card.rarity || "—")} · ${escapeHtml(card.cardNumber || "—")}</span>
           <span>${escapeHtml(card.editionAbbr || card.editionName || "—")} · #${Number(card.productId)}</span>
         </span>
-      </label>`).join("")}
-    </fieldset>
-    <button type="button" class="filled-btn capture-accept-printing" data-field="accept-printing">Aceptar impresión</button>
+      </button>`).join("")}
+      ${selected ? '<button type="button" class="text-btn" data-field="product" value="" aria-pressed="false">Quitar impresión</button>' : ""}
+    </div>
   </details>`;
 }
 
 function renderRows() {
   const list = $("capture-rows");
+  const previousScroll = list.scrollTop;
+  const previousActiveId = Number(list.querySelector("[data-capture-row]:not([hidden])")?.dataset.captureRow);
   const open = new Map([...list.querySelectorAll("[data-capture-row]")].map(node => [
-    Number(node.dataset.captureRow), [...node.querySelectorAll("details")].filter(d => d.open).map(d => d.className)
+    Number(node.dataset.captureRow), new Map([...node.querySelectorAll("details")].map(d => [d.className, d.open]))
   ]));
   const active = document.activeElement;
   const activeId = active?.closest("[data-capture-row]")?.dataset.captureRow;
   const field = active?.dataset.field;
+  const value = active?.value;
+  if (!rows.some(row => row.id === activeReviewId)) activeReviewId = rows[0]?.id ?? null;
   list.innerHTML = rows.map(row => {
     const candidates = row.classification.candidates || [];
     const missingQuantity = !isValidCaptureQuantity(row.quantity);
@@ -482,11 +547,8 @@ function renderRows() {
     const description = row.classification.bestDistance === undefined ? "" : ` · distancia color ${row.classification.bestDistance.toFixed(3)}`;
     const topArt = row.artMatch?.candidates?.[0] || null;
     const isHigh = row.artMatch?.confidence === "high" && topArt;
-    const displayName = row.card?.name
-      || (isHigh ? getCardDisplayName(topArt.cardNumber) : "")
-      || (row.code ? getCardDisplayName(row.code) : "")
-      || `Carta #${row.id}`;
-    const displayCode = row.card?.cardNumber || (isHigh ? topArt.cardNumber : row.code) || "";
+    const displayName = captureRowName(row);
+    const displayCode = row.card?.cardNumber || row.code || (isHigh ? topArt.cardNumber : "") || "";
     const badgeHtml = isHigh
       ? `<span class="decklog-pill is-ok">Segura</span>`
       : row.artMatch?.confidence === "medium"
@@ -498,34 +560,32 @@ function renderRows() {
       ? `<canvas class="capture-row-thumb" data-thumb-row="${row.id}" width="56" height="78" aria-label="Recorte ${row.id}"></canvas>`
       : `<div class="capture-row-thumb" aria-hidden="true"></div>`;
     const hasChoices = row.choices.length > 0;
-    const openSearchByDefault = Boolean(!isHigh && !row.card && !row.artMatch?.candidates?.length);
-    return `<section class="capture-row-card ${row.excluded ? "is-excluded" : ""} ${!row.excluded && missingQuantity ? "capture-quantity-pending" : ""}" data-capture-row="${row.id}">
-      ${thumbHtml}
+    return `<section class="capture-row-card ${row.excluded ? "is-excluded" : ""} ${!row.excluded && missingQuantity ? "capture-quantity-pending" : ""}" data-capture-row="${row.id}" ${row.id === activeReviewId ? "" : "hidden"}>
       <div class="capture-row-body">
         <div class="capture-row-head">
+          ${thumbHtml}
           <div class="capture-row-title-wrap">
             <span class="capture-row-title">${escapeHtml(displayName)}</span>
-            ${displayCode ? `<span class="capture-row-code">${escapeHtml(displayCode)}</span>` : ""}
+            <small class="muted-text">Fila ${row.id}</small>
+            ${displayCode ?  `<span class="capture-row-code">${escapeHtml(displayCode)}</span>` : ""}
             ${badgeHtml}
           </div>
           <div class="capture-row-actions">
             <label class="capture-check" style="font-size:0.78rem;"><input type="checkbox" data-field="confirmed" ${row.confirmed ? "checked" : ""}> Revisada</label>
-            <label class="capture-check" style="font-size:0.78rem;"><input type="checkbox" data-field="excluded" ${row.excluded ? "checked" : ""}> Excluir</label>
+            <button type="button" class="outlined-btn capture-mini-btn" data-field="excluded">${row.excluded ? "Restaurar fila" : "Excluir fila"}</button>
           </div>
         </div>
         <div class="capture-row-controls">
-          <select class="capture-zone-inline" data-field="zone" aria-label="Zona">
+          <label>Sección<select class="capture-zone-inline" data-field="zone" aria-label="Sección">
             ${Object.entries(labels).map(([value, text]) => `<option value="${value}" ${value === row.zone ? "selected" : ""}>${text}</option>`).join("")}
-          </select>
-          <label class="capture-qty-inline">× <input data-field="quantity" type="number" min="1" max="99" step="1" inputmode="numeric" aria-describedby="capture-quantity-info-${row.id} capture-quantity-help" value="${row.quantity ?? ""}" placeholder="?"></label>
-          ${missingQuantity || row.quantityManual ? '<button type="button" class="outlined-btn capture-mini-btn capture-quantity-continue" data-field="quantity-continue">OK →</button>' : ""}
-          ${row.rect ? `<button type="button" class="text-btn capture-mini-btn" data-field="locate">Ver</button>` : ""}
+          </select></label>
+          <label class="capture-qty-inline">Cantidad <input data-field="quantity" type="number" min="1" max="99" step="1" inputmode="numeric" aria-describedby="capture-quantity-info-${row.id} capture-quantity-help" value="${row.quantity ?? ""}" placeholder="?"></label>
+          <span class="capture-preview-wrap"><button type="button" class="icon-btn capture-eye" data-field="locate" aria-label="Ver recorte" aria-haspopup="dialog" ${row.rect ? "" : "disabled"}><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg></button><span class="capture-eye-hint" aria-hidden="true">Ver recorte</span></span>
         </div>
-        ${isHigh ? "" : renderArtSuggestionsHtml(row)}
-        ${isHigh && topArt ? `<div class="capture-art-suggestions"><button type="button" class="outlined-btn capture-art-chip" data-field="pick-art-suggestion" data-card-number="${escapeHtml(topArt.cardNumber)}" data-product-id="${Number(topArt.bestProductId)}" data-suggested-zone="${escapeHtml(topArt.suggestedZone || row.zone)}">Elegir ${escapeHtml(topArt.cardNumber)}${topArt.suggestedZone && topArt.suggestedZone !== row.zone ? ` · ${escapeHtml(labels[topArt.suggestedZone] || topArt.suggestedZone)}` : ""}</button></div>` : ""}
+        ${renderArtSuggestionsHtml(row)}
         ${hasChoices ? renderPrintingPicker(row) : ""}
         ${row.region === "jp" ? `<label class="capture-check" style="font-size:0.78rem;"><input type="checkbox" data-field="equivalence" ${row.equivalenceConfirmed ? "checked" : ""}> Confirmo equivalencia EN verificada.</label>` : ""}
-        <details class="capture-row-manual-search" ${openSearchByDefault ? "open" : ""}>
+        <details class="capture-row-manual-search">
           <summary>Buscar manualmente</summary>
           <div class="capture-review-fields" style="margin-top:6px;">
             <label>Código <input data-field="code" value="${escapeHtml(row.code)}" placeholder="Ej. hBP02-077"></label>
@@ -543,13 +603,18 @@ function renderRows() {
   }).join("");
   for (const node of list.querySelectorAll("[data-capture-row]")) {
     const previous = open.get(Number(node.dataset.captureRow));
-    if (previous) for (const details of node.querySelectorAll("details")) details.open = previous.includes(details.className);
+    if (previous) for (const details of node.querySelectorAll("details")) {
+      if (previous.has(details.className)) details.open = previous.get(details.className);
+    }
   }
   drawRowThumbnails();
   reviewSummary();
+  if (previousActiveId === activeReviewId) list.scrollTop = previousScroll;
   if (activeId && field) {
     const host = list.querySelector(`[data-capture-row="${activeId}"]`);
-    host?.querySelector(`[data-field="${field}"]`)?.focus({preventScroll:true});
+    const candidates = [...(host?.querySelectorAll(`[data-field="${field}"]`) || [])];
+    const target = field === "product" ? candidates.find(button => button.value === value) : candidates[0];
+    target?.focus({preventScroll:true});
   }
   updateRealCaptureQuery(source, sourceDigest, rows, id => rows.find(row => row.id === id));
 }
@@ -689,6 +754,7 @@ async function loadCapture(file) {
 }
 
 function resetCaptureRows() {
+  if ($("capture-crop-dialog").open) $("capture-crop-dialog").close();
   ++session;
   resetReviewOptions();
   source=null; sourceDigest=null; rows=[]; point=null; nextId=0; lastQuantityRowId=null;
@@ -755,20 +821,34 @@ function focusNextQuantity(afterId = lastQuantityRowId) {
     $("capture-quantity-summary").focus();
     return;
   }
-  const input = document.querySelector(`[data-capture-row="${row.id}"] [data-field="quantity"]`);
+  const host = activateReviewRow(row.id, null);
+  const input = host.querySelector('[data-field="quantity"]');
   input.focus({ preventScroll: true });
   input.scrollIntoView({ block: "center" });
 }
 
-function registerAndAdvance(input) {
-  const row = rows.find(r => r.id === Number(input.closest("[data-capture-row]").dataset.captureRow));
-  if (!row) return;
-  if (commitQuantity(row, input)) focusNextQuantity(row.id);
-  else input.focus();
-}
-
 export function bindCaptureImportEvents({openDraft, useDeckLogCode}) {
   bindRealCaptureComparison();
+  $("capture-row-list").addEventListener("click", event => {
+    const button = event.target.closest("[data-review-id]");
+    if (button) activateReviewRow(Number(button.dataset.reviewId));
+  });
+  $("capture-next-pending").addEventListener("click", () => {
+    const pending = captureReviewGroups(rows).pending;
+    const next = pending.find(row => row.id > activeReviewId) || pending[0];
+    if (next) focusPendingRow(next);
+  });
+  const cropDialog = $("capture-crop-dialog");
+  cropDialog.addEventListener("keydown", event => {
+    if (event.key === "Escape") event.stopPropagation();
+  });
+  cropDialog.addEventListener("close", () => {
+    if (!$("deck-import-modal").classList.contains("hidden")) {
+      $("capture-rows").querySelector(`[data-capture-row="${activeReviewId}"] [data-field="locate"]`)?.focus({preventScroll:true});
+    }
+    const canvas = $("capture-crop-large");
+    canvas.width = canvas.height = 1;
+  });
   $("capture-file").addEventListener("change",event=>loadCapture(event.target.files?.[0]));
   const dropzone = $("capture-dropzone");
   if (dropzone) {
@@ -849,7 +929,8 @@ export function bindCaptureImportEvents({openDraft, useDeckLogCode}) {
     status(`${restored} filas restauradas · ${skipped} ediciones posteriores conservadas.`);
   });
   $("capture-add-manual").addEventListener("click",()=>{
-    rows.push(newRow($("capture-zone").value,{status:"manual",candidates:[]})); renderRows();
+    const row = newRow($("capture-zone").value,{status:"manual",candidates:[]});
+    rows.push(row); activeReviewId = row.id; renderRows(); activateReviewRow(row.id);
   });
   $("capture-preview").addEventListener("click",event=>{
     if(!source) return;
@@ -864,8 +945,8 @@ export function bindCaptureImportEvents({openDraft, useDeckLogCode}) {
     drawPreview(rect);
     // A real screenshot has no approved visual reference. Keep it pending.
     const row=newRow($("capture-zone").value,{status:"unknown",candidates:[]});
-    row.rect=rect;row.manualIdentity=true;rows.push(row);
-    renderRows();status("Recorte marcado. Lee por separado el código y la cantidad y verifica la impresión.");
+    row.rect=rect;row.manualIdentity=true;rows.push(row); activeReviewId=row.id;
+    renderRows(); activateReviewRow(row.id);status("Recorte marcado. Lee por separado el código y la cantidad y verifica la impresión.");
   });
   $("capture-rows").addEventListener("input", event => {
     const field = event.target.dataset.field;
@@ -892,13 +973,7 @@ export function bindCaptureImportEvents({openDraft, useDeckLogCode}) {
     if (field === "quantity") { commitQuantity(row, event.target); return; }
     if (field === "code" || field === "query") return;
     touchRow(row);
-    if(field==="product"){
-      row.printingChoice=event.target.value;
-      reviewSummary();
-      return;
-    }
     if(field==="confirmed") row.confirmed=event.target.checked && !row.excluded && !captureReviewReason(row, rows, false);
-    else if(field==="excluded") row.excluded=event.target.checked;
     else if(field==="zone"){
       row.zone=event.target.value;
       row.manualIdentity=true;
@@ -911,27 +986,45 @@ export function bindCaptureImportEvents({openDraft, useDeckLogCode}) {
     reviewSummary();
   });
   $("capture-rows").addEventListener("click",async event=>{
-    const acceptance = event.target.closest('[data-field="accept-printing"]');
-    if (acceptance) {
-      const host = acceptance.closest("[data-capture-row]");
+    const exclusion = event.target.closest('[data-field="excluded"]');
+    if (exclusion) {
+      const row = rows.find(r => r.id === Number(exclusion.closest("[data-capture-row]").dataset.captureRow));
+      touchRow(row);
+      row.excluded = !row.excluded;
+      reviewSummary();
+      return;
+    }
+    const printing = event.target.closest('[data-field="product"]');
+    if (printing) {
+      const host = printing.closest("[data-capture-row]");
       const row = rows.find(r => r.id === Number(host.dataset.captureRow));
-      const selected = host.querySelector('input[data-field="product"]:checked')?.value;
-      const card = row.choices.find(c => String(c.productId) === selected) || null;
+      const card = row.choices.find(c => String(c.productId) === printing.value) || null;
+      const same = card && Number(row.card?.productId) === Number(card.productId);
+      const equivalence = same && row.equivalenceConfirmed;
       touchRow(row);
       row.manualIdentity = true;
       applyCapturePrinting(row, card, row.choices, rows);
+      if (equivalence) {
+        row.equivalenceConfirmed = true;
+        row.confirmed = !row.excluded && !captureReviewReason(row, rows, false);
+      }
       renderRows();
-      return;
-    }
-    const advance = event.target.closest('[data-field="quantity-continue"]');
-    if (advance) {
-      registerAndAdvance(advance.closest("[data-capture-row]").querySelector('[data-field="quantity"]'));
+      const activeHost = $("capture-rows").querySelector(`[data-capture-row="${row.id}"]`);
+      const chosen = [...activeHost.querySelectorAll('[data-field="product"]')].find(button => button.value === printing.value);
+      (chosen || activeHost.querySelector(".capture-printing-picker summary"))?.focus({preventScroll:true});
       return;
     }
     const locate=event.target.closest('[data-field="locate"]');
     if(locate){
       const row=rows.find(r=>r.id===Number(locate.closest("[data-capture-row]").dataset.captureRow));
-      if(source && row?.rect){drawPreview(row.rect);$("capture-preview").scrollIntoView({block:"center"});}
+      if(source && row?.rect){
+        const canvas = $("capture-crop-large");
+        const scale = Math.min(2, 480 / row.rect.w, 640 / row.rect.h);
+        canvas.width = Math.max(1, Math.round(row.rect.w * scale));
+        canvas.height = Math.max(1, Math.round(row.rect.h * scale));
+        canvas.getContext("2d").drawImage(source,row.rect.x,row.rect.y,row.rect.w,row.rect.h,0,0,canvas.width,canvas.height);
+        $("capture-crop-dialog").showModal();
+      }
       return;
     }
     const artPick = event.target.closest('[data-field="pick-art-suggestion"]');
@@ -945,7 +1038,7 @@ export function bindCaptureImportEvents({openDraft, useDeckLogCode}) {
         if (count === null) return;
         renderRows();
         const statusEl = document.querySelector(`[data-capture-row="${row.id}"] [data-capture-row-status]`);
-        if (statusEl) statusEl.textContent = `${count} impresiones encontradas. Elige y acepta la impresión.`;
+        if (statusEl) statusEl.textContent = `${count} impresiones encontradas. Elige la impresión.`;
       } catch (err) {
         const statusEl = host.querySelector("[data-capture-row-status]");
         if (statusEl) statusEl.textContent = err.message;
@@ -993,32 +1086,13 @@ export function bindCaptureImportEvents({openDraft, useDeckLogCode}) {
   $("capture-rows").addEventListener("keydown", event => {
     if (event.key === "Enter" && event.target.dataset.field === "quantity") {
       event.preventDefault();
-      registerAndAdvance(event.target);
+      const row = rows.find(r => r.id === Number(event.target.closest("[data-capture-row]").dataset.captureRow));
+      if (row) commitQuantity(row, event.target);
     }
   });
   $("capture-open-studio").addEventListener("click",async()=>{
     const first = captureReviewGroups(rows).pending[0];
-    if (first) {
-      const host = document.querySelector(`[data-capture-row="${first.id}"]`);
-      const reason = captureReviewReason(first, rows);
-      let target = host.querySelector('[data-field="confirmed"]');
-      if (!isValidCaptureQuantity(first.quantity) || (first.zone === "oshi" && first.quantity !== 1)) target = host.querySelector('[data-field="quantity"]');
-      else if (reason === "Acepta la impresión seleccionada.") {
-        const details = host.querySelector(".capture-printing-picker");
-        details.open = true;
-        target = details.querySelector('[data-field="accept-printing"]');
-      }
-      else if (!first.card) {
-        const details = host.querySelector(".capture-printing-picker") || host.querySelector(".capture-row-manual-search");
-        details.open = true;
-        target = details.querySelector("summary");
-      } else if (first.region === "jp" && !first.equivalenceConfirmed) target = host.querySelector('[data-field="equivalence"]');
-      else if (reason.includes("sección") || reason.includes("Oshi")) target = host.querySelector('[data-field="zone"]');
-      target?.focus({preventScroll:true});
-      host.scrollIntoView({block:"center"});
-      status(reason);
-      return;
-    }
+    if (first) { focusPendingRow(first); return; }
     try{
       const draft=buildCaptureDraft(rows);
       // Persist local LRU learning + optional fire-and-forget anonymized feedback

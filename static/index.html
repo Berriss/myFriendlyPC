@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Hololive OCG Tracker — Colección &amp; Catálogo</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <link rel="stylesheet" href="/css/styles.css?v=20261220-6" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261220-7" />
 </head>
 <body>
   <div class="app-shell">
@@ -1693,15 +1693,16 @@
             <span class="capture-dropzone-sub">PNG o JPEG · Se analiza automáticamente en tu navegador (máx. 20 MB)</span>
           </label>
 
+          <p id="capture-status" class="capture-operation-status" role="status"></p>
           <div id="capture-status-bar" class="capture-status-bar hidden">
-            <strong id="capture-status" role="status"></strong>
             <span id="capture-review-summary" class="muted-text" role="status"></span>
+            <button id="capture-next-pending" class="outlined-btn" type="button" disabled>Siguiente pendiente ↓</button>
           </div>
 
           <div id="capture-quantity-navigation" class="capture-quantity-navigation hidden">
             <strong id="capture-quantity-summary" role="status" tabindex="-1"></strong>
             <button id="capture-next-quantity" type="button" class="filled-btn" disabled>Ir a la siguiente sin leer</button>
-            <p id="capture-quantity-help" class="muted-text">Escribe la cantidad y pulsa Enter o «Registrar cantidad y seguir». La impresión se revisa aparte.</p>
+            <p id="capture-quantity-help" class="muted-text">Escribe la cantidad y pulsa Enter para registrarla. Usa «Ir a la siguiente sin leer» para avanzar.</p>
           </div>
 
           <div id="capture-simplify-panel" class="capture-simplify-panel hidden">
@@ -1712,7 +1713,18 @@
               <button type="button" id="capture-simplify-undo" class="outlined-btn" disabled>Deshacer lote</button>
             </div>
           </div>
-          <div id="capture-rows" class="capture-rows-list"></div>
+          <div id="capture-review-workspace" class="capture-review-workspace hidden">
+            <aside class="capture-review-list" aria-labelledby="capture-list-heading">
+              <h3 id="capture-list-heading">Cartas detectadas</h3>
+              <div id="capture-row-list"></div>
+            </aside>
+            <div id="capture-rows" class="capture-rows-list" aria-label="Carta activa"></div>
+          </div>
+          <dialog id="capture-crop-dialog" class="capture-crop-dialog" aria-labelledby="capture-crop-title">
+            <h3 id="capture-crop-title">Recorte original</h3>
+            <canvas id="capture-crop-large" width="1" height="1" aria-label="Vista previa del recorte"></canvas>
+            <form method="dialog"><button class="filled-btn" type="submit" autofocus>Cerrar vista previa</button></form>
+          </dialog>
 
           <details id="capture-preview-details" class="capture-preview-details hidden">
             <summary>Ver imagen original / recorte manual</summary>
@@ -2398,6 +2410,6 @@
 
   <script src="/js/firebase-config.js?v=20261219-1"></script>
   <script src="/js/firebase-cloud.js?v=20261220-1"></script>
-  <script type="module" src="/js/main.js?v=20261220-9"></script>
+  <script type="module" src="/js/main.js?v=20261220-10"></script>
 </body>
 </html>

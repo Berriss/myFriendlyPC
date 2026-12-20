@@ -13,7 +13,6 @@ test("acceptance confirms only complete valid rows and requires JP equivalence",
   const a=row(),b=row({quantity:null}),c=row({zone:"cheer"}),d=row({region:"jp"});
   for(const r of [a,b,c,d]) applyCapturePrinting(r,card,[card],[r]);
   assert.equal(a.confirmed,true);
-  assert.match(captureReviewReason({...a,printingChoice:"645756"},[a]),/Acepta/);
   assert.equal(b.confirmed,false);
   assert.match(captureReviewReason(b,[b]),/cantidad/);
   assert.match(captureReviewReason(c,[c]),/sección/);
@@ -28,9 +27,26 @@ test("identity-only high candidates do not confirm ambiguous Kronii variants; ve
   assert.equal(captureDeckLogPrinting("hBP01-028","main",index,catalog,false).card.productId,645630);
   const absent = catalog.filter(c=>c.productId!==645594);
   assert.equal(captureDeckLogPrinting("hBP01-010","main",index,absent,true).card,undefined);
-  for(const override of [{manualIdentity:true},{excluded:true},{region:"jp"},{printingChoice:"645755"},{card},{zone:"oshi"},{artMatch:{confidence:"medium"}}]){
+  for(const override of [{manualIdentity:true},{excluded:true},{region:"jp"},{card},{zone:"oshi"},{artMatch:{confidence:"medium"}}]){
     assert.equal(captureAutomaticIdentity(row(override)),null);
   }
+});
+
+test("Iroha changes SR to R directly, preserving quantity and validating section", () => {
+  const choices = catalog.filter(c => c.cardNumber === "hBP06-026");
+  const sr = choices.find(c => c.rarity === "SR"), rare = choices.find(c => c.rarity === "R");
+  const a = row({quantity:2, code:"hBP06-026"});
+  applyCapturePrinting(a,sr,choices,[a]);
+  assert.equal(a.confirmed,true);
+  assert.equal(a.card.productId,699320);
+  applyCapturePrinting(a,rare,choices,[a]);
+  assert.equal(a.card.productId,699319);
+  assert.equal(a.quantity,2);
+  assert.equal(a.confirmed,true);
+  a.quantity=null;
+  applyCapturePrinting(a,sr,choices,[a]);
+  assert.equal(a.confirmed,false);
+  assert.match(captureReviewReason(a,[a]),/cantidad/);
 });
 
 test("batch leaves incomplete rows pending and undo protects edits made afterwards",()=>{

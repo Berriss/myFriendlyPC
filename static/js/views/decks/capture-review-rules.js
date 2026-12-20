@@ -7,8 +7,7 @@ export function captureReviewReason(row, rows, requireConfirmation = true) {
   if (!isValidCaptureQuantity(row.quantity)) return "Falta una cantidad válida.";
   if (row.zone === "oshi" && row.quantity !== 1) return "Oshi requiere una copia.";
   if (row.zone === "oshi" && rows.filter(r => !r.excluded && r.zone === "oshi").length > 1) return "Solo puede haber una Oshi incluida.";
-  if (row.printingChoice !== undefined && row.printingChoice !== String(row.card?.productId || "")) return "Acepta la impresión seleccionada.";
-  if (!row.card) return "Elige y acepta una impresión.";
+  if (!row.card) return "Elige una impresión.";
   if (captureZone(row.card) !== row.zone || row.card.itemCategory === "sealed") return "La impresión no corresponde a la sección.";
   if (!row.card.cardNumber || (row.code && row.code.toUpperCase() !== row.card.cardNumber.toUpperCase())) return "La impresión contradice la identidad.";
   if (row.region === "jp" && !row.equivalenceConfirmed) return "Falta confirmar equivalencia EN.";
@@ -27,7 +26,7 @@ export function captureReviewGroups(rows) {
 }
 
 export function captureAutomaticIdentity(row) {
-  if (row.excluded || row.manualIdentity || row.card || row.printingChoice !== undefined || row.region !== "en") return null;
+  if (row.excluded || row.manualIdentity || row.card || row.region !== "en") return null;
   const top = row.artMatch?.candidates?.[0];
   if (row.artMatch?.confidence !== "high" || !top?.cardNumber ||
       (top.suggestedZone && top.suggestedZone !== row.zone) ||
@@ -72,7 +71,6 @@ export function captureDeckLogPrinting(code, zone, index, catalog, simplify) {
 export function applyCapturePrinting(row, card, choices, rows) {
   row.card = card;
   row.choices = choices;
-  row.printingChoice = undefined;
   row.equivalenceConfirmed = false;
   if (card) row.code = card.cardNumber;
   row.confirmed = Boolean(card && !row.excluded && !captureReviewReason(row, rows, false));
@@ -81,7 +79,7 @@ export function applyCapturePrinting(row, card, choices, rows) {
 export function applyCaptureBatch(plans, rows) {
   return plans.map(({ row, card, choices }) => {
     const before = { card: row.card, choices: row.choices, code: row.code,
-      printingChoice: row.printingChoice, confirmed: row.confirmed, equivalenceConfirmed: row.equivalenceConfirmed };
+      confirmed: row.confirmed, equivalenceConfirmed: row.equivalenceConfirmed };
     applyCapturePrinting(row, card, choices, rows);
     row.editVersion = (row.editVersion || 0) + 1;
     return { row, before, version: row.editVersion };
