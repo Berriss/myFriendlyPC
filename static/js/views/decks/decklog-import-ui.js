@@ -287,7 +287,7 @@ function setDeckLogStatus(msg, isError = false) {
 }
 
 function syncImportModalTabs(nextTab) {
-  const resolved = nextTab === "decklog" ? "decklog" : "list";
+  const resolved = ["decklog", "list", "capture"].includes(nextTab) ? nextTab : "decklog";
   modalState.activeTab = resolved;
 
   document.querySelectorAll("[data-deck-import-tab]").forEach((btn) => {
@@ -298,6 +298,7 @@ function syncImportModalTabs(nextTab) {
 
   document.getElementById("deck-import-pane-list")?.classList.toggle("hidden", resolved !== "list");
   document.getElementById("deck-import-pane-decklog")?.classList.toggle("hidden", resolved !== "decklog");
+  document.getElementById("deck-import-pane-capture")?.classList.toggle("hidden", resolved !== "capture");
 
   const web = window.HololiveCloudBackend?.isCloudMode();
   const guest = isWebGuest();
@@ -317,6 +318,15 @@ function syncImportModalTabs(nextTab) {
     fetchBtn.disabled = Boolean(guest || modalState.isBusy);
     fetchBtn.textContent = modalState.isBusy ? "Consultando..." : "Traer receta";
   }
+}
+
+export function prefillDeckLogEnCode(code) {
+  if (isWebGuest()) return;
+  const parsed = parseDeckLogEnInput(code);
+  syncImportModalTabs("decklog");
+  const input = document.getElementById("decklog-en-input");
+  input.value = parsed.code;
+  input.focus();
 }
 
 function renderDeckLogPreview() {

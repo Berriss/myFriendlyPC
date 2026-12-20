@@ -20,6 +20,7 @@ import {
 import {
   bindDeckLogImportEvents,
   resetDeckLogImportModalState,
+  prefillDeckLogEnCode,
 } from "./decklog-import-ui.js";
 import {
   bindPresetEditorEvents,
@@ -27,6 +28,7 @@ import {
   openDeckPresetEditor,
   rerenderPresetEditorCurrency,
 } from "./preset-editor.js";
+import { bindCaptureImportEvents, resetCaptureImport } from "./capture-import-ui.js";
 import { buildPresetClonePayload } from "./presets-rules.js";
 import {
   bindDeckPresetsEvents,
@@ -545,7 +547,10 @@ export async function parseRawDeckInput(rawText) {
 export async function importDeckFromRawInput(rawText) {
   const parsed = await parseRawDeckInput(rawText);
   if (!parsed) return;
+  await openImportedDraft(parsed);
+}
 
+async function openImportedDraft(parsed) {
   await openDeckEditor(null);
   state.editingDeck.name = parsed.name;
   state.editingDeck.description = parsed.description;
@@ -767,6 +772,7 @@ export function bindDecksEvents() {
     const ta = document.getElementById("deck-import-text");
     if (ta) ta.value = "";
     resetDeckLogImportModalState();
+    resetCaptureImport();
     document.getElementById("deck-import-modal")?.classList.remove("hidden");
     document.querySelector('[data-deck-import-tab="decklog"]')?.focus();
   });
@@ -800,4 +806,5 @@ export function bindDecksEvents() {
   });
 
   bindDeckLogImportEvents();
+  bindCaptureImportEvents({ openDraft: openImportedDraft, useDeckLogCode: prefillDeckLogEnCode });
 }

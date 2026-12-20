@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Hololive OCG Tracker — Colección &amp; Catálogo</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <link rel="stylesheet" href="/css/styles.css?v=20261219-10" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261220-4" />
 </head>
 <body>
   <div class="app-shell">
@@ -1674,6 +1674,96 @@
         <div class="segmented-view decklog-import-tabs" role="group" aria-label="Fuente de importación">
           <button class="seg-btn active" data-deck-import-tab="decklog" type="button" aria-controls="deck-import-pane-decklog" aria-pressed="true">Bushiroad Deck Log (EN)</button>
           <button class="seg-btn" data-deck-import-tab="list" type="button" aria-controls="deck-import-pane-list" aria-pressed="false">Lista / JSON</button>
+          <button class="seg-btn" data-deck-import-tab="capture" type="button" aria-controls="deck-import-pane-capture" aria-pressed="false">Captura (piloto)</button>
+        </div>
+
+        <div id="deck-import-pane-capture" class="hidden capture-simple-pane">
+          <div class="capture-top-row">
+            <label class="capture-region-pill">
+              <span>Idioma / región</span>
+              <select id="capture-region"><option value="en">EN</option><option value="jp">JP</option></select>
+            </label>
+            <button id="capture-detect" class="outlined-btn capture-reanalyze-btn" type="button" disabled>↻ Volver a analizar</button>
+          </div>
+
+          <label id="capture-dropzone" class="capture-dropzone" for="capture-file">
+            <input id="capture-file" type="file" accept="image/png,image/jpeg" hidden />
+            <span class="capture-dropzone-icon" aria-hidden="true">📷</span>
+            <strong class="capture-dropzone-title">Sube, arrastra o pega (Ctrl+V) la imagen de tu mazo</strong>
+            <span class="capture-dropzone-sub">PNG o JPEG · Se analiza automáticamente en tu navegador (máx. 20 MB)</span>
+          </label>
+
+          <div id="capture-status-bar" class="capture-status-bar hidden">
+            <strong id="capture-status" role="status"></strong>
+            <span id="capture-review-summary" class="muted-text" role="status"></span>
+          </div>
+
+          <div id="capture-quantity-navigation" class="capture-quantity-navigation hidden">
+            <strong id="capture-quantity-summary" role="status" tabindex="-1"></strong>
+            <button id="capture-next-quantity" type="button" class="filled-btn" disabled>Ir a la siguiente sin leer</button>
+            <p id="capture-quantity-help" class="muted-text">Escribe la cantidad y pulsa Enter o «Registrar cantidad y seguir». La impresión se revisa aparte.</p>
+          </div>
+
+          <div id="capture-rows" class="capture-rows-list"></div>
+
+          <details id="capture-preview-details" class="capture-preview-details hidden">
+            <summary>Ver imagen original / recorte manual</summary>
+            <p class="muted-text hidden" id="capture-crop-hint">Marca dos esquinas del arte en la imagen. Selecciona antes la zona. También puedes añadir una fila manual.</p>
+            <canvas id="capture-preview" width="1" height="1" aria-label="Imagen de captura local"></canvas>
+            <div class="capture-controls">
+              <label>Zona del recorte <select id="capture-zone"><option value="main">Principal</option><option value="oshi">Oshi</option><option value="cheer">Cheer</option></select></label>
+              <button id="capture-add-manual" type="button" class="outlined-btn">Añadir fila manual</button>
+            </div>
+          </details>
+
+          <details id="capture-advanced-details" class="capture-advanced-details">
+            <summary>Opciones avanzadas (comparador manual y código Deck Log)</summary>
+            <div class="capture-advanced-body">
+              <div class="capture-code-panel">
+                <label for="capture-code">Código Deck Log visible (opcional)</label>
+                <div class="capture-controls"><input id="capture-code" autocomplete="off" placeholder="Ej. 3WACT"><button id="capture-use-code" type="button" class="tonal-btn" disabled>Usar importador EN</button></div>
+                <p class="muted-text" id="capture-code-help"></p>
+                <a id="capture-jp-link" class="outlined-btn hidden" href="#" target="_blank" rel="noopener noreferrer">Abrir código en Deck Log JP</a>
+              </div>
+              <div class="capture-controls">
+                <button id="capture-suggest-catalog" class="tonal-btn" type="button" disabled>Sugerir cartas desde catálogo</button>
+                <button id="capture-analyze" class="outlined-btn" type="button" disabled>Analizar cuadrícula sintética de prueba</button>
+              </div>
+              <section class="capture-visual-section" aria-label="Comparación de artes">
+                <label class="capture-check"><input id="capture-visual-enabled" type="checkbox"> Activar comparador visual manual (opcional)</label>
+                <div id="capture-visual-panel" class="hidden">
+                  <p class="muted-text">Usa otra captura PNG o JPEG local para etiquetar referencias. La banda central marcada debe contener solo ilustración, sin texto ni cantidades. Las referencias y resultados desaparecen al desactivar o cerrar.</p>
+                  <h4>Referencias etiquetadas</h4>
+                  <div class="capture-controls">
+                    <label>Otra captura PNG / JPEG <input id="capture-ref-file" type="file" accept="image/png,image/jpeg"></label>
+                    <label>Región <select id="capture-ref-region"><option value="en">EN</option><option value="jp">JP</option></select></label>
+                    <label>Recorte de referencia <select id="capture-ref-row"><option value="">Elige recorte</option></select></label>
+                  </div>
+                  <canvas id="capture-ref-preview" width="1" height="1" aria-label="Captura de referencia con banda de arte marcada"></canvas>
+                  <label>Identidad escrita manualmente <input id="capture-ref-label" maxlength="100" autocomplete="off" placeholder="Nombre o código de carta"></label>
+                  <label class="capture-check"><input id="capture-ref-art-only" type="checkbox"> Confirmo que la banda marcada contiene solo ilustración.</label>
+                  <div class="capture-controls">
+                    <button id="capture-ref-add" type="button" class="tonal-btn" disabled>Añadir referencia</button>
+                    <button id="capture-ref-clear" type="button" class="outlined-btn">Quitar referencias</button>
+                    <span id="capture-ref-count" role="status"></span>
+                  </div>
+                  <p id="capture-ref-list" class="muted-text"></p>
+                  <h4>Comparar con la captura de trabajo</h4>
+                  <label>Recorte de consulta <select id="capture-query-row"><option value="">Elige recorte</option></select></label>
+                  <canvas id="capture-query-art" width="1" height="1" aria-label="Captura de consulta con banda de arte marcada"></canvas>
+                  <label class="capture-check"><input id="capture-query-art-only" type="checkbox"> Confirmo que la banda marcada contiene solo ilustración.</label>
+                  <button id="capture-visual-compare-btn" type="button" class="filled-btn" disabled>Comparar ilustración</button>
+                  <p id="capture-visual-status" role="status"></p>
+                  <div id="capture-visual-result" role="status"></div>
+                </div>
+              </section>
+            </div>
+          </details>
+
+          <div class="capture-sticky-footer">
+            <button id="capture-confirm-high-btn" class="outlined-btn" type="button" disabled>Confirmar seguras (0)</button>
+            <button id="capture-open-studio" class="filled-btn" type="button" disabled>Abrir borrador en Studio</button>
+          </div>
         </div>
 
         <div id="deck-import-pane-list" class="hidden">
@@ -2296,6 +2386,6 @@
 
   <script src="/js/firebase-config.js?v=20261219-1"></script>
   <script src="/js/firebase-cloud.js?v=20261219-9"></script>
-  <script type="module" src="/js/main.js?v=20261219-10"></script>
+  <script type="module" src="/js/main.js?v=20261220-6"></script>
 </body>
 </html>
