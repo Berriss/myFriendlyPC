@@ -13806,8 +13806,13 @@ body:has(#wishlist-pdf-modal[open]) { overflow: hidden; }
 .wpdf-meta-settings { margin-bottom: 10px; }
 .wpdf-meta-settings summary { cursor: pointer; line-height: 44px; font-size: .86rem; font-weight: 700; color: var(--md-sys-color-primary); }
 #wishlist-pdf-modal button:disabled { opacity: .55; cursor: not-allowed; }
-.wpdf-mass-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
-.wpdf-mass-actions button { font-size: .85rem; }
+.wpdf-mass-actions { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: start; gap: 16px; margin: 12px 0; }
+.wpdf-global-selection { min-width: 0; }
+#wpdf-select-all-btn { width: 100%; min-height: 52px; font-size: 1rem; font-weight: 750; }
+.wpdf-all-scope { display: block; margin: 6px 0 0; color: var(--md-sys-color-on-surface); font-size: .84rem; font-weight: 650; }
+.wpdf-remove-selection { border-left: 1px solid var(--md-sys-color-outline-variant); padding-left: 16px; }
+#wpdf-clear-selection-btn { min-height: 52px; font-size: .85rem; font-weight: 650; }
+#wpdf-selection-summary { flex: 1 1 210px; min-width: 0; }
 .wpdf-checklist-group-title { padding: 8px 12px; border-color: var(--md-sys-color-primary); color: var(--md-sys-color-primary); }
 .wpdf-check-row { padding: 12px; gap: 12px; border-radius: 16px; align-items: flex-start; }
 .wpdf-check-label input[type=checkbox] { width: 22px; height: 22px; flex: 0 0 22px; accent-color: var(--md-sys-color-primary); }
@@ -13835,8 +13840,9 @@ body:has(#wishlist-pdf-modal[open]) { overflow: hidden; }
   #wpdf-selection-summary { flex: 1 0 100%; }
   #wishlist-pdf-modal .modal-footer-bar button { flex: 1; padding-inline: 10px; font-size: .8rem; }
   .wpdf-step-bar { gap: 8px; }
-  .wpdf-mass-actions button:first-child { flex: 1 0 100%; }
-  .wpdf-mass-actions button { flex: 1; }
+  .wpdf-mass-actions { grid-template-columns: 1fr; gap: 8px; }
+  .wpdf-remove-selection { border-left: 0; padding-left: 0; }
+  #wpdf-clear-selection-btn { width: 100%; min-height: 44px; }
   .wpdf-check-row { gap: 8px; padding: 10px; }
   .wpdf-check-label { flex: 1 0 100%; }
   .wpdf-row-qty { margin-left: auto; }

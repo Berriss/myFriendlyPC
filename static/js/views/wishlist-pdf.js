@@ -24,6 +24,13 @@ function sortWishlistGroupCards(sectionId, items, getCard = (x) => x) {
 
 const defaultWishlistDesiredQty = card => Math.min(99, getWishlistProgress(card).pending);
 
+export function addAllPendingToSelection(cards, selected) {
+  for (const card of pendingWishlistCards(cards)) {
+    const id = Number(card.productId);
+    if (!selected.has(id)) selected.set(id, defaultWishlistDesiredQty(card));
+  }
+}
+
 export function pendingWishlistCards(cards) {
   return cards.filter(card => card.isWishlist !== false && getWishlistProgress(card).pending > 0);
 }
@@ -101,17 +108,21 @@ function updateWishlistPdfSummary() {
   let copies = 0;
   for (const qty of sel.values()) copies += Number(qty || 0);
   const count = sel.size;
+  const pendingCount = state.wishlistPdf.items.length;
 
   const sumEl = document.getElementById("wpdf-selection-summary");
   if (sumEl) {
-    sumEl.textContent = `${count} ${count === 1 ? "carta seleccionada" : "cartas seleccionadas"} · ${copies} ${copies === 1 ? "copia" : "copias"}`;
+    sumEl.textContent = `${count} de ${pendingCount} pendientes seleccionadas · ${copies} ${copies === 1 ? "copia" : "copias"} para el PDF`;
   }
   const expBtn = document.getElementById("wpdf-export-btn");
   if (expBtn) expBtn.disabled = count === 0 || state.wishlistPdf.loading;
   const all = document.getElementById("wpdf-select-all-btn");
-  if (all) all.disabled = !state.wishlistPdf.items.length || state.wishlistPdf.loading;
-  const visible = document.getElementById("wpdf-select-visible-btn");
-  if (visible) visible.disabled = !getFilteredWishlistChecklistItems().length || state.wishlistPdf.loading;
+  if (all) {
+    all.textContent = pendingCount === 1 ? "Seleccionar 1 pendiente" : `Seleccionar las ${pendingCount} pendientes`;
+    all.disabled = !pendingCount || state.wishlistPdf.loading;
+  }
+  const hasFilter = state.wishlistPdf.category !== "all" || Boolean(state.wishlistPdf.q.trim());
+  document.getElementById("wpdf-all-scope")?.classList.toggle("hidden", !hasFilter);
   const clear = document.getElementById("wpdf-clear-selection-btn");
   if (clear) clear.disabled = !count || state.wishlistPdf.loading;
   const pending = document.getElementById("wpdf-pending-summary");
@@ -844,21 +855,15 @@ export function bindWishlistPdfEvents() {
       renderWishlistPdfChecklist();
     });
   });
-  function selectCards(cards) {
-    for (const c of cards) {
-      const pid = Number(c.productId);
-      if (!state.wishlistPdf.selected.has(pid)) {
-        state.wishlistPdf.selected.set(pid, defaultWishlistDesiredQty(c));
-      }
-    }
+  document.getElementById("wpdf-select-all-btn")?.addEventListener("click", () => {
+    addAllPendingToSelection(state.wishlistPdf.items, state.wishlistPdf.selected);
     renderWishlistPdfChecklist();
-  }
-  document.getElementById("wpdf-select-visible-btn")?.addEventListener("click", () => selectCards(getFilteredWishlistChecklistItems()));
-  document.getElementById("wpdf-select-all-btn")?.addEventListener("click", () => selectCards(state.wishlistPdf.items));
+  });
   document.getElementById("wpdf-clear-selection-btn")?.addEventListener("click", () => {
     state.wishlistPdf.selected.clear();
     state.wishlistPdf.manual.clear();
     renderWishlistPdfChecklist();
+    document.getElementById("wpdf-select-all-btn")?.focus();
   });
   document.getElementById("wpdf-export-btn")?.addEventListener("click", exportWishlistToPdf);
 }

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Hololive OCG Tracker — Colección &amp; Catálogo</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <link rel="stylesheet" href="/css/styles.css?v=20261219-9" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261219-10" />
 </head>
 <body>
   <div class="app-shell">
@@ -2197,9 +2197,13 @@
               </div>
             </div>
             <div class="wpdf-mass-actions">
-              <button id="wpdf-select-all-btn" class="filled-btn" type="button">Seleccionar todas las pendientes</button>
-              <button id="wpdf-select-visible-btn" class="outlined-btn" type="button">Seleccionar visibles</button>
-              <button id="wpdf-clear-selection-btn" class="text-btn" type="button">Limpiar selección</button>
+              <div class="wpdf-global-selection">
+                <button id="wpdf-select-all-btn" class="filled-btn" type="button" aria-describedby="wpdf-all-scope" disabled>Seleccionar las 0 pendientes</button>
+                <span id="wpdf-all-scope" class="wpdf-all-scope hidden">Incluye pendientes fuera del filtro</span>
+              </div>
+              <div class="wpdf-remove-selection">
+                <button id="wpdf-clear-selection-btn" class="outlined-btn" type="button" disabled>Quitar selección del PDF</button>
+              </div>
             </div>
             <div class="chip-row" id="wpdf-cat-chips">
               <button class="filter-chip active" data-wpdf-cat="all" type="button">Todas <span>0</span></button>
@@ -2221,7 +2225,7 @@
         </div>
       </div>
       <div class="modal-footer-bar">
-        <span id="wpdf-selection-summary" aria-live="polite" class="muted-text" style="margin-right:auto;font-weight:700;">0 cartas seleccionadas · 0 copias</span>
+        <span id="wpdf-selection-summary" aria-live="polite" class="muted-text" style="margin-right:auto;font-weight:700;">0 de 0 pendientes seleccionadas · 0 copias para el PDF</span>
         <button id="wpdf-cancel-btn" class="outlined-btn" type="button">Cancelar</button>
         <button id="wpdf-toggle-step-btn" class="tonal-btn" type="button">Ver vista previa</button>
         <button id="wpdf-export-btn" class="filled-btn" type="button" disabled>📄 Exportar / Guardar PDF</button>
@@ -2292,6 +2296,6 @@
 
   <script src="/js/firebase-config.js?v=20261219-1"></script>
   <script src="/js/firebase-cloud.js?v=20261219-9"></script>
-  <script type="module" src="/js/main.js?v=20261219-9"></script>
+  <script type="module" src="/js/main.js?v=20261219-10"></script>
 </body>
 </html>

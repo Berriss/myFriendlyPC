@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 globalThis.localStorage ??= { getItem: () => null };
-const { pendingWishlistCards, reconcileWishlistSelection, buildWishlistPdfSheetHtml, applyLocalWishlistSnapshot } = await import("../static/js/views/wishlist-pdf.js");
+const { pendingWishlistCards, reconcileWishlistSelection, buildWishlistPdfSheetHtml, applyLocalWishlistSnapshot, addAllPendingToSelection } = await import("../static/js/views/wishlist-pdf.js");
 const card = (id, owned, target = 4, type = "Holomem") => ({
   productId: id, name: `Card ${id}`, cardNumber: `T-${id}`, editionAbbr: "SET",
   rarity: "RR", cardType: type, isWishlist: true, totalOwned: owned, wishlistTargetQty: target,
@@ -44,4 +44,22 @@ test("SQLite snapshot is authoritative after paginated cards and rejects new unk
   const fresh = pendingWishlistCards(applyLocalWishlistSnapshot(data,entries));
   assert.deepEqual(fresh.map(c=>[c.productId,c.totalOwned]),[[1,3]]);
   assert.throws(()=>applyLocalWishlistSnapshot(data,[...entries,{...entries[0],productId:99}]));
+});
+
+test("global selection includes all twelve pending, excludes completed and preserves manual quantities", () => {
+  const cards=Array.from({length:12},(_,i)=>card(i+1,3));
+  cards.push(card(13,4),card(14,5));
+  const selected=new Map([[1,7],[8,3]]);
+  addAllPendingToSelection(cards,selected);
+  assert.equal(selected.size,12);
+  assert.equal(selected.get(1),7);
+  assert.equal(selected.get(8),3);
+  assert.equal(selected.get(12),1);
+  assert.equal(selected.has(13),false);
+  assert.equal(selected.has(14),false);
+  addAllPendingToSelection(cards,selected);
+  assert.equal(selected.size,12);
+  const empty=new Map();
+  addAllPendingToSelection(cards.slice(-2),empty);
+  assert.equal(empty.size,0);
 });
