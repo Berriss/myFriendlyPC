@@ -24,6 +24,9 @@ import {
   submitCaptureFeedbackBatch,
 } from "./capture-feedback.js";
 
+import { captureReviewReason, captureReviewGroups, captureAutomaticIdentity,
+  captureDeckLogPrinting, applyCapturePrinting, applyCaptureBatch, undoCaptureBatch } from "./capture-review-rules.js";
+
 const $ = id => document.getElementById(id);
 const labels = { oshi: "Oshi", main: "Principal", cheer: "Cheer" };
 const statuses = {
@@ -45,6 +48,62 @@ let artIndexEntries = null;
 let cardNamesPromise = null;
 let cardNamesByNumber = new Map();
 let cardColorsByNumber = new Map();
+let reviewCatalog = [];
+let reviewIndex = null;
+let reviewIndexPromise = null;
+let reviewPlans = new Map();
+let simplifiedBatch = [];
+let reviewLoading = false;
+
+async function loadReviewData() {
+  const operation = session;
+  if (!reviewIndexPromise) {
+    reviewIndexPromise = fetch("/data/decklog_en_index.json").then(response => {
+      if (!response.ok) throw Error("Índice EN no disponible.");
+      return response.json();
+    }).catch(err => { reviewIndexPromise = null; throw err; });
+  }
+  const [index] = await Promise.all([reviewIndexPromise, loadCardNamesMap()]);
+  if (operation !== session) return;
+  if (!reviewCatalog.length) throw Error("Catálogo no disponible.");
+  reviewIndex = index;
+  reviewPlans.clear();
+}
+
+function automaticPlan(row, simplify) {
+  const code = captureAutomaticIdentity(row);
+  if (!code) return { reason: row.region === "jp" ? "La regla Deck Log solo verifica impresiones EN."
+    : row.manualIdentity ? "Se conserva la revisión manual."
+    : "Identidad o sección sin verificar." };
+  if (!reviewIndex) return { reason: "Índice EN pendiente o no disponible." };
+  const key = JSON.stringify([code, row.zone, simplify]);
+  if (!reviewPlans.has(key)) reviewPlans.set(key, captureDeckLogPrinting(code, row.zone, reviewIndex, reviewCatalog, simplify));
+  return reviewPlans.get(key);
+}
+
+function eligibleAutomaticRows(simplify) {
+  return rows.flatMap(row => {
+    const plan = automaticPlan(row, simplify);
+    if (!plan.card) return [];
+    if (!simplify && captureReviewReason({...row, card: plan.card}, rows, false)) return [];
+    return [{ row, ...plan }];
+  });
+}
+
+function touchRow(row) { row.editVersion = (row.editVersion || 0) + 1; }
+
+function resetReviewOptions() {
+  simplifiedBatch = [];
+  reviewLoading = false;
+  reviewCatalog = [];
+  reviewIndex = null;
+  reviewPlans.clear();
+  cardNamesPromise = null;
+  cardNamesByNumber = new Map();
+  cardColorsByNumber = new Map();
+  $("capture-simplify-rarities").checked = false;
+}
+
 
 const CONFIDENCE_LABELS = {
   high: "Segura",
@@ -55,6 +114,7 @@ const CONFIDENCE_LABELS = {
 async function loadCardNamesMap() {
   if (cardNamesByNumber.size > 0) return cardNamesByNumber;
   if (!cardNamesPromise) {
+    const operation = session;
     cardNamesPromise = (async () => {
       const first = await apiFetch("/api/cards?item_category=card&per_page=250&page=1");
       const all = [...(first.items || [])];
@@ -77,11 +137,13 @@ async function loadCardNamesMap() {
           colorMap.set(c.cardNumber, String(c.color).trim());
         }
       }
+      if (operation !== session) return map;
+      reviewCatalog = all;
       cardNamesByNumber = map;
       cardColorsByNumber = colorMap;
       return map;
     })().catch(() => {
-      cardNamesPromise = null;
+      if (operation === session) cardNamesPromise = null;
       return new Map();
     });
   }
@@ -124,18 +186,20 @@ async function loadCaptureArtIndex() {
 }
 
 function updateHighConfidenceButton() {
-  const btn = $("capture-confirm-high-btn");
-  if (!btn) return;
-  const eligible = rows.filter(
-    row =>
-      !row.excluded &&
-      !row.confirmed &&
-      row.region === "en" &&
-      row.artMatch?.confidence === "high" &&
-      row.artMatch.candidates?.[0]?.cardNumber
-  );
-  btn.disabled = eligible.length === 0;
-  btn.textContent = `Confirmar seguras (${eligible.length})`;
+  const eligible = eligibleAutomaticRows(false);
+  $("capture-confirm-high-btn").disabled = eligible.length === 0;
+  $("capture-confirm-high-btn").textContent = `Confirmar seguras (${eligible.length})`;
+  const enabled = $("capture-simplify-rarities").checked;
+  const plans = enabled ? eligibleAutomaticRows(true) : [];
+  const ready = plans.filter(({row, card}) => !captureReviewReason({...row, card}, rows, false)).length;
+  $("capture-simplify-preview").textContent = enabled
+    ? reviewLoading ? "Consultando reglas EN…" : reviewIndex
+      ? `${plans.length} impresiones asignables · ${ready} filas completas · ${plans.length - ready} pendientes por datos`
+      : "Índice EN o catálogo no disponible."
+    : "";
+  $("capture-simplify-apply").disabled = !enabled || reviewLoading || !plans.length;
+  $("capture-simplify-undo").disabled = !simplifiedBatch.length;
+  $("capture-simplify-panel").classList.toggle("hidden", !rows.length);
 }
 
 function renderArtSuggestionsHtml(row) {
@@ -163,34 +227,30 @@ function renderArtSuggestionsHtml(row) {
   return `<div class="capture-art-suggestions">${m.confidence === "high" ? "" : `<span class="${badgeClass}">${escapeHtml(label)}</span> `}${chips}</div>`;
 }
 
-async function applyCardNumberSelection(row, cardNumber, { preferredProductId = null, suggestedZone = null, autoConfirmEn = false } = {}) {
+async function applyCardNumberSelection(row, cardNumber, suggestedZone) {
   const code = String(cardNumber || "").trim();
   if (!code) return 0;
-  if (suggestedZone && ["oshi", "main", "cheer"].includes(suggestedZone)) {
-    row.zone = suggestedZone;
-  }
+  invalidatePrinting(row);
+  if (suggestedZone && ["oshi", "main", "cheer"].includes(suggestedZone)) row.zone = suggestedZone;
   row.code = code;
-  row.query = code;
-  row.equivalenceConfirmed = false;
-  const op = session;
+  row.query = "";
+  row.manualIdentity = row.manualIdentity || row.artMatch?.confidence !== "high" ||
+    row.artMatch?.candidates?.[0]?.cardNumber !== code;
+  touchRow(row);
+  const op = session, version = row.editVersion;
   const res = await apiFetch(`/api/cards?q=${encodeURIComponent(code)}&per_page=40`);
-  if (op !== session) return 0;
-  row.choices = (res.items || []).filter(
-    card =>
-      card.cardNumber?.toUpperCase() === code.toUpperCase() &&
-      captureZone(card) === row.zone &&
-      card.itemCategory !== "sealed"
-  );
-  if (row.choices.length === 1) {
-    row.card = row.choices[0];
-  } else if (preferredProductId && autoConfirmEn) {
-    row.card = row.choices.find(c => Number(c.productId) === Number(preferredProductId)) || null;
-  } else {
-    row.card = null;
-  }
-  // Never auto-confirm JP->EN equivalence or ambiguous printings without explicit review.
-  row.confirmed = Boolean(autoConfirmEn && row.region === "en" && row.card && isValidCaptureQuantity(row.quantity));
+  if (op !== session || !rows.includes(row) || row.editVersion !== version) return null;
+  row.choices = (res.items || []).filter(card => card.cardNumber?.toUpperCase() === code.toUpperCase() &&
+      captureZone(card) === row.zone && card.itemCategory !== "sealed");
   return row.choices.length;
+}
+
+function invalidatePrinting(row) {
+  row.card = null;
+  row.choices = [];
+  row.printingChoice = undefined;
+  row.confirmed = false;
+  row.equivalenceConfirmed = false;
 }
 
 async function runCatalogArtSuggestions({ quiet = false } = {}) {
@@ -274,6 +334,7 @@ async function runCatalogArtSuggestions({ quiet = false } = {}) {
       else reviewCount++;
     }
     renderRows();
+    loadReviewData().then(() => { if (op === session) reviewSummary(); }).catch(() => {});
     status(`Listo: ${highCount} cartas seguras · ${reviewCount} por revisar`);
     return { highCount, reviewCount };
   } catch (err) {
@@ -297,7 +358,7 @@ function region() { return $("capture-region").value; }
 function newRow(zone, classification, quantity = null) {
   return { id: ++nextId, region: region(), zone, classification,
     quantity, quantityManual: false, code: "", query: "", card: null, choices: [], confirmed: false, excluded: false,
-    equivalenceConfirmed: false };
+    equivalenceConfirmed: false, editVersion: 0, manualIdentity: classification.status === "manual" };
 }
 
 function drawPreview(rect = null) {
@@ -337,15 +398,37 @@ function sampleQuantity(slot, sx, sy) {
 }
 
 function reviewSummary() {
-  const included = rows.filter(row => !row.excluded);
-  const pending = included.filter(row => !row.confirmed || !row.card || !isValidCaptureQuantity(row.quantity) ||
-    (row.region === "jp" && !row.equivalenceConfirmed));
+  const { pending, ready, excluded } = captureReviewGroups(rows);
+  const included = [...pending, ...ready];
+  const ordered = [...pending, ...ready, ...excluded];
   const totals = Object.fromEntries(Object.keys(labels).map(zone =>
-    [zone,included.filter(row=>row.confirmed && row.card && row.zone===zone).reduce((n,row)=>n+(row.quantity||0),0)]));
+    [zone, ready.filter(row => row.zone === zone).reduce((n,row)=>n+row.quantity,0)]));
   $("capture-review-summary").textContent = rows.length
-    ? `${included.length} incluidas · ${pending.length} pendientes · Oshi ${totals.oshi}/1 · Main ${totals.main}/50 · Cheer ${totals.cheer}/20`
+    ? `${pending.length} pendientes · ${ready.length} listas · ${excluded.length} excluidas · Oshi ${totals.oshi}/1 · Main ${totals.main}/50 · Cheer ${totals.cheer}/20`
     : "";
-  $("capture-open-studio").disabled = !included.length || pending.length > 0;
+  $("capture-open-studio").disabled = !included.length;
+  $("capture-open-studio").textContent = pending.length ? `Revisar ${pending.length} pendientes` : "Abrir en el editor";
+  const list = $("capture-rows");
+  const active = document.activeElement;
+  ordered.forEach((row, index) => {
+    const node = list.querySelector(`[data-capture-row="${row.id}"]`);
+    if (!node) return;
+    const reason = captureReviewReason(row, rows);
+    node.querySelector("[data-review-reason]").textContent = row.excluded ? "Excluida" : reason || "Lista";
+    node.classList.toggle("is-excluded", row.excluded);
+    node.classList.toggle("capture-quantity-pending", !row.excluded && !isValidCaptureQuantity(row.quantity));
+    node.querySelector('[data-field="confirmed"]').checked = row.confirmed && (row.excluded || !captureReviewReason(row, rows, false));
+    const equivalence = node.querySelector('[data-field="equivalence"]');
+    if (equivalence) equivalence.checked = row.equivalenceConfirmed;
+    const simplifyReason = $("capture-simplify-rarities").checked && !row.card && !row.excluded
+      ? automaticPlan(row, true).reason || "" : "";
+    node.querySelector("[data-simplify-reason]").textContent = simplifyReason;
+    if (list.children[index] !== node) {
+      if (list.moveBefore) list.moveBefore(node, list.children[index] || null);
+      else list.insertBefore(node, list.children[index] || null);
+    }
+  });
+  if (active?.isConnected && list.contains(active) && document.activeElement !== active) active.focus({preventScroll:true});
   const unread = included.filter(row => !isValidCaptureQuantity(row.quantity)).length;
   $("capture-quantity-navigation").classList.toggle("hidden", !rows.length || unread === 0);
   $("capture-quantity-summary").textContent = unread === 0
@@ -357,8 +440,42 @@ function reviewSummary() {
   updateHighConfidenceButton();
 }
 
+function renderPrintingPicker(row) {
+  const selected = row.card;
+  const choice = row.printingChoice ?? String(selected?.productId || "");
+  return `<details class="capture-printing-picker">
+    <summary>${selected ? escapeHtml(`${selected.name} · ${selected.editionAbbr || selected.editionName || ""}`) : "Elegir impresión"} <small>(${row.choices.length})</small></summary>
+    <fieldset>
+      <legend class="muted-text">Impresión del catálogo</legend>
+      <label class="capture-printing-option">
+        <input type="radio" name="capture-printing-${row.id}" data-field="product" value="" ${choice === "" ? "checked" : ""}>
+        <span>Sin elegir</span>
+      </label>
+      ${row.choices.map(card => `<label class="capture-printing-option">
+        <input type="radio" name="capture-printing-${row.id}" data-field="product" value="${Number(card.productId)}" ${choice === String(card.productId) ? "checked" : ""}>
+        <span class="capture-printing-art">
+          ${card.imageUrl ? `<img src="${escapeHtml(card.imageUrl)}" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false;">` : ""}
+          <span class="capture-printing-placeholder" ${card.imageUrl ? "hidden" : ""}>Sin imagen</span>
+        </span>
+        <span class="capture-printing-text"><strong>${escapeHtml(card.name)}</strong>
+          <span>${escapeHtml(card.rarity || "—")} · ${escapeHtml(card.cardNumber || "—")}</span>
+          <span>${escapeHtml(card.editionAbbr || card.editionName || "—")} · #${Number(card.productId)}</span>
+        </span>
+      </label>`).join("")}
+    </fieldset>
+    <button type="button" class="filled-btn capture-accept-printing" data-field="accept-printing">Aceptar impresión</button>
+  </details>`;
+}
+
 function renderRows() {
-  $("capture-rows").innerHTML = rows.map(row => {
+  const list = $("capture-rows");
+  const open = new Map([...list.querySelectorAll("[data-capture-row]")].map(node => [
+    Number(node.dataset.captureRow), [...node.querySelectorAll("details")].filter(d => d.open).map(d => d.className)
+  ]));
+  const active = document.activeElement;
+  const activeId = active?.closest("[data-capture-row]")?.dataset.captureRow;
+  const field = active?.dataset.field;
+  list.innerHTML = rows.map(row => {
     const candidates = row.classification.candidates || [];
     const missingQuantity = !isValidCaptureQuantity(row.quantity);
     const hint = candidates.map(ref => `${ref.code} ${ref.printing} · ${ref.artKey}`).join(" / ");
@@ -406,7 +523,7 @@ function renderRows() {
         </div>
         ${isHigh ? "" : renderArtSuggestionsHtml(row)}
         ${isHigh && topArt ? `<div class="capture-art-suggestions"><button type="button" class="outlined-btn capture-art-chip" data-field="pick-art-suggestion" data-card-number="${escapeHtml(topArt.cardNumber)}" data-product-id="${Number(topArt.bestProductId)}" data-suggested-zone="${escapeHtml(topArt.suggestedZone || row.zone)}">Elegir ${escapeHtml(topArt.cardNumber)}${topArt.suggestedZone && topArt.suggestedZone !== row.zone ? ` · ${escapeHtml(labels[topArt.suggestedZone] || topArt.suggestedZone)}` : ""}</button></div>` : ""}
-        ${hasChoices ? `<label style="font-size:0.78rem;">Impresión <select data-field="product" style="max-width:100%;"><option value="">Elegir impresión</option>${row.choices.map(card => `<option value="${Number(card.productId)}" ${row.card?.productId === card.productId ? "selected" : ""}>${escapeHtml(card.name)} · ${escapeHtml(card.rarity || "")} · ${escapeHtml(card.editionAbbr || card.editionName || "")} · #${Number(card.productId)}</option>`).join("")}</select></label>` : ""}
+        ${hasChoices ? renderPrintingPicker(row) : ""}
         ${row.region === "jp" ? `<label class="capture-check" style="font-size:0.78rem;"><input type="checkbox" data-field="equivalence" ${row.equivalenceConfirmed ? "checked" : ""}> Confirmo equivalencia EN verificada.</label>` : ""}
         <details class="capture-row-manual-search" ${openSearchByDefault ? "open" : ""}>
           <summary>Buscar manualmente</summary>
@@ -418,12 +535,22 @@ function renderRows() {
           <p class="muted-text" id="capture-quantity-info-${row.id}" style="font-size:0.74rem;margin:4px 0 0;">${escapeHtml(row.quantityInfo || (missingQuantity ? "Cantidad sin leer; introduce el valor." : ""))}</p>
           ${hint ? `<p class="muted-text" style="font-size:0.74rem;margin:2px 0 0;">${escapeHtml(statuses[row.classification.status])}${description} · ${escapeHtml(hint)}</p>` : ""}
         </details>
+        <p class="capture-review-reason" data-review-reason></p>
+        <p class="muted-text capture-review-reason" data-simplify-reason></p>
         <p data-capture-row-status role="status" class="muted-text" style="font-size:0.76rem;margin:0;"></p>
       </div>
     </section>`;
   }).join("");
+  for (const node of list.querySelectorAll("[data-capture-row]")) {
+    const previous = open.get(Number(node.dataset.captureRow));
+    if (previous) for (const details of node.querySelectorAll("details")) details.open = previous.includes(details.className);
+  }
   drawRowThumbnails();
   reviewSummary();
+  if (activeId && field) {
+    const host = list.querySelector(`[data-capture-row="${activeId}"]`);
+    host?.querySelector(`[data-field="${field}"]`)?.focus({preventScroll:true});
+  }
   updateRealCaptureQuery(source, sourceDigest, rows, id => rows.find(row => row.id === id));
 }
 
@@ -438,6 +565,7 @@ async function lookupCandidates(row, ids, operation) {
 async function analyzeFixture() {
   if (!source) return;
   const operation = ++session;
+  resetReviewOptions();
   $("capture-analyze").disabled = true;
   status("Analizando cuadrícula sintética…");
   try {
@@ -490,6 +618,7 @@ function makeQuantityTemplates() {
 function detectOfficialLayout({ autoSuggest = true } = {}) {
   if(!source)return false;
   ++session;
+  resetReviewOptions();
   const image=source.getContext("2d",{willReadFrequently:true}).getImageData(0,0,source.width,source.height);
   const slots=detectOfficialCaptureSlots(image);
   if(!slots.length){
@@ -561,6 +690,7 @@ async function loadCapture(file) {
 
 function resetCaptureRows() {
   ++session;
+  resetReviewOptions();
   source=null; sourceDigest=null; rows=[]; point=null; nextId=0; lastQuantityRowId=null;
   $("capture-analyze").disabled=true;
   $("capture-detect").disabled=true;
@@ -604,6 +734,7 @@ function commitQuantity(row, input) {
   const valid = isValidCaptureQuantity(quantity);
   if (!valid || quantity !== row.quantity) {
     row.quantity = valid ? quantity : null;
+    touchRow(row);
     row.quantityManual = true;
     row.confirmed = false;
     input.closest("[data-capture-row]").querySelector('[data-field="confirmed"]').checked = false;
@@ -673,7 +804,7 @@ export function bindCaptureImportEvents({openDraft, useDeckLogCode}) {
   });
   $("capture-region").addEventListener("change",()=>{
     // Changing the region invalidates earlier decisions rather than silently relabeling.
-    ++session; rows=[]; point=null; nextId=0; lastQuantityRowId=null; renderRows(); drawPreview();
+    ++session; resetReviewOptions(); rows=[]; point=null; nextId=0; lastQuantityRowId=null; renderRows(); drawPreview();
     $("capture-analyze").disabled=!source;
     $("capture-detect").disabled=!source;
     status(source ? "Región cambiada. Pulsa «↻ Volver a analizar»." : ""); syncCodeOption();
@@ -688,34 +819,34 @@ export function bindCaptureImportEvents({openDraft, useDeckLogCode}) {
     }
   });
   $("capture-suggest-catalog")?.addEventListener("click", () => runCatalogArtSuggestions({ quiet: false }));
-  $("capture-confirm-high-btn")?.addEventListener("click", async () => {
-    const targets = rows.filter(
-      row =>
-        !row.excluded &&
-        !row.confirmed &&
-        row.region === "en" &&
-        row.artMatch?.confidence === "high" &&
-        row.artMatch.candidates?.[0]?.cardNumber
-    );
-    if (!targets.length) return;
-    const btn = $("capture-confirm-high-btn");
-    btn.disabled = true;
-    try {
-      for (const row of targets) {
-        const top = row.artMatch.candidates[0];
-        await applyCardNumberSelection(row, top.cardNumber, {
-          preferredProductId: top.bestProductId,
-          suggestedZone: top.suggestedZone || null,
-          autoConfirmEn: true,
-        });
-      }
-      renderRows();
-      status(`Aplicadas ${targets.length} cartas seguras (EN). Revisa y abre el borrador en Studio.`);
-    } catch (err) {
-      status(err.message);
-    } finally {
-      updateHighConfidenceButton();
-    }
+  $("capture-confirm-high-btn").addEventListener("click", () => {
+    const targets = eligibleAutomaticRows(false);
+    applyCaptureBatch(targets, rows);
+    renderRows();
+    status(`${targets.length} impresiones únicas confirmadas.`);
+  });
+  $("capture-simplify-rarities").addEventListener("change", async () => {
+    if (!$("capture-simplify-rarities").checked) { reviewSummary(); return; }
+    const op = session;
+    reviewLoading = true;
+    reviewSummary();
+    try { await loadReviewData(); }
+    catch (err) { if (op === session) status(err.message); }
+    finally { reviewLoading = false; if (op === session) reviewSummary(); }
+  });
+  $("capture-simplify-apply").addEventListener("click", () => {
+    if (!$("capture-simplify-rarities").checked) return;
+    const targets = eligibleAutomaticRows(true);
+    simplifiedBatch = applyCaptureBatch(targets, rows);
+    renderRows();
+    status(`${targets.length} impresiones asignadas según la regla Deck Log.`);
+  });
+  $("capture-simplify-undo").addEventListener("click", () => {
+    const restored = undoCaptureBatch(simplifiedBatch, rows);
+    const skipped = simplifiedBatch.length - restored;
+    simplifiedBatch = [];
+    renderRows();
+    status(`${restored} filas restauradas · ${skipped} ediciones posteriores conservadas.`);
   });
   $("capture-add-manual").addEventListener("click",()=>{
     rows.push(newRow($("capture-zone").value,{status:"manual",candidates:[]})); renderRows();
@@ -733,35 +864,65 @@ export function bindCaptureImportEvents({openDraft, useDeckLogCode}) {
     drawPreview(rect);
     // A real screenshot has no approved visual reference. Keep it pending.
     const row=newRow($("capture-zone").value,{status:"unknown",candidates:[]});
-    row.rect=rect;rows.push(row);
+    row.rect=rect;row.manualIdentity=true;rows.push(row);
     renderRows();status("Recorte marcado. Lee por separado el código y la cantidad y verifica la impresión.");
+  });
+  $("capture-rows").addEventListener("input", event => {
+    const field = event.target.dataset.field;
+    if (field !== "code" && field !== "query") return;
+    const host = event.target.closest("[data-capture-row]");
+    const row = rows.find(r => r.id === Number(host?.dataset.captureRow));
+    if (!row) return;
+    touchRow(row);
+    row.manualIdentity = true;
+    invalidatePrinting(row);
+    row[field] = event.target.value.trim();
+    const other = field === "code" ? "query" : "code";
+    row[other] = "";
+    host.querySelector(`[data-field="${other}"]`).value = "";
+    host.querySelector(".capture-printing-picker")?.remove();
+    host.querySelector(".capture-row-title").textContent = row.code || row.query || `Carta #${row.id}`;
+    host.querySelector(".capture-row-code")?.remove();
+    reviewSummary();
   });
   $("capture-rows").addEventListener("change",event=>{
     const row=rows.find(r=>r.id===Number(event.target.closest("[data-capture-row]")?.dataset.captureRow));
     if(!row)return;
     const field=event.target.dataset.field;
-    if (field === "quantity") {
-      commitQuantity(row, event.target);
+    if (field === "quantity") { commitQuantity(row, event.target); return; }
+    if (field === "code" || field === "query") return;
+    touchRow(row);
+    if(field==="product"){
+      row.printingChoice=event.target.value;
+      reviewSummary();
       return;
     }
-    if(field==="confirmed") row.confirmed=event.target.checked;
-    else if(field==="excluded") {
-      row.excluded=event.target.checked;
-      event.target.closest("[data-capture-row]").classList.toggle("capture-quantity-pending",
-        !row.excluded && !isValidCaptureQuantity(row.quantity));
-    }
-    else {
+    if(field==="confirmed") row.confirmed=event.target.checked && !row.excluded && !captureReviewReason(row, rows, false);
+    else if(field==="excluded") row.excluded=event.target.checked;
+    else if(field==="zone"){
+      row.zone=event.target.value;
+      row.manualIdentity=true;
+      invalidatePrinting(row);
+      renderRows();
+    } else if(field==="equivalence"){
+      row.equivalenceConfirmed=event.target.checked;
       row.confirmed=false;
-      event.target.closest("[data-capture-row]").querySelector('[data-field="confirmed"]').checked=false;
-      if(field==="code")row.code=event.target.value.trim();
-      if(field==="query")row.query=event.target.value.trim();
-      if(field==="zone"){row.zone=event.target.value;row.card=null;row.choices=[];row.classification={status:"manual",candidates:[]};row.equivalenceConfirmed=false;renderRows();}
-      if(field==="product"){row.card=row.choices.find(c=>Number(c.productId)===Number(event.target.value))||null;row.equivalenceConfirmed=false;renderRows();}
-      if(field==="equivalence")row.equivalenceConfirmed=event.target.checked;
     }
     reviewSummary();
   });
   $("capture-rows").addEventListener("click",async event=>{
+    const acceptance = event.target.closest('[data-field="accept-printing"]');
+    if (acceptance) {
+      const host = acceptance.closest("[data-capture-row]");
+      const row = rows.find(r => r.id === Number(host.dataset.captureRow));
+      const selected = host.querySelector('input[data-field="product"]:checked')?.value;
+      const card = row.choices.find(c => String(c.productId) === selected) || null;
+      touchRow(row);
+      row.manualIdentity = true;
+      applyCapturePrinting(row, card, row.choices, rows);
+      renderRows();
+      return;
+    }
     const advance = event.target.closest('[data-field="quantity-continue"]');
     if (advance) {
       registerAndAdvance(advance.closest("[data-capture-row]").querySelector('[data-field="quantity"]'));
@@ -780,18 +941,11 @@ export function bindCaptureImportEvents({openDraft, useDeckLogCode}) {
       if (!row) return;
       artPick.disabled = true;
       try {
-        const count = await applyCardNumberSelection(row, artPick.dataset.cardNumber, {
-          preferredProductId: Number(artPick.dataset.productId) || null,
-          suggestedZone: artPick.dataset.suggestedZone || null,
-          autoConfirmEn: false,
-        });
+        const count = await applyCardNumberSelection(row, artPick.dataset.cardNumber, artPick.dataset.suggestedZone);
+        if (count === null) return;
         renderRows();
         const statusEl = document.querySelector(`[data-capture-row="${row.id}"] [data-capture-row-status]`);
-        if (statusEl) {
-          statusEl.textContent = count === 1
-            ? `Impresión única cargada para ${artPick.dataset.cardNumber}. Marca «Fila revisada» para confirmar.`
-            : `${count} impresiones encontradas para ${artPick.dataset.cardNumber}. Elige la rareza/edición correcta.`;
-        }
+        if (statusEl) statusEl.textContent = `${count} impresiones encontradas. Elige y acepta la impresión.`;
       } catch (err) {
         const statusEl = host.querySelector("[data-capture-row-status]");
         if (statusEl) statusEl.textContent = err.message;
@@ -807,14 +961,18 @@ export function bindCaptureImportEvents({openDraft, useDeckLogCode}) {
     const code=host.querySelector('[data-field="code"]').value.trim();
     const query=host.querySelector('[data-field="query"]').value.trim();
     if(!code&&!query)return (host.querySelector("[data-capture-row-status]").textContent="Escribe un nombre o código.");
-    row.code=code; row.query=query; row.confirmed=false;row.card=null;row.equivalenceConfirmed=false;
+    touchRow(row);
+    const version = row.editVersion;
+    row.manualIdentity=true;
+    invalidatePrinting(row);
+    row.code=code; row.query=query;
     host.querySelector('[data-field="confirmed"]').checked=false;
     reviewSummary();
     btn.disabled=true;
     const operation=session;
     try {
       const result=await apiFetch(`/api/cards?q=${encodeURIComponent(code||query)}&per_page=250`);
-      if(operation!==session)return;
+      if(operation!==session || row.editVersion!==version || !rows.includes(row))return;
       const term=query.toLowerCase();
       row.choices=(result.items||[]).filter(card=>{
         const matches=code ? card.cardNumber?.toUpperCase()===code.toUpperCase()
@@ -839,6 +997,28 @@ export function bindCaptureImportEvents({openDraft, useDeckLogCode}) {
     }
   });
   $("capture-open-studio").addEventListener("click",async()=>{
+    const first = captureReviewGroups(rows).pending[0];
+    if (first) {
+      const host = document.querySelector(`[data-capture-row="${first.id}"]`);
+      const reason = captureReviewReason(first, rows);
+      let target = host.querySelector('[data-field="confirmed"]');
+      if (!isValidCaptureQuantity(first.quantity) || (first.zone === "oshi" && first.quantity !== 1)) target = host.querySelector('[data-field="quantity"]');
+      else if (reason === "Acepta la impresión seleccionada.") {
+        const details = host.querySelector(".capture-printing-picker");
+        details.open = true;
+        target = details.querySelector('[data-field="accept-printing"]');
+      }
+      else if (!first.card) {
+        const details = host.querySelector(".capture-printing-picker") || host.querySelector(".capture-row-manual-search");
+        details.open = true;
+        target = details.querySelector("summary");
+      } else if (first.region === "jp" && !first.equivalenceConfirmed) target = host.querySelector('[data-field="equivalence"]');
+      else if (reason.includes("sección") || reason.includes("Oshi")) target = host.querySelector('[data-field="zone"]');
+      target?.focus({preventScroll:true});
+      host.scrollIntoView({block:"center"});
+      status(reason);
+      return;
+    }
     try{
       const draft=buildCaptureDraft(rows);
       // Persist local LRU learning + optional fire-and-forget anonymized feedback

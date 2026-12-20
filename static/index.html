@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Hololive OCG Tracker — Colección &amp; Catálogo</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <link rel="stylesheet" href="/css/styles.css?v=20261220-4" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261220-6" />
 </head>
 <body>
   <div class="app-shell">
@@ -1704,6 +1704,14 @@
             <p id="capture-quantity-help" class="muted-text">Escribe la cantidad y pulsa Enter o «Registrar cantidad y seguir». La impresión se revisa aparte.</p>
           </div>
 
+          <div id="capture-simplify-panel" class="capture-simplify-panel hidden">
+            <label class="capture-check"><input type="checkbox" id="capture-simplify-rarities"> Simplificar rarezas (opcional)</label>
+            <p id="capture-simplify-preview" role="status" class="muted-text"></p>
+            <div class="capture-controls">
+              <button type="button" id="capture-simplify-apply" class="tonal-btn" disabled>Aplicar simplificación</button>
+              <button type="button" id="capture-simplify-undo" class="outlined-btn" disabled>Deshacer lote</button>
+            </div>
+          </div>
           <div id="capture-rows" class="capture-rows-list"></div>
 
           <details id="capture-preview-details" class="capture-preview-details hidden">
@@ -1766,7 +1774,7 @@
               <span>Contribuir huellas numéricas (sin imágenes)</span>
             </label>
             <button id="capture-confirm-high-btn" class="outlined-btn" type="button" disabled>Confirmar seguras (0)</button>
-            <button id="capture-open-studio" class="filled-btn" type="button" disabled>Abrir borrador en Studio</button>
+            <button id="capture-open-studio" class="filled-btn" type="button" disabled>Abrir en el editor</button>
           </div>
         </div>
 
@@ -2390,6 +2398,6 @@
 
   <script src="/js/firebase-config.js?v=20261219-1"></script>
   <script src="/js/firebase-cloud.js?v=20261220-1"></script>
-  <script type="module" src="/js/main.js?v=20261220-7"></script>
+  <script type="module" src="/js/main.js?v=20261220-9"></script>
 </body>
 </html>
