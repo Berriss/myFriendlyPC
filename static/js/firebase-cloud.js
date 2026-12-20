@@ -1267,9 +1267,8 @@
         }
       }
 
-      let nextWishlist = Boolean(existing.isWishlist);
-      if (existing.isWishlist && nextQty >= Number(existing.wishlistTargetQty || 1)) {
-        nextWishlist = false;
+      const target = Number(existing.wishlistTargetQty || 1);
+      if (existing.isWishlist && prevQty < target && nextQty >= target) {
         fulfilledIds.push(Number(item.productId));
       }
 
@@ -1281,7 +1280,7 @@
         language: existing.language,
         purchasePrice: nextPurchasePrice,
         isFavorite: existing.isFavorite,
-        isWishlist: nextWishlist,
+        isWishlist: existing.isWishlist,
         wishlistTargetQty: existing.wishlistTargetQty,
         notes: existing.notes,
         updatedAt: new Date().toISOString(),
@@ -1317,7 +1316,6 @@
 
   async function revertTradeFromCollection(trade) {
     if (!trade || !trade.appliedToCollection) return false;
-    const fulfilledSet = new Set((trade.wishlistFulfilledIds || []).map((id) => Number(id)));
 
     for (const item of trade.itemsIn || []) {
       const pid = Number(item.productId);
@@ -1325,7 +1323,6 @@
       if (!card) continue;
       const existing = joinCardWithCollection(card);
       const nextQty = Math.max(0, Math.max(0, Number(existing.totalOwned || 0)) - Number(item.quantity || 0));
-      const nextWishlist = fulfilledSet.has(pid) ? true : Boolean(existing.isWishlist);
       await persistCollectionEntry(pid, {
         productId: pid,
         quantity: nextQty,
@@ -1333,7 +1330,7 @@
         language: existing.language,
         purchasePrice: existing.purchasePrice,
         isFavorite: existing.isFavorite,
-        isWishlist: nextWishlist,
+        isWishlist: existing.isWishlist,
         wishlistTargetQty: existing.wishlistTargetQty,
         notes: existing.notes,
         updatedAt: new Date().toISOString(),
@@ -1772,8 +1769,8 @@
     }
   }
 
-  function joinCardWithCollection(card) {
-    const col = collectionMap.get(Number(card.productId));
+  function joinCardWithCollection(card, entries = collectionMap) {
+    const col = entries.get(Number(card.productId));
     const qty = col ? Number(col.quantity ?? ((col.quantityNormal || 0) + (col.quantityFoil || 0))) : 0;
     return {
       ...card,
@@ -2206,12 +2203,121 @@
     return { recipe, fromCache: false };
   }
 
+  async function readWishlistCollectionEntries() {
+    const user = currentUser;
+    let entries;
+    if (user) {
+      const mods = await ensureFirebaseModules();
+      if (!mods?.fbFsMod?.getDocsFromServer) throw new Error("No se pudo verificar la Wishlist en el servidor.");
+      const { collection, getDocsFromServer } = mods.fbFsMod;
+      const snapshot = await getDocsFromServer(collection(mods.db, "users", user.uid, "collection"));
+      if (snapshot.metadata?.hasPendingWrites) throw new Error("Hay cambios de colección aún pendientes de sincronizar.");
+      entries = new Map();
+      snapshot.forEach(doc => {
+        const data = doc.data();
+        entries.set(Number(data.productId || doc.id), data);
+      });
+    } else {
+      const stored = JSON.parse(localStorage.getItem(LS_COLLECTION) || "[]");
+      entries = new Map(stored.map(item => [Number(item.productId), item]));
+    }
+    if (currentUser !== user || (user && auth?.currentUser !== user)) {
+      throw new Error("La sesión cambió durante la actualización de Wishlist.");
+    }
+    return entries;
+  }
+
+  async function readWishlistForExport() {
+    const entries = await readWishlistCollectionEntries();
+    return cardsList.map(card => joinCardWithCollection(card, entries)).filter(card => card.isWishlist);
+  }
+
+  function wishlistClearGoal(productId, entry) {
+    return {
+      productId,
+      quantityNormal: Number(entry.quantity ?? entry.quantityNormal ?? 0),
+      quantityFoil: entry.quantity === undefined ? Number(entry.quantityFoil || 0) : 0,
+      wishlistTargetQty: Number(entry.wishlistTargetQty || 1),
+      updatedAt: String(entry.updatedAt || ""),
+    };
+  }
+
+  function matchesWishlistClearGoal(entry, expected) {
+    if (!entry?.isWishlist) return false;
+    const actual = wishlistClearGoal(expected.productId, entry);
+    return Object.keys(actual).every(key => actual[key] === expected[key]);
+  }
+
+  async function wishlistClearSnapshot() {
+    const entries = await readWishlistCollectionEntries();
+    return [...entries].filter(([, entry]) => entry.isWishlist)
+      .map(([id, entry]) => wishlistClearGoal(id, entry));
+  }
+
+  async function clearWishlistGoals(goals, expectedOwner) {
+    const result = { cleared: [], skipped: [], failed: [] };
+    if (!Array.isArray(goals) || goals.some(g => !Number.isSafeInteger(g.productId) || g.productId <= 0) ||
+        new Set(goals.map(g => g.productId)).size !== goals.length) throw new Error("Metas no válidas.");
+    const user = currentUser;
+    const owner = user?.uid ?? null;
+    if (owner !== expectedOwner) throw new Error("La sesión cambió.");
+    if (!user) {
+      // Read and update synchronously so a same-tab operation cannot interleave.
+      const stored = JSON.parse(localStorage.getItem(LS_COLLECTION) || "[]");
+      const entries = new Map(stored.map(entry => [Number(entry.productId), entry]));
+      for (const goal of goals) {
+        const entry = entries.get(goal.productId);
+        if (!matchesWishlistClearGoal(entry, goal)) result.skipped.push(goal.productId);
+        else {
+          entries.set(goal.productId, { ...entry, isWishlist: false, updatedAt: new Date().toISOString() });
+          result.cleared.push(goal.productId);
+        }
+      }
+      localStorage.setItem(LS_COLLECTION, JSON.stringify([...entries.values()]));
+      collectionMap = entries;
+      return result;
+    }
+    const mods = await ensureFirebaseModules();
+    if (!mods?.fbFsMod?.runTransaction) throw new Error("No se pudo verificar la sesión.");
+    const { doc, runTransaction } = mods.fbFsMod;
+    for (const goal of goals) {
+      if (currentUser !== user || auth?.currentUser !== user) {
+        result.failed.push(goal.productId);
+        continue;
+      }
+      try {
+        const ref = doc(mods.db, "users", user.uid, "collection", String(goal.productId));
+        const cleared = await runTransaction(mods.db, async tx => {
+          if (currentUser !== user || auth?.currentUser !== user) throw new Error("La sesión cambió.");
+          const snap = await tx.get(ref);
+          if (!snap.exists() || !matchesWishlistClearGoal(snap.data(), goal)) return false;
+          const updatedAt = new Date().toISOString();
+          tx.update(ref, { isWishlist: false, updatedAt });
+          return updatedAt;
+        });
+        if (cleared && currentUser === user) {
+          const cached = collectionMap.get(goal.productId);
+          if (matchesWishlistClearGoal(cached, goal)) {
+            collectionMap.set(goal.productId, { ...cached, isWishlist: false, updatedAt: cleared });
+          }
+        }
+        (cleared ? result.cleared : result.skipped).push(goal.productId);
+      } catch (_) {
+        result.failed.push(goal.productId);
+      }
+    }
+    return result;
+  }
+
   async function handleRequest(url, options = {}) {
     await ensureCatalogLoaded();
     const method = (options.method || "GET").toUpperCase();
     const parsedUrl = new URL(url, window.location.origin);
     const path = parsedUrl.pathname;
     const body = options.body ? JSON.parse(options.body) : {};
+
+    if (path === "/api/wishlist/clear" && method === "GET") return wishlistClearSnapshot();
+    if (path === "/api/wishlist/clear" && method === "POST") return clearWishlistGoals(body.goals, body.owner);
 
     if (path === "/api/kpis") {
       const minUnit = Math.max(0, Number(parsedUrl.searchParams.get("min_unit_price_usd") || 0) || 0);
@@ -2220,6 +2326,9 @@
     if (path === "/api/editions") {
       const minUnit = Math.max(0, Number(parsedUrl.searchParams.get("min_unit_price_usd") || 0) || 0);
       return computeEditionsStats(minUnit);
+    }
+    if (path === "/api/cards" && method === "GET" && options.freshWishlist === true) {
+      return { items: await readWishlistForExport(), totalPages: 1 };
     }
     if (path === "/api/cards") {
       return queryCards(parsedUrl.searchParams);

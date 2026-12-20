@@ -169,3 +169,61 @@ fn decklog_response_preserves_manage_id_text_and_distinct_printings() {
     assert_eq!(serialized["lines"][2]["cardNumber"], "hBP05-074");
     assert_eq!(serialized["lines"][3]["rare"], "S");
 }
+
+#[tokio::test]
+async fn wishlist_goal_survives_manual_quantity_and_trade_reversal() {
+    let tmp = tempfile::tempdir().unwrap();
+    let db = Database::open(tmp.path().join("wishlist.db")).unwrap();
+    crate::db::init_schema(&db).unwrap();
+    db.execute_batch("INSERT INTO editions (group_id,name) VALUES (1,'Test');
+        INSERT INTO cards (product_id,group_id,edition_name,name,clean_name,market_price)
+        VALUES (1,1,'Test','Card','Card',9.0);").unwrap();
+    let state = AppState { db: db.clone(), resources_dir: tmp.path().to_owned(), shutdown_notify: Arc::new(Notify::new()) };
+    let seed = r#"{"quantity":3,"wishlistTargetQty":4,"isWishlist":true,"isFavorite":true,"notes":"keep","condition":"LP","purchasePrice":7.5}"#;
+    upsert_collection(State(state.clone()), Path(1), Json(serde_json::from_str(seed).unwrap())).await.unwrap();
+    for quantity in [4,5,3] {
+        let Json(row) = upsert_collection(State(state.clone()), Path(1), Json(serde_json::from_value(serde_json::json!({"quantity":quantity})).unwrap())).await.unwrap();
+        assert!(row.is_wishlist && row.is_favorite);
+        assert_eq!(row.wishlist_target_qty, 4);
+        assert_eq!(row.total_owned,quantity);
+        assert_eq!(row.purchase_price,Some(7.5));
+        assert_eq!(row.notes,"keep");
+    }
+    let item = TradeItemStored { product_id:1, quantity:1, unit_market_usd:9.0, unit_cost_usd:None, condition:"NM".into() };
+    // Reversing an old trade must preserve a user's subsequent explicit removal.
+    db.execute("UPDATE collection SET is_wishlist=0 WHERE product_id=1", &[]).unwrap();
+    revert_trade_from_collection(&db,true,&[item],&[],&[1]).unwrap();
+    let row=fetch_single_card_with_collection(&db,1).unwrap().unwrap();
+    assert!(!row.is_wishlist);
+    assert_eq!(row.total_owned,2);
+    assert!(row.is_favorite);
+    assert_eq!(row.notes,"keep");
+    assert_eq!(row.purchase_price,Some(7.5));
+}
+
+#[test]
+fn clear_wishlist_is_scoped_and_version_guarded() {
+    let tmp = tempfile::tempdir().unwrap();
+    let db = Database::open(tmp.path().join("clear.db")).unwrap();
+    crate::db::init_schema(&db).unwrap();
+    db.execute_batch("INSERT INTO editions (group_id,name) VALUES (1,'Test');").unwrap();
+    for id in 1..=260 {
+        db.execute("INSERT INTO cards (product_id,group_id,edition_name,name,clean_name) VALUES (?1,1,'Test','Card','Card')", &[SqlValue::from(id as i64)]).unwrap();
+        persist_collection_state(&db,id,if id%2==0 {4} else {3},0,"LP","JP",Some(7.5),true,id<260,4,"keep").unwrap();
+    }
+    let snapshot=wishlist_clear_snapshot(&db).unwrap();
+    assert_eq!(snapshot.len(),259);
+    db.execute("UPDATE collection SET quantity_normal=5,updated_at='changed' WHERE product_id=1",&[]).unwrap();
+    db.execute("UPDATE collection SET wishlist_target_qty=5,updated_at='changed' WHERE product_id=2",&[]).unwrap();
+    db.execute("UPDATE collection SET is_wishlist=1,updated_at='new' WHERE product_id=260",&[]).unwrap();
+    let result=apply_wishlist_clear(&db,&snapshot).unwrap();
+    assert_eq!(result.cleared.len(),257);
+    assert_eq!(result.skipped,vec![1,2]);
+    assert!(result.failed.is_empty());
+    let remaining=wishlist_clear_snapshot(&db).unwrap();
+    assert_eq!(remaining.iter().map(|entry|entry.product_id).collect::<Vec<_>>(),vec![1,2,260]);
+    assert_eq!(apply_wishlist_clear(&db,&snapshot).unwrap().cleared.len(),0);
+    assert_eq!(db.query_map("SELECT product_id FROM collection WHERE notes='keep' AND condition='LP' AND language='JP' AND purchase_price=7.5 AND is_favorite=1",&[],|r|Ok(r.get_i64(0))).unwrap().len(),260);
+    assert_eq!(apply_wishlist_clear(&db,&remaining).unwrap().cleared.len(),3);
+    assert!(wishlist_clear_snapshot(&db).unwrap().is_empty());
+}

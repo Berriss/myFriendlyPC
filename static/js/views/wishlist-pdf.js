@@ -2,15 +2,9 @@ import { actions } from "../core/actions.js";
 import { apiFetch, showSnackbar } from "../core/api.js";
 import { MAIN_GROUP_ORDER_RANK, WPDF_SECTIONS } from "../core/constants.js";
 import { escapeHtml, getDeckGroupCategory } from "../core/formatters.js";
+import { classifyWishlistCategory as classifyWishlistSection, getWishlistProgress } from "../core/wishlist.js";
+import { displayName, renderEffects } from "../components/card-detail.js";
 import { state } from "../core/state.js";
-
-function classifyWishlistSection(card) {
-  if (!card) return "main";
-  if (card.itemCategory === "sealed") return "sealed";
-  if (card.cardType === "Oshi Holomem") return "oshi";
-  if (card.cardType === "Cheer") return "cheer";
-  return "main";
-}
 
 function sortWishlistGroupCards(sectionId, items, getCard = (x) => x) {
   return (items || []).slice().sort((a, b) => {
@@ -28,21 +22,65 @@ function sortWishlistGroupCards(sectionId, items, getCard = (x) => x) {
   });
 }
 
-function defaultWishlistDesiredQty(card) {
-  const target = Number(card?.wishlistTargetQty || 1);
-  const owned = Number(card?.totalOwned || 0);
-  return Math.max(1, Math.min(99, target > owned ? target - owned : target));
+const defaultWishlistDesiredQty = card => Math.min(99, getWishlistProgress(card).pending);
+
+export function pendingWishlistCards(cards) {
+  return cards.filter(card => card.isWishlist !== false && getWishlistProgress(card).pending > 0);
+}
+
+export function reconcileWishlistSelection(previous, fresh, selected, manual) {
+  const before = new Map(previous.map(card => [Number(card.productId), defaultWishlistDesiredQty(card)]));
+  const pending = pendingWishlistCards(fresh);
+  const next = new Map();
+  for (const card of pending) {
+    const id = Number(card.productId);
+    if (!selected.has(id)) continue;
+    const missing = defaultWishlistDesiredQty(card);
+    const qty = manual.has(id) ? (missing < before.get(id) ? Math.min(selected.get(id), missing) : selected.get(id)) : missing;
+    next.set(id, qty);
+  }
+  return { items: pending, selected: next, manual: new Set([...manual].filter(id => next.has(id))) };
+}
+
+function wishlistOwner() {
+  const cloud = window.HololiveCloudBackend;
+  return cloud?.isCloudMode() ? (cloud.getCurrentUser()?.uid ?? "guest") : "local";
+}
+
+export function applyLocalWishlistSnapshot(cards, entries) {
+  const byId = new Map(cards.map(card => [Number(card.productId), card]));
+  return entries.filter(entry => entry.isWishlist).map(entry => {
+    const card = byId.get(Number(entry.productId));
+    if (!card) throw new Error("La Wishlist cambió durante la consulta.");
+    return {
+      ...card,
+      isWishlist: true,
+      totalOwned: Number(entry.quantityNormal || 0) + Number(entry.quantityFoil || 0),
+      wishlistTargetQty: entry.wishlistTargetQty,
+    };
+  });
 }
 
 async function fetchAllWishlistCards() {
-  const first = await apiFetch("/api/cards?ownership=wishlist&item_category=all&sort=number_asc&per_page=250&page=1");
-  const all = Array.isArray(first.items) ? first.items.slice() : [];
+  const isCloud = window.HololiveCloudBackend?.isCloudMode();
+  const options = isCloud ? { freshWishlist: true } : { cache: "no-store" };
+  const fetchPage = page => apiFetch(`/api/cards?ownership=wishlist&item_category=all&sort=number_asc&per_page=250&page=${page}`, options);
+  const first = await fetchPage(1);
+  if (!Array.isArray(first.items)) throw new Error("Respuesta de Wishlist inválida.");
+  const all = first.items.slice();
   const totalPages = Number(first.totalPages || 1);
   for (let p = 2; p <= totalPages; p += 1) {
-    const next = await apiFetch(`/api/cards?ownership=wishlist&item_category=all&sort=number_asc&per_page=250&page=${p}`);
-    if (Array.isArray(next.items)) all.push(...next.items);
+    const next = await fetchPage(p);
+    if (!Array.isArray(next.items) || Number(next.totalPages) !== totalPages) throw new Error("La Wishlist cambió durante la consulta.");
+    all.push(...next.items);
   }
-  return all;
+  if (new Set(all.map(c => Number(c.productId))).size !== all.length) throw new Error("La Wishlist cambió durante la consulta.");
+  if (isCloud) return pendingWishlistCards(all);
+  // SQLite collection/export returns all ownership and Wishlist goals in one read.
+  // Reconcile the potentially paginated catalog against that final snapshot.
+  const collection = await apiFetch("/api/collection/export", { cache: "no-store" });
+  if (!Array.isArray(collection.entries)) throw new Error("Respuesta de colección inválida.");
+  return pendingWishlistCards(applyLocalWishlistSnapshot(all, collection.entries));
 }
 
 function getFilteredWishlistChecklistItems() {
@@ -69,14 +107,29 @@ function updateWishlistPdfSummary() {
     sumEl.textContent = `${count} ${count === 1 ? "carta seleccionada" : "cartas seleccionadas"} · ${copies} ${copies === 1 ? "copia" : "copias"}`;
   }
   const expBtn = document.getElementById("wpdf-export-btn");
-  if (expBtn) expBtn.disabled = count === 0;
+  if (expBtn) expBtn.disabled = count === 0 || state.wishlistPdf.loading;
+  const all = document.getElementById("wpdf-select-all-btn");
+  if (all) all.disabled = !state.wishlistPdf.items.length || state.wishlistPdf.loading;
+  const visible = document.getElementById("wpdf-select-visible-btn");
+  if (visible) visible.disabled = !getFilteredWishlistChecklistItems().length || state.wishlistPdf.loading;
+  const clear = document.getElementById("wpdf-clear-selection-btn");
+  if (clear) clear.disabled = !count || state.wishlistPdf.loading;
+  const pending = document.getElementById("wpdf-pending-summary");
+  if (pending) pending.textContent = `${state.wishlistPdf.items.length} pendientes · ${state.wishlistPdf.items.reduce((sum, card) => sum + getWishlistProgress(card).pending, 0)} copias faltantes`;
+  for (const chip of document.querySelectorAll("[data-wpdf-cat]")) {
+    const category = chip.dataset.wpdfCat;
+    const count = state.wishlistPdf.items.filter(card => category === "all" || classifyWishlistSection(card) === category).length;
+    chip.querySelector("span").textContent = count;
+  }
 }
 
 function setWishlistPdfStep(step) {
   const nextStep = step === "preview" ? "preview" : "select";
   state.wishlistPdf.step = nextStep;
+  document.querySelector("#wishlist-pdf-modal .modal-body")?.scrollTo({ top: 0 });
   document.querySelectorAll("#wpdf-step-switch [data-wpdf-step]").forEach((btn) => {
     btn.classList.toggle("active", btn.getAttribute("data-wpdf-step") === nextStep);
+    btn.setAttribute("aria-pressed", String(btn.getAttribute("data-wpdf-step") === nextStep));
   });
   document.getElementById("wpdf-select-pane")?.classList.toggle("hidden", nextStep !== "select");
   document.getElementById("wpdf-preview-pane")?.classList.toggle("hidden", nextStep !== "preview");
@@ -96,12 +149,12 @@ function renderWishlistPdfChecklist() {
   if (!state.wishlistPdf.items.length) {
     host.innerHTML = `
       <div class="panel-card" style="text-align:center;padding:28px;">
-        <h3 style="margin:0 0 8px;">Tu Wishlist está vacía</h3>
-        <p class="muted-text" style="margin:0 0 14px;">Marca con ♥ las cartas que buscas desde el Catálogo o tus Mazos y vuelve aquí para generar tu PDF.</p>
+        <h3 style="margin:0 0 8px;">No tienes cartas pendientes</h3>
+        <p class="muted-text" style="margin:0 0 14px;">Todas las metas están cubiertas o todavía no hay cartas en tu Wishlist.</p>
         <button id="wpdf-goto-catalog-btn" class="tonal-btn" type="button">Ir al Catálogo</button>
       </div>`;
     document.getElementById("wpdf-goto-catalog-btn")?.addEventListener("click", () => {
-      document.getElementById("wishlist-pdf-modal")?.classList.add("hidden");
+      closeWishlistPdfModal();
       actions.jumpToCatalogForAdding?.();
     });
     updateWishlistPdfSummary();
@@ -136,6 +189,7 @@ function renderWishlistPdfChecklist() {
               const pid = Number(c.productId);
               const isSel = sel.has(pid);
               const qty = isSel ? sel.get(pid) : defaultWishlistDesiredQty(c);
+              const progress = getWishlistProgress(c);
               return `
                 <div class="wpdf-check-row ${isSel ? "is-selected" : ""}" data-wpdf-pid="${pid}">
                   <label class="wpdf-check-label">
@@ -146,18 +200,21 @@ function renderWishlistPdfChecklist() {
                         : `<div class="trade-item-thumb-ph">?</div>`
                     }
                     <span class="wpdf-check-meta">
-                      <strong class="truncate">${escapeHtml(c.name)}</strong>
+                      <strong>${escapeHtml(displayName(c))}</strong>
+                      <span class="wpdf-row-progress">${progress.pending === 1 ? "Falta" : "Faltan"} ${progress.pending} · Tienes ${progress.owned}/${progress.target}</span>
                       <span class="muted-text">
                         ${escapeHtml(c.cardNumber || "S/N")} · ${escapeHtml(c.editionAbbr || c.editionName)} · ${escapeHtml(c.rarity || "—")}
                         ${c.cardType ? ` · ${escapeHtml(c.cardType)}` : ""}
                       </span>
                     </span>
                   </label>
-                  <div class="wpdf-row-qty" aria-label="Cantidad deseada">
+                  <div class="wpdf-row-qty" aria-label="Cantidad para PDF">
+                    <span class="wpdf-qty-label">Exportar</span>
                     <button class="step-btn" data-wpdf-step-qty="${pid}:-1" type="button" aria-label="Restar cantidad">−</button>
                     <input class="wpdf-qty-input" type="number" min="1" max="99" value="${qty}" data-wpdf-qty-input="${pid}" aria-label="Cantidad de ${escapeHtml(c.name)}" />
                     <button class="step-btn plus" data-wpdf-step-qty="${pid}:1" type="button" aria-label="Sumar cantidad">+</button>
                   </div>
+                  ${c.effectText ? `<details class="wpdf-effect-detail"><summary>Ver efectos</summary><div class="detail-effects">${renderEffects(c)}</div></details>` : ""}
                 </div>`;
             })
             .join("")}
@@ -178,6 +235,7 @@ function renderWishlistPdfChecklist() {
         if (inp) inp.value = String(qVal);
       } else {
         sel.delete(pid);
+        state.wishlistPdf.manual.delete(pid);
       }
       row?.classList.toggle("is-selected", sel.has(pid));
       updateWishlistPdfSummary();
@@ -196,6 +254,7 @@ function renderWishlistPdfChecklist() {
       const current = sel.has(pid) ? sel.get(pid) : Number(inp?.value || defaultWishlistDesiredQty(itemById.get(pid)));
       const nextQty = Math.max(1, Math.min(99, Math.trunc(current + delta)));
       sel.set(pid, nextQty);
+      state.wishlistPdf.manual.add(pid);
       if (inp) inp.value = String(nextQty);
       if (cb) cb.checked = true;
       row?.classList.add("is-selected");
@@ -205,12 +264,17 @@ function renderWishlistPdfChecklist() {
 
   host.querySelectorAll("[data-wpdf-qty-input]").forEach((inp) => {
     inp.addEventListener("click", (e) => e.stopPropagation());
+    inp.addEventListener("blur", () => {
+      const id = Number(inp.dataset.wpdfQtyInput);
+      inp.value = String(sel.get(id) ?? defaultWishlistDesiredQty(itemById.get(id)));
+    });
     inp.addEventListener("input", () => {
       const pid = Number(inp.getAttribute("data-wpdf-qty-input"));
       const parsed = Math.trunc(Number(inp.value || 0));
       if (!Number.isFinite(parsed) || parsed <= 0) return;
       const clamped = Math.max(1, Math.min(99, parsed));
       sel.set(pid, clamped);
+      state.wishlistPdf.manual.add(pid);
       const row = host.querySelector(`[data-wpdf-pid="${pid}"]`);
       const cb = row?.querySelector(`[data-wpdf-check="${pid}"]`);
       if (cb) cb.checked = true;
@@ -223,6 +287,7 @@ function renderWishlistPdfChecklist() {
 }
 
 export function buildWishlistPdfSheetHtml(selectedEntries, titleText, contactText) {
+  selectedEntries = selectedEntries.filter(({card}) => getWishlistProgress(card).pending > 0);
   if (!selectedEntries.length) {
     return `
       <div class="wpdf-pages-stack">
@@ -314,7 +379,7 @@ export function buildWishlistPdfSheetHtml(selectedEntries, titleText, contactTex
         <div class="wpdf-cards-grid">
           ${list
             .map(({ card: c, qty }) => {
-              const subCode = [c.cardNumber, c.rarity].filter(Boolean).join(" · ") || "—";
+              const subCode = [c.cardNumber, c.rarity, c.editionAbbr || c.editionName].filter(Boolean).join(" · ") || "—";
               return `
                 <article class="wpdf-card-item">
                   <div class="wpdf-card-art-wrap">
@@ -326,7 +391,7 @@ export function buildWishlistPdfSheetHtml(selectedEntries, titleText, contactTex
                     <span class="wpdf-qty-box">×${Number(qty || 1)}</span>
                   </div>
                   <div class="wpdf-card-caption">
-                    <div class="wpdf-card-name">${escapeHtml(c.name)}</div>
+                    <div class="wpdf-card-name">${escapeHtml(displayName(c))}</div>
                     <div class="wpdf-card-code">${escapeHtml(subCode)}</div>
                   </div>
                 </article>`;
@@ -566,7 +631,7 @@ function getSelectedWishlistEntries() {
   const out = [];
   for (const card of state.wishlistPdf.items || []) {
     const pid = Number(card.productId);
-    if (sel.has(pid)) {
+    if (sel.has(pid) && getWishlistProgress(card).pending > 0) {
       out.push({ card, qty: Math.max(1, Math.min(99, Number(sel.get(pid) || 1))) });
     }
   }
@@ -576,8 +641,8 @@ function getSelectedWishlistEntries() {
 export function renderWishlistPdfPreview() {
   const host = document.getElementById("wpdf-preview-sheet");
   if (!host) return;
-  const title = document.getElementById("wpdf-title-input")?.value || state.wishlistPdf.title;
-  const contact = document.getElementById("wpdf-contact-input")?.value || state.wishlistPdf.contact;
+  const title = document.getElementById("wpdf-title-input")?.value ?? state.wishlistPdf.title;
+  const contact = document.getElementById("wpdf-contact-input")?.value ?? state.wishlistPdf.contact;
   host.innerHTML = buildWishlistPdfSheetHtml(getSelectedWishlistEntries(), title, contact);
 }
 
@@ -586,7 +651,12 @@ export async function openWishlistPdfModal() {
   const checklistEl = document.getElementById("wpdf-checklist-container");
   if (!modal || !checklistEl) return;
 
+  const session = ++state.wishlistPdf.session;
+  state.wishlistPdf.owner = wishlistOwner();
   state.wishlistPdf.selected = new Map();
+  state.wishlistPdf.manual = new Set();
+  state.wishlistPdf.items = [];
+  state.wishlistPdf.loading = true;
   state.wishlistPdf.category = "all";
   state.wishlistPdf.q = "";
   const searchInp = document.getElementById("wpdf-search-input");
@@ -598,12 +668,21 @@ export async function openWishlistPdfModal() {
   checklistEl.innerHTML = `<div class="muted-text" style="padding:24px;text-align:center;">Cargando cartas de tu Wishlist...</div>`;
   updateWishlistPdfSummary();
   modal.classList.remove("hidden");
+  modal.showModal();
+  document.getElementById("wpdf-modal-close")?.focus();
 
   try {
-    state.wishlistPdf.items = await fetchAllWishlistCards();
+    const cards = await fetchAllWishlistCards();
+    if (session !== state.wishlistPdf.session) return;
+    if (state.wishlistPdf.owner !== wishlistOwner()) throw new Error("La sesión cambió.");
+    state.wishlistPdf.items = cards;
+    state.wishlistPdf.loading = false;
     renderWishlistPdfChecklist();
   } catch (err) {
+    if (session !== state.wishlistPdf.session) return;
+    state.wishlistPdf.loading = false;
     checklistEl.innerHTML = `<div class="panel-card">Error cargando wishlist: ${escapeHtml(err.message)}</div>`;
+    updateWishlistPdfSummary();
   }
 }
 
@@ -626,26 +705,53 @@ function waitForContainerImages(container, timeoutMs = 4000) {
 }
 
 export async function exportWishlistToPdf() {
-  const entries = getSelectedWishlistEntries();
-  if (!entries.length) {
-    showSnackbar("Selecciona al menos 1 carta de tu Wishlist");
-    return;
-  }
-
+  if (state.wishlistPdf.loading || !getSelectedWishlistEntries().length) return;
   const printRoot = document.getElementById("wishlist-pdf-print-root");
   const exportBtn = document.getElementById("wpdf-export-btn");
   if (!printRoot) return;
-
-  const title = (document.getElementById("wpdf-title-input")?.value || state.wishlistPdf.title || "").trim();
-  const contact = (document.getElementById("wpdf-contact-input")?.value || state.wishlistPdf.contact || "").trim();
-
-  if (exportBtn) {
-    exportBtn.disabled = true;
-    exportBtn.textContent = "Preparando imágenes...";
+  const session = state.wishlistPdf.session;
+  const title = (document.getElementById("wpdf-title-input")?.value ?? state.wishlistPdf.title).trim();
+  const contact = (document.getElementById("wpdf-contact-input")?.value ?? state.wishlistPdf.contact).trim();
+  const modal = document.getElementById("wishlist-pdf-modal");
+  state.wishlistPdf.loading = true;
+  document.getElementById("wpdf-select-pane").inert = true;
+  exportBtn.textContent = "Verificando faltantes…";
+  updateWishlistPdfSummary();
+  try {
+    // Warm selected artwork before the final data read; use only the freshly reconciled rows for printing.
+    printRoot.innerHTML = buildWishlistPdfSheetHtml(getSelectedWishlistEntries(), title, contact);
+    await waitForContainerImages(printRoot);
+    if (session !== state.wishlistPdf.session) return;
+    if (state.wishlistPdf.owner !== wishlistOwner()) throw new Error("La sesión cambió.");
+    const fresh = await fetchAllWishlistCards();
+    if (session !== state.wishlistPdf.session || !modal.open) return;
+    if (state.wishlistPdf.owner !== wishlistOwner()) throw new Error("La sesión cambió.");
+    Object.assign(state.wishlistPdf, reconcileWishlistSelection(
+      state.wishlistPdf.items, fresh, state.wishlistPdf.selected, state.wishlistPdf.manual
+    ));
+    renderWishlistPdfChecklist();
+    setWishlistPdfStep("preview");
+    const entries = getSelectedWishlistEntries();
+    if (!entries.length) {
+      printRoot.innerHTML = "";
+      showSnackbar("Ya no quedan cartas pendientes seleccionadas.");
+      return;
+    }
+    printRoot.innerHTML = buildWishlistPdfSheetHtml(entries, title, contact);
+  } catch (error) {
+    printRoot.innerHTML = "";
+    if (session === state.wishlistPdf.session) {
+      showSnackbar("No se pudo actualizar la Wishlist. No se generó el PDF.");
+    }
+    return;
+  } finally {
+    if (session === state.wishlistPdf.session) {
+      state.wishlistPdf.loading = false;
+      document.getElementById("wpdf-select-pane").inert = false;
+      exportBtn.textContent = "📄 Exportar / Guardar PDF";
+      updateWishlistPdfSummary();
+    }
   }
-
-  printRoot.innerHTML = buildWishlistPdfSheetHtml(entries, title, contact);
-  await waitForContainerImages(printRoot, 4000);
 
   const prevTitle = document.title;
   const slug = (title || "Wishlist_Hololive_OCG")
@@ -682,10 +788,33 @@ export async function exportWishlistToPdf() {
   }
 }
 
+function closeWishlistPdfModal() {
+  const modal = document.getElementById("wishlist-pdf-modal");
+  if (!modal?.open) return;
+  ++state.wishlistPdf.session;
+  state.wishlistPdf.loading = false;
+  document.getElementById("wpdf-select-pane").inert = false;
+  document.getElementById("wishlist-pdf-print-root").innerHTML = "";
+  modal.close();
+  modal.classList.add("hidden");
+}
+
 export function bindWishlistPdfEvents() {
-  const closeWishlistPdfModal = () => {
-    document.getElementById("wishlist-pdf-modal")?.classList.add("hidden");
-  };
+  const modal = document.getElementById("wishlist-pdf-modal");
+  modal?.addEventListener("keydown", event => {
+    if (event.key !== "Tab") return;
+    const controls = [...modal.querySelectorAll("button, input, summary, a[href]")]
+      .filter(el => !el.disabled && !el.closest("[inert]") && el.getClientRects().length);
+    const first = controls[0], last = controls.at(-1);
+    if (document.activeElement === (event.shiftKey ? first : last)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first)?.focus();
+    }
+  });
+  modal?.addEventListener("cancel", event => {
+    event.preventDefault();
+    closeWishlistPdfModal();
+  });
   document.getElementById("wpdf-modal-close")?.addEventListener("click", closeWishlistPdfModal);
   document.getElementById("wpdf-cancel-btn")?.addEventListener("click", closeWishlistPdfModal);
   document.getElementById("wishlist-pdf-modal")?.addEventListener("click", (e) => {
@@ -715,18 +844,20 @@ export function bindWishlistPdfEvents() {
       renderWishlistPdfChecklist();
     });
   });
-  document.getElementById("wpdf-select-visible-btn")?.addEventListener("click", () => {
-    const visible = getFilteredWishlistChecklistItems();
-    for (const c of visible) {
+  function selectCards(cards) {
+    for (const c of cards) {
       const pid = Number(c.productId);
       if (!state.wishlistPdf.selected.has(pid)) {
         state.wishlistPdf.selected.set(pid, defaultWishlistDesiredQty(c));
       }
     }
     renderWishlistPdfChecklist();
-  });
+  }
+  document.getElementById("wpdf-select-visible-btn")?.addEventListener("click", () => selectCards(getFilteredWishlistChecklistItems()));
+  document.getElementById("wpdf-select-all-btn")?.addEventListener("click", () => selectCards(state.wishlistPdf.items));
   document.getElementById("wpdf-clear-selection-btn")?.addEventListener("click", () => {
     state.wishlistPdf.selected.clear();
+    state.wishlistPdf.manual.clear();
     renderWishlistPdfChecklist();
   });
   document.getElementById("wpdf-export-btn")?.addEventListener("click", exportWishlistToPdf);

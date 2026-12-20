@@ -184,7 +184,7 @@ fn trades_sync_collection_wishlist_and_revert_work() {
     assert_eq!(buy_res.trade.verdict_at_deal, "worth");
     assert_eq!(buy_res.trade.deal_balance_usd, 15.0);
 
-    // Verify card_wish now has qty 1, purchase_price 15.0, is_wishlist = false
+    // Verify card_wish now has qty 1, purchase_price 15.0, is_wishlist = true
     let (wish_qty, wish_price, wish_flag) = database
         .query_row_opt(
             "SELECT quantity_normal, purchase_price, is_wishlist FROM collection WHERE product_id = ?1",
@@ -195,7 +195,7 @@ fn trades_sync_collection_wishlist_and_revert_work() {
         .expect("bought row present");
     assert_eq!(wish_qty, 1);
     assert!((wish_price.unwrap() - 15.0).abs() < 0.01);
-    assert!(!wish_flag);
+    assert!(wish_flag);
 
     // 2) SELL 1x card_out ($20 received for $25 market -> negative market balance, positive realized profit +$10 vs $10 cost basis)
     let sell_res = create_trade_record(

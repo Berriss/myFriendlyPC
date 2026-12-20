@@ -247,7 +247,7 @@ function bindGlobalEvents() {
 
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
-    if (document.getElementById("card-modal-backdrop")?.open) return;
+    if (document.getElementById("card-modal-backdrop")?.open || document.getElementById("wishlist-pdf-modal")?.open || document.getElementById("wishlist-clear-dialog")?.open) return;
     [
       "exchange-rate-modal",
       "sellable-cutoff-modal",
@@ -261,7 +261,6 @@ function bindGlobalEvents() {
       "preset-mulligan-modal",
       "trade-editor-modal",
       "trade-delete-modal",
-      "wishlist-pdf-modal",
       "wishlist-add-modal",
     ].forEach((id) => {
       document.getElementById(id)?.classList.add("hidden");

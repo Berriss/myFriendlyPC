@@ -94,7 +94,7 @@ export const state = {
   wishlist: {
     items: [],
     q: "",
-    status: "all",
+    status: "pending",
     category: "all",
     group_id: "",
     rarity: "",
@@ -106,6 +106,10 @@ export const state = {
   wishlistPdf: {
     items: [],
     selected: new Map(),
+    manual: new Set(),
+    loading: false,
+    session: 0,
+    owner: "",
     step: "select",
     category: "all",
     q: "",

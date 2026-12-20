@@ -84,6 +84,7 @@ pub fn build_api_router(state: AppState) -> Router {
         .route("/collection/{product_id}", post(upsert_collection))
         .route("/collection/{product_id}/adjust", patch(adjust_collection))
         .route("/collection/export", get(export_collection))
+        .route("/wishlist/clear", get(get_wishlist_clear_snapshot).post(clear_wishlist_goals))
         .route("/collection/import", post(import_collection))
         .route("/audit", get(get_audit_report))
         .route("/resync", post(resync_resources))
@@ -919,6 +920,81 @@ fn persist_collection_state(
         ],
     )?;
     Ok(())
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct WishlistClearGoal {
+    product_id: i64,
+    quantity_normal: i64,
+    quantity_foil: i64,
+    wishlist_target_qty: i64,
+    updated_at: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct WishlistClearRequest {
+    goals: Vec<WishlistClearGoal>,
+}
+
+#[derive(Debug, Serialize, Default)]
+struct WishlistClearResult {
+    cleared: Vec<i64>,
+    skipped: Vec<i64>,
+    failed: Vec<i64>,
+}
+
+fn wishlist_clear_snapshot(db: &Database) -> Result<Vec<WishlistClearGoal>> {
+    db.query_map(
+        "SELECT product_id, quantity_normal, quantity_foil, wishlist_target_qty, updated_at
+         FROM collection WHERE is_wishlist = 1 ORDER BY product_id",
+        &[],
+        |row| Ok(WishlistClearGoal {
+            product_id: row.get_i64(0),
+            quantity_normal: row.get_i64(1),
+            quantity_foil: row.get_i64(2),
+            wishlist_target_qty: row.get_i64(3),
+            updated_at: row.get_string(4),
+        }),
+    )
+}
+
+async fn get_wishlist_clear_snapshot(State(state): State<AppState>) -> Result<Json<Vec<WishlistClearGoal>>, ApiError> {
+    Ok(Json(wishlist_clear_snapshot(&state.db)?))
+}
+
+fn apply_wishlist_clear(db: &Database, goals: &[WishlistClearGoal]) -> Result<WishlistClearResult> {
+    db.with_transaction(|tx| {
+        let mut result = WishlistClearResult::default();
+        for goal in goals {
+            let count = tx.execute(
+                "UPDATE collection SET is_wishlist = 0, updated_at = ?1
+                 WHERE product_id = ?2 AND is_wishlist = 1 AND quantity_normal = ?3
+                 AND quantity_foil = ?4 AND wishlist_target_qty = ?5 AND updated_at = ?6",
+                &[
+                    SqlValue::from(Utc::now().to_rfc3339()),
+                    SqlValue::from(goal.product_id),
+                    SqlValue::from(goal.quantity_normal),
+                    SqlValue::from(goal.quantity_foil),
+                    SqlValue::from(goal.wishlist_target_qty),
+                    SqlValue::from(goal.updated_at.as_str()),
+                ],
+            )?;
+            if count == 1 { result.cleared.push(goal.product_id); }
+            else { result.skipped.push(goal.product_id); }
+        }
+        Ok(result)
+    })
+}
+
+async fn clear_wishlist_goals(
+    State(state): State<AppState>, Json(body): Json<WishlistClearRequest>,
+) -> Result<Json<WishlistClearResult>, ApiError> {
+    let ids: HashSet<_> = body.goals.iter().map(|goal| goal.product_id).collect();
+    if ids.len() != body.goals.len() || ids.iter().any(|id| *id <= 0) {
+        return Err(ApiError::bad_request("Invalid or duplicate Wishlist goals"));
+    }
+    Ok(Json(apply_wishlist_clear(&state.db, &body.goals)?))
 }
 
 async fn export_collection(
@@ -2888,9 +2964,7 @@ fn apply_trade_to_collection(
             None => existing.purchase_price,
         };
 
-        let mut next_wishlist = existing.is_wishlist;
-        if existing.is_wishlist && next_qty >= existing.wishlist_target_qty {
-            next_wishlist = false;
+        if existing.is_wishlist && prev_qty < existing.wishlist_target_qty && next_qty >= existing.wishlist_target_qty {
             wishlist_fulfilled_ids.push(item.product_id);
         }
 
@@ -2909,7 +2983,7 @@ fn apply_trade_to_collection(
             &existing.language,
             next_purchase_price,
             existing.is_favorite,
-            next_wishlist,
+            existing.is_wishlist,
             existing.wishlist_target_qty,
             &existing.notes,
         )?;
@@ -2948,23 +3022,17 @@ fn revert_trade_from_collection(
     applied: bool,
     items_in: &[TradeItemStored],
     items_out: &[TradeItemStored],
-    wishlist_fulfilled_ids: &[i64],
+    _wishlist_fulfilled_ids: &[i64],
 ) -> Result<bool> {
     if !applied {
         return Ok(false);
     }
-    let fulfilled_set: HashSet<i64> = wishlist_fulfilled_ids.iter().copied().collect();
 
     for item in items_in {
         let Some(existing) = fetch_single_card_with_collection(db, item.product_id)? else {
             continue;
         };
         let next_qty = (existing.total_owned.max(0) - item.quantity).max(0);
-        let next_wishlist = if fulfilled_set.contains(&item.product_id) {
-            true
-        } else {
-            existing.is_wishlist
-        };
         persist_collection_state(
             db,
             item.product_id,
@@ -2974,7 +3042,7 @@ fn revert_trade_from_collection(
             &existing.language,
             existing.purchase_price,
             existing.is_favorite,
-            next_wishlist,
+            existing.is_wishlist,
             existing.wishlist_target_qty,
             &existing.notes,
         )?;

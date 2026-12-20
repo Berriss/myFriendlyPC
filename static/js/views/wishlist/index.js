@@ -13,6 +13,7 @@ import {
   buildWishlistExportPayload,
   buildWishlistShareText,
   computeWishlistFilterCounts,
+  completedWishlistTransitions,
   computeWishlistSummary,
   filterAndSortWishlistItems,
   getWishlistProgress,
@@ -24,11 +25,17 @@ const pendingActionIds = new Set();
 
 let searchTimer = null;
 let eventsBound = false;
-let isCleaningFulfilled = false;
+let lastWishlistOwner = null;
+let wishlistLoadSequence = 0;
+let clearSnapshot = null;
+let clearLoading = false;
+let clearExecuting = false;
+let clearRequest = 0;
 
-async function fetchAllWishlistItems() {
+async function fetchAllWishlistItems(fresh = false) {
+  const options = fresh && window.HololiveCloudBackend?.isCloudMode() ? {freshWishlist:true} : {};
   const first = await apiFetch(
-    "/api/cards?ownership=wishlist&item_category=all&sort=number_asc&per_page=250&page=1"
+    "/api/cards?ownership=wishlist&item_category=all&sort=number_asc&per_page=250&page=1", options
   );
   const all = Array.isArray(first?.items) ? first.items.slice() : [];
   const totalPages = Number(first?.totalPages || 1);
@@ -118,15 +125,17 @@ function populateWishlistRaritySelect(items) {
 }
 
 function populateWishlistFilterSelects(items) {
-  populateWishlistEditionSelect(items);
-  populateWishlistRaritySelect(items);
+  const status = state.wishlist.status;
+  const scoped = items.filter(card => status === "all" || (status === "fulfilled") === getWishlistProgress(card).isFulfilled);
+  populateWishlistEditionSelect(scoped);
+  populateWishlistRaritySelect(scoped);
 }
 
 function hasActiveWishlistFilters() {
   const w = state.wishlist;
   return Boolean(
     String(w.q || "").trim() ||
-      (w.status && w.status !== "all") ||
+      (w.status && w.status !== "pending") ||
       (w.category && w.category !== "all") ||
       w.group_id ||
       w.rarity ||
@@ -154,10 +163,12 @@ function syncWishlistControls() {
 
   document.querySelectorAll("#wishlist-status-chips [data-wish-status]").forEach((btn) => {
     btn.classList.toggle("active", btn.getAttribute("data-wish-status") === w.status);
+    btn.setAttribute("aria-pressed", String(btn.getAttribute("data-wish-status") === w.status));
   });
 
   document.querySelectorAll("#wishlist-category-chips [data-wish-cat]").forEach((btn) => {
     btn.classList.toggle("active", btn.getAttribute("data-wish-cat") === w.category);
+    btn.setAttribute("aria-pressed", String(btn.getAttribute("data-wish-cat") === w.category));
   });
 
   const isList = w.viewMode === "list";
@@ -168,6 +179,8 @@ function syncWishlistControls() {
   listBtn?.classList.toggle("active", isList);
   listBtn?.setAttribute("aria-pressed", String(isList));
 
+  const destructive = document.getElementById("wishlist-empty-all-btn");
+  if (destructive) destructive.disabled = clearLoading || w.isLoading || !w.items.length;
   const clearBtn = document.getElementById("wishlist-clear-filters-btn");
   if (clearBtn) {
     const active = hasActiveWishlistFilters();
@@ -223,7 +236,7 @@ function updateChipBadges(counts, summary) {
   const pdfBtn = document.getElementById("wishlist-open-pdf-btn");
   if (pdfBtn) {
     pdfBtn.textContent =
-      summary.totalCards > 0 ? `📄 Exportar PDF (${summary.totalCards})` : "📄 Exportar PDF";
+      summary.pendingCards > 0 ? `📄 Exportar PDF (${summary.pendingCards})` : "📄 Exportar PDF";
   }
 }
 
@@ -381,7 +394,7 @@ function renderWishlistListRow(card) {
 function resetWishlistFilters() {
   clearTimeout(searchTimer);
   state.wishlist.q = "";
-  state.wishlist.status = "all";
+  state.wishlist.status = "pending";
   state.wishlist.category = "all";
   state.wishlist.group_id = "";
   state.wishlist.rarity = "";
@@ -392,6 +405,7 @@ function resetWishlistFilters() {
 
 export function renderWishlistView() {
   const items = state.wishlist.items || [];
+  populateWishlistFilterSelects(items);
   const summary = computeWishlistSummary(items);
   const filterCounts = computeWishlistFilterCounts(items, state.wishlist);
   renderWishlistSummary(summary);
@@ -460,8 +474,8 @@ export function renderWishlistView() {
     container.className = "";
     container.innerHTML = `
       <div class="panel-card wishlist-empty-card">
-        <h3>Sin coincidencias con los filtros actuales</h3>
-        <p class="muted-text">Prueba quitando el filtro de texto, edición, estado o categoría.</p>
+        <h3>${state.wishlist.status === "pending" && !summary.pendingCards ? "¡Todas tus metas están cubiertas!" : "Sin coincidencias con los filtros actuales"}</h3>
+        <p class="muted-text">${state.wishlist.status === "pending" && !summary.pendingCards ? "Tus metas siguen activas y volverán a Pendientes si disminuyen tus copias." : "Prueba quitando el filtro de texto, edición, estado o categoría."}</p>
         <div style="margin-top:14px;">
           <button id="wishlist-empty-reset-btn" class="tonal-btn" type="button">Limpiar filtros</button>
         </div>
@@ -496,12 +510,37 @@ export function renderWishlistView() {
   }
 }
 
+function wishlistOwner() {
+  const cloud = window.HololiveCloudBackend;
+  return cloud?.isCloudMode() ? cloud.getCurrentUser()?.uid ?? "guest" : "local";
+}
+
+function replaceWishlistItems(items) {
+  const owner = wishlistOwner();
+  const previous = state.wishlist.items;
+  const completed = owner === lastWishlistOwner ? completedWishlistTransitions(previous, items) : [];
+  const reopened = owner === lastWishlistOwner && completedWishlistTransitions(items, previous).length > 0;
+  const changedOwner = owner !== lastWishlistOwner;
+  lastWishlistOwner = owner;
+  state.wishlist.items = items;
+  if (completed.length) {
+    const message = completed.length === 1
+      ? `Meta completada: ${completed[0].name}. Se conserva en Completadas.`
+      : `${completed.length} metas completadas. Se conservan en Completadas.`;
+    document.getElementById("wishlist-transition-status").textContent = message;
+  } else if (changedOwner || reopened) {
+    document.getElementById("wishlist-transition-status").textContent = "";
+  }
+}
+
 function upsertWishlistStateItem(updatedCard) {
   if (!updatedCard) return;
   const pid = Number(updatedCard.productId);
   const next = (state.wishlist.items || []).filter((c) => Number(c.productId) !== pid);
   if (updatedCard.isWishlist) next.push(updatedCard);
-  state.wishlist.items = next;
+  ++wishlistLoadSequence;
+  state.wishlist.isLoading = false;
+  replaceWishlistItems(next);
   populateWishlistFilterSelects(next);
   renderWishlistView();
 }
@@ -537,35 +576,8 @@ async function handleWishlistItemMutation(pid, fn) {
   }
 }
 
-async function cleanFulfilledWishlistItems() {
-  const items = state.wishlist.items || [];
-  const fulfilled = items.filter((c) => getWishlistProgress(c).isFulfilled);
-  if (!fulfilled.length || isCleaningFulfilled) return;
-
-  isCleaningFulfilled = true;
-  const cleanBtn = document.getElementById("wishlist-clean-fulfilled-btn");
-  if (cleanBtn) cleanBtn.disabled = true;
-  runtime.suppressCloudCardsReloadUntil = Date.now() + 1500;
-
-  try {
-    for (const card of fulfilled) {
-      await apiFetch(`/api/collection/${Number(card.productId)}`, {
-        method: "POST",
-        body: JSON.stringify({ isWishlist: false }),
-      });
-    }
-    await Promise.all([loadWishlist(), actions.loadKpis?.(), actions.loadEditions?.(), actions.loadCards?.()]);
-    showSnackbar(`${fulfilled.length} carta(s) completadas quitadas de tu Wishlist`);
-  } catch (err) {
-    showSnackbar(`Error limpiando completadas: ${err.message}`);
-  } finally {
-    isCleaningFulfilled = false;
-    if (cleanBtn) cleanBtn.disabled = false;
-  }
-}
-
 async function copyWishlistTextToClipboard() {
-  const filtered = filterAndSortWishlistItems(state.wishlist.items || [], state.wishlist);
+  const filtered = filterAndSortWishlistItems(state.wishlist.items || [], state.wishlist).filter(card => !getWishlistProgress(card).isFulfilled);
   const text = buildWishlistShareText(filtered);
   if (!text) {
     showSnackbar("No hay cartas en el listado actual para copiar");
@@ -612,17 +624,26 @@ function exportWishlistJson() {
   showSnackbar(`Exportadas ${items.length} cartas de Wishlist en JSON`);
 }
 
-export async function loadWishlist() {
+export async function loadWishlist(fresh = false) {
+  const sequence = ++wishlistLoadSequence;
+  const owner = wishlistOwner();
+  if (lastWishlistOwner !== null && owner !== lastWishlistOwner) {
+    replaceWishlistItems([]);
+    document.getElementById("wishlist-clear-status").textContent = "";
+  }
   state.wishlist.isLoading = true;
+  syncWishlistControls();
   if (!state.wishlist.items.length) renderWishlistView();
 
   try {
-    const items = await fetchAllWishlistItems();
-    state.wishlist.items = items;
+    const items = await fetchAllWishlistItems(fresh);
+    if (sequence !== wishlistLoadSequence || owner !== wishlistOwner()) return;
+    replaceWishlistItems(items);
     state.wishlist.isLoading = false;
     populateWishlistFilterSelects(items);
     renderWishlistView();
   } catch (err) {
+    if (sequence !== wishlistLoadSequence || owner !== wishlistOwner()) return;
     state.wishlist.isLoading = false;
     const container = document.getElementById("wishlist-items-container");
     if (container) {
@@ -632,9 +653,109 @@ export async function loadWishlist() {
   }
 }
 
+function closeClearWishlistDialog() {
+  if (clearExecuting) return;
+  ++clearRequest;
+  clearLoading = false;
+  clearSnapshot = null;
+  document.getElementById("wishlist-clear-dialog")?.close();
+  syncWishlistControls();
+}
+
+async function openClearWishlistDialog() {
+  if (clearLoading || !state.wishlist.items.length) return;
+  const modal = document.getElementById("wishlist-clear-dialog");
+  const owner = wishlistOwner();
+  const count = document.getElementById("wishlist-clear-confirm-count");
+  const confirm = document.getElementById("wishlist-clear-confirm-btn");
+  const request = ++clearRequest;
+  clearSnapshot = null;
+  clearLoading = true;
+  count.textContent = "Verificando todas tus metas…";
+  confirm.disabled = true;
+  modal.showModal();
+  document.getElementById("wishlist-clear-cancel-btn").focus();
+  syncWishlistControls();
+  try {
+    const goals = await apiFetch("/api/wishlist/clear", { cache: "no-store" });
+    if (request !== clearRequest) return;
+    if (owner !== wishlistOwner()) throw new Error("La sesión cambió.");
+    if (!Array.isArray(goals)) throw new Error("No se pudieron verificar las metas.");
+    clearSnapshot = { owner, goals };
+    count.textContent = goals.length
+      ? `Se desactivarán ${goals.length} ${goals.length === 1 ? "meta" : "metas"} activas, incluidas las completadas y las que no ves por los filtros.`
+      : "Tu Wishlist ya está vacía.";
+    confirm.disabled = goals.length === 0;
+  } catch (err) {
+    if (request !== clearRequest) return;
+    count.textContent = "No se pudieron verificar las metas. Cancela e inténtalo de nuevo.";
+  } finally {
+    if (request === clearRequest) {
+      clearLoading = false;
+      syncWishlistControls();
+    }
+  }
+}
+
+async function confirmClearWishlist() {
+  if (clearLoading || !clearSnapshot?.goals.length) return;
+  const { owner, goals } = clearSnapshot;
+  if (owner !== wishlistOwner()) {
+    closeClearWishlistDialog();
+    showSnackbar("La sesión cambió. Vuelve a confirmar el vaciado.");
+    return;
+  }
+  clearLoading = true;
+  clearExecuting = true;
+  const confirm = document.getElementById("wishlist-clear-confirm-btn");
+  const cancel = document.getElementById("wishlist-clear-cancel-btn");
+  const count = document.getElementById("wishlist-clear-confirm-count");
+  const feedback = document.getElementById("wishlist-clear-status");
+  confirm.disabled = true;
+  cancel.disabled = true;
+  count.textContent = "Desactivando las metas confirmadas…";
+  syncWishlistControls();
+  try {
+    const result = await apiFetch("/api/wishlist/clear", {
+      method: "POST",
+      body: JSON.stringify({ goals, owner: owner === "guest" || owner === "local" ? null : owner }),
+    });
+    if (!Array.isArray(result.cleared) || !Array.isArray(result.skipped) || !Array.isArray(result.failed)) throw new Error("Resultado incompleto.");
+    const { cleared, skipped, failed } = result;
+    if (cleared.length + skipped.length + failed.length !== goals.length) throw new Error("Resultado incompleto.");
+    feedback.textContent = `${cleared.length} ${cleared.length === 1 ? "meta desactivada" : "metas desactivadas"}.${skipped.length ? ` ${skipped.length} ${skipped.length === 1 ? "cambió y se conservó" : "cambiaron y se conservaron"}.` : ""}${failed.length ? ` ${failed.length} ${failed.length === 1 ? "no se pudo actualizar" : "no se pudieron actualizar"}.` : ""}${skipped.length || failed.length ? " Revisa la lista y vuelve a confirmar si quieres quitar las restantes." : ""}`;
+  } catch (err) {
+    feedback.textContent = "No se pudo confirmar el vaciado completo. Actualiza la lista y revisa las metas restantes antes de reintentar.";
+  } finally {
+    clearSnapshot = null;
+    clearLoading = false;
+    clearExecuting = false;
+    cancel.disabled = false;
+    closeClearWishlistDialog();
+    await Promise.allSettled([loadWishlist(true), actions.loadKpis?.(), actions.loadEditions?.(), actions.loadCards?.()]);
+    syncWishlistControls();
+  }
+}
+
 export function bindWishlistEvents() {
   if (eventsBound) return;
   eventsBound = true;
+  document.getElementById("wishlist-empty-all-btn")?.addEventListener("click", openClearWishlistDialog);
+  document.getElementById("wishlist-clear-confirm-btn")?.addEventListener("click", confirmClearWishlist);
+  document.getElementById("wishlist-clear-cancel-btn")?.addEventListener("click", closeClearWishlistDialog);
+  document.getElementById("wishlist-clear-dialog")?.addEventListener("keydown", event => {
+    if (event.key !== "Tab") return;
+    const buttons = [...event.currentTarget.querySelectorAll("button:not(:disabled)")];
+    const first = buttons[0], last = buttons.at(-1);
+    if (document.activeElement === (event.shiftKey ? first : last)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first)?.focus();
+    }
+  });
+  document.getElementById("wishlist-clear-dialog")?.addEventListener("cancel", event => {
+    event.preventDefault();
+    closeClearWishlistDialog();
+  });
 
   document.getElementById("wishlist-open-add-btn")?.addEventListener("click", openWishlistAddModal);
   document.getElementById("wishlist-open-pdf-btn")?.addEventListener("click", () => {
@@ -642,7 +763,11 @@ export function bindWishlistEvents() {
   });
   document.getElementById("wishlist-copy-text-btn")?.addEventListener("click", copyWishlistTextToClipboard);
   document.getElementById("wishlist-export-json-btn")?.addEventListener("click", exportWishlistJson);
-  document.getElementById("wishlist-clean-fulfilled-btn")?.addEventListener("click", cleanFulfilledWishlistItems);
+  document.getElementById("wishlist-show-fulfilled-btn")?.addEventListener("click", () => {
+    state.wishlist.status = "fulfilled";
+    state.wishlist.visibleLimit = PAGE_STEP;
+    renderWishlistView();
+  });
 
   document.getElementById("wishlist-filter-q")?.addEventListener("input", (e) => {
     const val = e.target.value;
@@ -763,11 +888,7 @@ export function bindWishlistEvents() {
         });
         if (updated) {
           const prog = getWishlistProgress(updated);
-          showSnackbar(
-            prog.isFulfilled
-              ? `✓ ¡Meta completada para ${updated.name} (${prog.owned}/${prog.target})!`
-              : `${updated.name}: ${prog.owned}/${prog.target} en colección`
-          );
+          if (!prog.isFulfilled) showSnackbar(`${updated.name}: ${prog.owned}/${prog.target} en colección`);
         }
         return updated;
       });

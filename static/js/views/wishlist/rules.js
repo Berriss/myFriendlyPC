@@ -1,38 +1,12 @@
 import { MAIN_GROUP_ORDER_RANK, WPDF_SECTIONS } from "../../core/constants.js";
 import { getDeckGroupCategory } from "../../core/formatters.js";
 
-export function classifyWishlistCategory(card) {
-  if (!card) return "main";
-  if (card.itemCategory === "sealed") return "sealed";
-  if (card.cardType === "Oshi Holomem") return "oshi";
-  if (card.cardType === "Cheer") return "cheer";
-  return "main";
-}
+import { classifyWishlistCategory, getCardUnitMarketUsd, getWishlistProgress } from "../../core/wishlist.js";
+export { classifyWishlistCategory, getCardUnitMarketUsd, getWishlistProgress } from "../../core/wishlist.js";
 
-export function getCardUnitMarketUsd(card) {
-  const raw = card?.marketPrice ?? card?.foilMarketPrice ?? 0;
-  const num = Number(raw);
-  return Number.isFinite(num) && num > 0 ? num : 0;
-}
-
-export function getWishlistProgress(card) {
-  const owned = Math.max(0, Number(card?.totalOwned || 0));
-  const target = Math.max(1, Number(card?.wishlistTargetQty || 1));
-  const covered = Math.min(owned, target);
-  const pending = Math.max(0, target - owned);
-  const isFulfilled = pending === 0;
-  const pct = Math.min(100, Math.round((covered / target) * 100));
-  const unitUsd = getCardUnitMarketUsd(card);
-
-  return {
-    owned,
-    target,
-    covered,
-    pending,
-    isFulfilled,
-    pct,
-    unitUsd,
-  };
+export function completedWishlistTransitions(previous, next) {
+  const pending = new Set(previous.filter(card => !getWishlistProgress(card).isFulfilled).map(card => Number(card.productId)));
+  return next.filter(card => pending.has(Number(card.productId)) && getWishlistProgress(card).isFulfilled);
 }
 
 function cardMatchesFilters(
@@ -208,7 +182,7 @@ function sortShareSectionItems(sectionId, items) {
 }
 
 export function buildWishlistShareText(items) {
-  const list = Array.isArray(items) ? items : [];
+  const list = Array.isArray(items) ? items.filter(card => !getWishlistProgress(card).isFulfilled) : [];
   if (!list.length) return "";
 
   const buckets = new Map(WPDF_SECTIONS.map((s) => [s.id, []]));
@@ -227,7 +201,7 @@ export function buildWishlistShareText(items) {
     const secLines = [`[${sec.label}]`];
     for (const card of secItems) {
       const prog = getWishlistProgress(card);
-      const qty = prog.pending > 0 ? prog.pending : prog.target;
+      const qty = prog.pending;
       totalNeeded += qty;
       const codePart = card.cardNumber ? `[${card.cardNumber}] ` : "";
       const rarityPart = card.rarity ? ` (${card.rarity})` : "";
@@ -235,9 +209,9 @@ export function buildWishlistShareText(items) {
         card.editionAbbr || card.editionName
           ? ` · ${card.editionAbbr || card.editionName}`
           : "";
-      const statusSuffix = prog.isFulfilled ? " ✓ Completa" : "";
+
       secLines.push(
-        `• ${qty}x ${codePart}${card.name}${rarityPart}${setPart}${statusSuffix}`
+        `• ${qty}x ${codePart}${card.name}${rarityPart}${setPart}`
       );
     }
     sectionBlocks.push(secLines.join("\n"));

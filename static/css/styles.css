@@ -19,6 +19,7 @@
   --md-sys-color-on-tertiary-container: #001f24;
 
   --md-sys-color-error: #ba1a1a;
+  --md-sys-color-on-error: #ffffff;
   --md-sys-color-error-container: #ffdad6;
   --md-sys-color-on-error-container: #410002;
 
@@ -113,6 +114,7 @@
   --md-sys-color-on-tertiary-container: #97f0ff;
 
   --md-sys-color-error: #ffb4ab;
+  --md-sys-color-on-error: #690005;
   --md-sys-color-error-container: #93000a;
   --md-sys-color-on-error-container: #ffdad6;
 
@@ -13787,4 +13789,98 @@ body:has(#card-modal-backdrop[open]) { overflow: hidden; }
   .detail-effects { grid-column: 1 / -1; }
   .detail-effects article { padding: 12px; }
   #modal-body-content .form-grid-3 { grid-template-columns: 1fr; }
+}
+
+/* Wishlist PDF HOCG-012 */
+body:has(#wishlist-pdf-modal[open]) { overflow: hidden; }
+#wishlist-pdf-modal {
+  margin: 0; border: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+  color: var(--md-sys-color-on-surface); overflow: hidden;
+}
+#wishlist-pdf-modal::backdrop { background: transparent; }
+#wishlist-pdf-modal .modal-sheet { max-height: 94dvh; }
+#wishlist-pdf-modal .modal-body { overscroll-behavior: contain; }
+#wishlist-pdf-modal .wpdf-checklist { max-height: none; overflow: visible; padding-right: 0; }
+#wishlist-pdf-modal :is(button, input[type=number], input[type=text], input[type=search], summary) { min-height: 44px; }
+#wishlist-pdf-modal :focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 2px; }
+.wpdf-meta-settings { margin-bottom: 10px; }
+.wpdf-meta-settings summary { cursor: pointer; line-height: 44px; font-size: .86rem; font-weight: 700; color: var(--md-sys-color-primary); }
+#wishlist-pdf-modal button:disabled { opacity: .55; cursor: not-allowed; }
+.wpdf-mass-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.wpdf-mass-actions button { font-size: .85rem; }
+.wpdf-checklist-group-title { padding: 8px 12px; border-color: var(--md-sys-color-primary); color: var(--md-sys-color-primary); }
+.wpdf-check-row { padding: 12px; gap: 12px; border-radius: 16px; align-items: flex-start; }
+.wpdf-check-label input[type=checkbox] { width: 22px; height: 22px; flex: 0 0 22px; accent-color: var(--md-sys-color-primary); }
+.wpdf-check-label .trade-item-thumb { width: 65px; height: 91px; object-fit: contain; border-radius: 7px; }
+.wpdf-check-meta { gap: 5px; overflow-wrap: anywhere; }
+.wpdf-check-meta strong { font-size: 1rem; line-height: 1.3; }
+.wpdf-row-progress { font-size: .84rem; font-weight: 750; color: var(--md-sys-color-primary); }
+.wpdf-check-row.is-selected .wpdf-row-progress { color: var(--md-sys-color-on-primary-container); }
+.wpdf-row-qty { align-self: center; display: grid; grid-template-columns: 44px 52px 44px; gap: 4px; }
+.wpdf-qty-label { grid-column: 1/-1; text-align: center; font-size: .76rem; font-weight: 700; }
+.wpdf-row-qty .step-btn { min-width: 44px; min-height: 44px; }
+.wpdf-effect-detail { flex: 1 0 100%; min-width: 0; border-top: 1px solid var(--md-sys-color-outline-variant); }
+.wpdf-effect-detail summary { cursor: pointer; font-weight: 650; line-height: 44px; color: var(--md-sys-color-primary); }
+.wpdf-effect-detail .detail-effects p { white-space: pre-wrap; line-height: 1.5; overflow-wrap: anywhere; }
+.wpdf-effect-detail .detail-effects article { color: var(--md-sys-color-on-surface); background: var(--md-sys-color-surface-container-lowest); }
+.wpdf-effect-detail .detail-effects article i { background: var(--ink); width: 15px; height: 15px; border: 1px solid currentColor; border-radius: 50%; flex-shrink: 0; }
+.wpdf-effect-detail .detail-effects .detail-bonus { color: var(--md-sys-color-on-surface); }
+#wpdf-preview-sheet .wpdf-card-code { white-space: normal; overflow-wrap: anywhere; }
+#wpdf-preview-sheet .wpdf-sheet-title { overflow-wrap: anywhere; }
+@media (max-width: 750px) {
+  #wishlist-pdf-modal { padding: 7px; }
+  #wishlist-pdf-modal .modal-sheet { max-height: 96dvh; }
+  #wishlist-pdf-modal .modal-header, #wishlist-pdf-modal .modal-body, #wishlist-pdf-modal .modal-footer-bar { padding: 10px; }
+  #wishlist-pdf-modal .modal-footer-bar { gap: 6px; }
+  #wpdf-selection-summary { flex: 1 0 100%; }
+  #wishlist-pdf-modal .modal-footer-bar button { flex: 1; padding-inline: 10px; font-size: .8rem; }
+  .wpdf-step-bar { gap: 8px; }
+  .wpdf-mass-actions button:first-child { flex: 1 0 100%; }
+  .wpdf-mass-actions button { flex: 1; }
+  .wpdf-check-row { gap: 8px; padding: 10px; }
+  .wpdf-check-label { flex: 1 0 100%; }
+  .wpdf-row-qty { margin-left: auto; }
+  #wpdf-preview-sheet .wpdf-sheet { padding: 10px; }
+  #wpdf-preview-sheet .wpdf-sheet-header { flex-wrap: wrap; }
+  #wpdf-preview-sheet .wpdf-cards-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,90px),min(100%,145px))); }
+}
+
+.wishlist-transition-status { color: var(--md-sys-color-primary); font-weight: 700; margin: 8px 0; }
+.wishlist-transition-status:empty { margin: 0; }
+
+.wishlist-clear-panel {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(240px,42%);
+  gap: 12px; align-items: center; margin: 14px 0; padding: 18px;
+  border: 2px solid var(--md-sys-color-error);
+  border-radius: 16px; background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+}
+.wishlist-clear-panel h3 { margin: 0 0 5px; font-size: 1.12rem; }
+.wishlist-clear-panel p { margin: 0; line-height: 1.45; }
+.wishlist-clear-panel #wishlist-clear-status { grid-column: 1/-1; font-weight: 700; }
+#wishlist-clear-status:empty { display: none; }
+.wishlist-empty-all-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 60px; width: 100%; border: 2px solid var(--md-sys-color-error); border-radius: 12px;
+  padding: 12px 20px; background: var(--md-sys-color-error); color: var(--md-sys-color-on-error);
+  font: inherit; font-size: 1.08rem; font-weight: 800; cursor: pointer;
+}
+.wishlist-empty-all-btn svg { width: 24px; height: 24px; flex-shrink: 0; }
+.wishlist-empty-all-btn:disabled { opacity: .55; cursor: not-allowed; }
+.wishlist-empty-all-btn:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 3px; }
+.wishlist-clear-dialog {
+  box-sizing: border-box; width: min(92vw,500px); max-height: 90dvh; overflow-y: auto;
+  margin: auto; padding: 24px; border: 1px solid var(--md-sys-color-outline);
+  border-radius: 16px; background: var(--md-sys-color-surface-container-lowest);
+  color: var(--md-sys-color-on-surface); box-shadow: var(--md-elev-3);
+}
+.wishlist-clear-dialog::backdrop { background: #0009; }
+.wishlist-clear-dialog h2 { margin: 0 0 12px; }
+.wishlist-clear-dialog p { margin: 0 0 14px; line-height: 1.5; }
+.wishlist-clear-dialog-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.wishlist-clear-dialog-actions button { flex: 1; min-height: 48px; }
+@media (max-width: 750px) {
+  .wishlist-clear-panel { grid-template-columns: 1fr; padding: 14px; }
+  .wishlist-clear-dialog { padding: 18px; }
 }

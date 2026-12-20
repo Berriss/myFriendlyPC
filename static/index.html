@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Hololive OCG Tracker — Colección &amp; Catálogo</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <link rel="stylesheet" href="/css/styles.css?v=20261219-6" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261219-9" />
 </head>
 <body>
   <div class="app-shell">
@@ -461,6 +461,18 @@
           </div>
         </div>
 
+        <section class="wishlist-clear-panel" aria-labelledby="wishlist-clear-heading">
+          <div>
+            <h3 id="wishlist-clear-heading">Gestionar todas mis metas</h3>
+            <p>Si quieres comenzar de nuevo, puedes desactivar toda tu Wishlist.</p>
+          </div>
+          <button id="wishlist-empty-all-btn" class="wishlist-empty-all-btn" type="button" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-4l-1-1h-4L9 4H5v2h14V4z"/></svg>
+            <span>Vaciar Wishlist</span>
+          </button>
+          <p id="wishlist-clear-status" role="status" aria-live="polite"></p>
+        </section>
+
         <section id="wishlist-spotlight-actions" class="wishlist-spotlight-grid" aria-label="Acciones principales de Wishlist">
           <div class="wishlist-action-panel is-add">
             <div class="wishlist-action-copy">
@@ -480,9 +492,10 @@
 
         <section id="wishlist-summary-strip" class="wishlist-summary-strip" aria-label="Resumen de Wishlist"></section>
 
+        <p id="wishlist-transition-status" role="status" aria-live="polite" class="wishlist-transition-status"></p>
         <div id="wishlist-fulfilled-banner" class="wishlist-fulfilled-banner hidden">
           <div id="wishlist-fulfilled-text"></div>
-          <button id="wishlist-clean-fulfilled-btn" class="tonal-btn compact-action-btn" type="button">✓ Limpiar completadas</button>
+          <button id="wishlist-show-fulfilled-btn" class="tonal-btn compact-action-btn" type="button">Ver completadas</button>
         </div>
 
         <section class="toolbar-card wishlist-toolbar-card">
@@ -534,8 +547,8 @@
 
           <div class="wishlist-chips-bar">
             <div class="chip-row" id="wishlist-status-chips" role="group" aria-label="Estado de meta">
-              <button class="filter-chip active" data-wish-status="all" type="button">Todas <span class="chip-count">0</span></button>
-              <button class="filter-chip" data-wish-status="pending" type="button">Pendientes <span class="chip-count">0</span></button>
+              <button class="filter-chip active" data-wish-status="pending" type="button">Pendientes <span class="chip-count">0</span></button>
+              <button class="filter-chip" data-wish-status="all" type="button">Todas <span class="chip-count">0</span></button>
               <button class="filter-chip" data-wish-status="fulfilled" type="button">Completadas <span class="chip-count">0</span></button>
             </div>
             <div class="chip-row" id="wishlist-category-chips" role="group" aria-label="Categoría en Wishlist">
@@ -2141,7 +2154,7 @@
   </div>
 
   <!-- Selective Wishlist PDF Export Modal -->
-  <div id="wishlist-pdf-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="wpdf-modal-title">
+  <dialog id="wishlist-pdf-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="wpdf-modal-title">
     <div class="modal-sheet modal-sheet-wide">
       <div class="modal-header">
         <div>
@@ -2155,39 +2168,45 @@
       <div class="modal-body">
         <div class="wpdf-step-bar">
           <div class="segmented-view" id="wpdf-step-switch" role="group" aria-label="Pasos de exportación PDF">
-            <button class="seg-btn active" data-wpdf-step="select" type="button">1. Seleccionar cartas y cantidades</button>
-            <button class="seg-btn" data-wpdf-step="preview" type="button">2. Vista previa (Formato Mazo)</button>
+            <button class="seg-btn active" data-wpdf-step="select" type="button">Selección</button>
+            <button class="seg-btn" data-wpdf-step="preview" type="button">Vista previa</button>
           </div>
-          <span class="muted-text" style="font-size:0.8rem;">Sin precios · Solo imagen, código y cantidad buscada</span>
+          <span class="muted-text" style="font-size:0.8rem;"><strong id="wpdf-pending-summary" aria-live="polite"></strong></span>
         </div>
 
         <div id="wpdf-select-pane">
-          <div class="wpdf-meta-grid">
-            <div class="field-group">
-              <label for="wpdf-title-input">Título del listado</label>
-              <input id="wpdf-title-input" type="text" maxlength="100" value="Busco / Wishlist — Hololive OCG" placeholder="Ej: Busco cartas hBP01 / Compro o cambio" />
+          <details class="wpdf-meta-settings">
+            <summary>Título y nota del PDF</summary>
+            <div class="wpdf-meta-grid">
+              <div class="field-group">
+                <label for="wpdf-title-input">Título del listado</label>
+                <input id="wpdf-title-input" type="text" maxlength="100" value="Busco / Wishlist — Hololive OCG" placeholder="Ej: Busco cartas hBP01 / Compro o cambio" />
+              </div>
+              <div class="field-group">
+                <label for="wpdf-contact-input">Nota o contacto (opcional)</label>
+                <input id="wpdf-contact-input" type="text" maxlength="140" placeholder="Ej: @usuario · Entrega metro / envío" />
+              </div>
             </div>
-            <div class="field-group">
-              <label for="wpdf-contact-input">Nota o contacto (opcional)</label>
-              <input id="wpdf-contact-input" type="text" maxlength="140" placeholder="Ej: @usuario · Entrega metro / envío" />
-            </div>
-          </div>
+          </details>
 
           <div class="wpdf-select-toolbar">
             <div class="collection-binder-inputs" style="margin-bottom:8px;">
               <div class="search-field">
                 <svg viewBox="0 0 24 24" class="search-icon"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-                <input id="wpdf-search-input" type="search" placeholder="Filtrar tu wishlist por nombre, código o set..." autocomplete="off" />
+                <input id="wpdf-search-input" aria-label="Buscar cartas pendientes" type="search" placeholder="Buscar por nombre, código o edición" autocomplete="off" />
               </div>
+            </div>
+            <div class="wpdf-mass-actions">
+              <button id="wpdf-select-all-btn" class="filled-btn" type="button">Seleccionar todas las pendientes</button>
               <button id="wpdf-select-visible-btn" class="outlined-btn" type="button">Seleccionar visibles</button>
               <button id="wpdf-clear-selection-btn" class="text-btn" type="button">Limpiar selección</button>
             </div>
             <div class="chip-row" id="wpdf-cat-chips">
-              <button class="filter-chip active" data-wpdf-cat="all" type="button">Todas</button>
-              <button class="filter-chip" data-wpdf-cat="oshi" type="button">Oshi</button>
-              <button class="filter-chip" data-wpdf-cat="main" type="button">Cartas (Holomem &amp; Support)</button>
-              <button class="filter-chip" data-wpdf-cat="cheer" type="button">Cheer</button>
-              <button class="filter-chip" data-wpdf-cat="sealed" type="button">Sellados</button>
+              <button class="filter-chip active" data-wpdf-cat="all" type="button">Todas <span>0</span></button>
+              <button class="filter-chip" data-wpdf-cat="oshi" type="button">Oshi <span>0</span></button>
+              <button class="filter-chip" data-wpdf-cat="main" type="button">Cartas (Holomem &amp; Support) <span>0</span></button>
+              <button class="filter-chip" data-wpdf-cat="cheer" type="button">Cheer <span>0</span></button>
+              <button class="filter-chip" data-wpdf-cat="sealed" type="button">Sellados <span>0</span></button>
             </div>
           </div>
 
@@ -2196,19 +2215,29 @@
 
         <div id="wpdf-preview-pane" class="hidden">
           <p class="muted-text" style="margin:0 0 12px;font-size:0.84rem;">
-            Vista exacta del PDF (sin precios, ordenado por <strong>Oshi</strong>, <strong>Cartas</strong> y <strong>Cheer</strong>). Al exportar elige <strong>Guardar como PDF</strong> en el diálogo de impresión.
+            Revisa las cartas y cantidades por página. El PDF incluye las imágenes, la identificación y las copias buscadas.
           </p>
           <div id="wpdf-preview-sheet" class="wpdf-preview-stage"></div>
         </div>
       </div>
       <div class="modal-footer-bar">
-        <span id="wpdf-selection-summary" class="muted-text" style="margin-right:auto;font-weight:700;">0 cartas seleccionadas · 0 copias</span>
+        <span id="wpdf-selection-summary" aria-live="polite" class="muted-text" style="margin-right:auto;font-weight:700;">0 cartas seleccionadas · 0 copias</span>
         <button id="wpdf-cancel-btn" class="outlined-btn" type="button">Cancelar</button>
         <button id="wpdf-toggle-step-btn" class="tonal-btn" type="button">Ver vista previa</button>
         <button id="wpdf-export-btn" class="filled-btn" type="button" disabled>📄 Exportar / Guardar PDF</button>
       </div>
     </div>
-  </div>
+  </dialog>
+
+  <dialog id="wishlist-clear-dialog" class="wishlist-clear-dialog" aria-labelledby="wishlist-clear-confirm-title" aria-describedby="wishlist-clear-confirm-count wishlist-clear-confirm-scope">
+    <h2 id="wishlist-clear-confirm-title">¿Vaciar toda tu Wishlist?</h2>
+    <p id="wishlist-clear-confirm-count" role="status"></p>
+    <p id="wishlist-clear-confirm-scope">Solo se desactivarán las metas confirmadas. Tus copias, favoritos, notas, condiciones y precios de compra se conservan.</p>
+    <div class="wishlist-clear-dialog-actions">
+      <button id="wishlist-clear-cancel-btn" class="outlined-btn" type="button" autofocus>Cancelar</button>
+      <button id="wishlist-clear-confirm-btn" class="wishlist-empty-all-btn" type="button" disabled>Vaciar Wishlist</button>
+    </div>
+  </dialog>
 
   <!-- Wishlist Quick-Add Search Modal -->
   <div id="wishlist-add-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="wishlist-add-modal-title">
@@ -2262,7 +2291,7 @@
   <div id="wishlist-pdf-print-root" class="wpdf-print-root" aria-hidden="true"></div>
 
   <script src="/js/firebase-config.js?v=20261219-1"></script>
-  <script src="/js/firebase-cloud.js?v=20261219-5"></script>
-  <script type="module" src="/js/main.js?v=20261219-6"></script>
+  <script src="/js/firebase-cloud.js?v=20261219-9"></script>
+  <script type="module" src="/js/main.js?v=20261219-9"></script>
 </body>
 </html>
