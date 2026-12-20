@@ -1,0 +1,41 @@
+name: Consolidate Daily Capture Feedback (→ Firestore Snapshots)
+
+on:
+  schedule:
+    # Run once daily at 04:00 UTC to consolidate pending anonymized fingerprints
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+
+jobs:
+  consolidate-capture-feedback:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: 'scripts/requirements-sync.txt'
+
+      - name: Install sync dependencies
+        run: python -m pip install --upgrade pip && pip install -r scripts/requirements-sync.txt
+
+      - name: Verify Firebase Service Account secret
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::error::Falta el secreto FIREBASE_SERVICE_ACCOUNT en GitHub (Settings -> Secrets and variables -> Actions)."
+            exit 1
+          fi
+
+      - name: Consolidate pending captureFeedback into versioned snapshots
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FIREBASE_PROJECT_ID: hololive-ocg-tracker-sb
+        run: python3 scripts/consolidate_capture_feedback.py

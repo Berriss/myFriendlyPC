@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { classifyCaptureArt, decodeFixtureQuantity, DIGITS, buildCaptureDraft,
   detectOfficialCaptureSlots, normalizeGlyph, compareQuantityGlyph, extractQuantityMask, readCaptureQuantity,
-  isValidCaptureQuantity, nextMissingCaptureQuantity } from "../static/js/views/decks/capture-rules.js";
+  readTopRightQuantity, isValidCaptureQuantity, nextMissingCaptureQuantity } from "../static/js/views/decks/capture-rules.js";
 const refs=JSON.parse(fs.readFileSync(new URL("../static/data/capture_pilot_refs.json",import.meta.url))).references;
 const reference=(region,code)=>refs.find(r=>r.region===region&&r.code===code);
 test("synthetic visual matching distinguishes printing ambiguity and region",()=>{
@@ -157,4 +157,51 @@ test("Pass 2 fallback detects low-resolution (~500px wide) light-background grid
   paintRect(pdata,pw,60,40,840,70,[40,70,120]);
   paintRect(pdata,pw,80,140,220,340,[140,100,180]);
   assert.deepEqual(detectOfficialCaptureSlots({width:pw,height:ph,data:pdata}),[]);
+});
+function drawPixelPattern(data,width,ox,oy,rows,scale=2,[r,g,b]=[255,255,255]){
+  for(let y=0;y<rows.length;y++)for(let x=0;x<rows[y].length;x++){
+    if(rows[y][x]==="1")paintRect(data,width,ox+x*scale,oy+y*scale,scale,scale,[r,g,b]);
+  }
+}
+test("top-right xN reader extracts x4, x8, x20 on dark background and abstains on ambiguity",()=>{
+  const mkTemplate=q=>{
+    const rows=String(q).split("").map(d=>DIGITS[Number(d)]);
+    const mask=[];
+    for(let y=0;y<5;y++){
+      const line=[];
+      for(let d=0;d<rows.length;d++){
+        if(d>0)line.push(0);
+        for(let x=0;x<3;x++)line.push(Number(rows[d][y*3+x]));
+      }
+      mask.push(line);
+    }
+    return {quantity:q,descriptor:normalizeGlyph(mask)};
+  };
+  const templates=[1,4,8,20].map(mkTemplate);
+  const xGlyph=["101","010","010","010","101"];
+  const mkCard=numStr=>{
+    const width=140,height=200,data=new Uint8ClampedArray(width*height*4);
+    paintRect(data,width,0,0,width,height,[180,180,180]);
+    // Dark top-right badge backing
+    paintRect(data,width,72,6,64,34,[20,25,35]);
+    drawPixelPattern(data,width,80,16,xGlyph,2);
+    let cx=90;
+    for(const ch of numStr){
+      const d=DIGITS[Number(ch)];
+      const rows=[d.slice(0,3),d.slice(3,6),d.slice(6,9),d.slice(9,12),d.slice(12,15)];
+      drawPixelPattern(data,width,cx,16,rows,2);
+      cx+=8;
+    }
+    return {width,height,data};
+  };
+  const rect={x:0,y:0,w:140,h:200};
+  assert.equal(readTopRightQuantity(mkCard("4"),rect,templates)?.quantity,4);
+  assert.equal(readTopRightQuantity(mkCard("8"),rect,templates)?.quantity,8);
+  assert.equal(readTopRightQuantity(mkCard("20"),rect,templates)?.quantity,20);
+  // Ambiguous duplicate descriptor must abstain (return null)
+  const dupTemplates=[...templates,{quantity:9,descriptor:templates.find(t=>t.quantity===8).descriptor}];
+  assert.equal(readTopRightQuantity(mkCard("8"),rect,dupTemplates),null);
+  // Plain card without dark top-right badge must abstain
+  const plain={width:140,height:200,data:new Uint8ClampedArray(140*200*4).fill(220)};
+  assert.equal(readTopRightQuantity(plain,rect,templates),null);
 });

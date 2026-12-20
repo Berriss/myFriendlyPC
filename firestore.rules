@@ -103,6 +103,36 @@ service cloud.firestore {
     //   - createdAt: string (required, length <= 64, immutable on update)
     //   - updatedAt: string (required, length <= 64)
     //
+    // Collection: captureFeedback
+    // Document ID: {docId}
+    // Access:
+    //   - create: Registered (non-anonymous) authenticated users only
+    //     (isRegisteredUser()). Zero PII, zero images/URLs allowed.
+    //   - read, update, delete: Admin-only (isAdmin()).
+    // Fields (exact schema enforced via hasOnlyAllowedFields + hasRequiredFields):
+    //   - descriptor16x8: string (required, length 1..=1024, base64/base64url chars only, immutable on update)
+    //   - cardNumber: string (required, length 1..=32, immutable on update)
+    //   - zone: string (required, one of ['oshi', 'main', 'cheer'], immutable on update)
+    //   - region: string (required, one of ['en', 'jp'], immutable on update)
+    //   - pass: string (required, one of ['pass1', 'pass2'], immutable on update)
+    //   - dayKey: string (required, YYYY-MM-DD, immutable on update)
+    //   - status: string (required, must be 'pending' on create; one of ['pending', 'approved', 'rejected', 'processed', 'archived'] on update)
+    //   - createdAt: string (ISO, length 1..=64) | timestamp (required, immutable on update)
+    //
+    // Collection: captureKnowledgeSnapshots
+    // Document ID: {snapshotId}
+    // Access:
+    //   - read: Public read-only (allow read: if true) for guest and signed-in clients.
+    //   - create, update, delete: Admin-only (isAdmin()).
+    // Fields:
+    //   - version: string (length 1..=64) | int (1..=1000000) (required, immutable on update)
+    //   - dayKey: string (required, YYYY-MM-DD, immutable on update)
+    //   - status: string (required, one of ['active', 'archived', 'rolled_back'])
+    //   - entryCount: int (optional, 0..=1000000)
+    //   - notes: string (optional, length 0..=1000)
+    //   - createdAt: string (ISO, length 1..=64) | timestamp (required, immutable on update)
+    //   - rolledBackFrom: string (length 1..=64) | int (1..=1000000) | null (optional)
+    //
     // ===============================================================
 
     // ===============================================================
@@ -121,6 +151,30 @@ service cloud.firestore {
       return isAuthenticated() &&
         request.auth.token.email_verified == true &&
         request.auth.token.email == 'sebastianberr@gmail.com';
+    }
+
+    function isRegisteredUser() {
+      return isAuthenticated() &&
+        'firebase' in request.auth.token &&
+        request.auth.token.firebase is map &&
+        'sign_in_provider' in request.auth.token.firebase &&
+        request.auth.token.firebase.sign_in_provider is string &&
+        request.auth.token.firebase.sign_in_provider != '' &&
+        request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    function isValidDayKey(val) {
+      return val is string &&
+        val.size() == 10 &&
+        val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidIsoOrTimestamp(val) {
+      return val is timestamp ||
+        (val is string &&
+          val.size() >= 1 &&
+          val.size() <= 64 &&
+          val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?(Z|[+-][0-9]{2}:[0-9]{2})?)?$'));
     }
 
     function hasRequiredFields(fields) {
@@ -352,6 +406,66 @@ service cloud.firestore {
         isBoundedString(data.updatedAt, 0, 64);
     }
 
+    function isValidCaptureFeedback(data) {
+      let allowedFields = [
+        'descriptor16x8',
+        'cardNumber',
+        'zone',
+        'region',
+        'pass',
+        'dayKey',
+        'status',
+        'createdAt'
+      ];
+      let requiredFields = allowedFields;
+      return hasOnlyAllowedFields(allowedFields) &&
+        hasRequiredFields(requiredFields) &&
+        isBoundedString(data.descriptor16x8, 1, 1024) &&
+        data.descriptor16x8.matches('^[A-Za-z0-9+/=_-]+$') &&
+        isBoundedString(data.cardNumber, 1, 32) &&
+        data.zone is string &&
+        data.zone in ['oshi', 'main', 'cheer'] &&
+        data.region is string &&
+        data.region in ['en', 'jp'] &&
+        data.pass is string &&
+        data.pass in ['pass1', 'pass2'] &&
+        isValidDayKey(data.dayKey) &&
+        data.status is string &&
+        data.status in ['pending', 'approved', 'rejected', 'processed', 'archived'] &&
+        isValidIsoOrTimestamp(data.createdAt);
+    }
+
+    function isValidCaptureKnowledgeSnapshot(data) {
+      let allowedFields = [
+        'version',
+        'dayKey',
+        'status',
+        'entryCount',
+        'notes',
+        'createdAt',
+        'rolledBackFrom'
+      ];
+      let requiredFields = [
+        'version',
+        'dayKey',
+        'status',
+        'createdAt'
+      ];
+      return hasOnlyAllowedFields(allowedFields) &&
+        hasRequiredFields(requiredFields) &&
+        (isBoundedString(data.version, 1, 64) || isIntInRange(data.version, 1, 1000000)) &&
+        isValidDayKey(data.dayKey) &&
+        data.status is string &&
+        data.status in ['active', 'archived', 'rolled_back'] &&
+        (!('entryCount' in data) || isIntInRange(data.entryCount, 0, 1000000)) &&
+        (!('notes' in data) || isBoundedString(data.notes, 0, 1000)) &&
+        isValidIsoOrTimestamp(data.createdAt) &&
+        (!('rolledBackFrom' in data) ||
+          data.rolledBackFrom == null ||
+          isBoundedString(data.rolledBackFrom, 1, 64) ||
+          isIntInRange(data.rolledBackFrom, 1, 1000000));
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -411,6 +525,36 @@ service cloud.firestore {
       allow update: if isAdmin() &&
         isValidDeckPreset(request.resource.data) &&
         areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if isAdmin();
+    }
+
+    // Capture Importer global knowledge feedback (non-anonymous create; admin-only moderation)
+    match /captureFeedback/{docId} {
+      allow create: if isRegisteredUser() &&
+        isValidCaptureFeedback(request.resource.data) &&
+        request.resource.data.status == 'pending';
+      allow read, delete: if isAdmin();
+      allow update: if isAdmin() &&
+        isValidCaptureFeedback(request.resource.data) &&
+        areImmutableFieldsUnchanged([
+          'descriptor16x8',
+          'cardNumber',
+          'zone',
+          'region',
+          'pass',
+          'dayKey',
+          'createdAt'
+        ]);
+    }
+
+    // Capture Importer global knowledge snapshot metadata (public read; admin-only writes)
+    match /captureKnowledgeSnapshots/{snapshotId} {
+      allow read: if true;
+      allow create: if isAdmin() &&
+        isValidCaptureKnowledgeSnapshot(request.resource.data);
+      allow update: if isAdmin() &&
+        isValidCaptureKnowledgeSnapshot(request.resource.data) &&
+        areImmutableFieldsUnchanged(['version', 'dayKey', 'createdAt']);
       allow delete: if isAdmin();
     }
 

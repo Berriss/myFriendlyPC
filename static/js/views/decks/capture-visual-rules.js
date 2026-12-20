@@ -1,8 +1,8 @@
 // Experimental, fixed thresholds declared before the three-image evaluation.
 // The comparison proposes a manually labelled identity, never an impression.
 export const VISUAL_LIMITS = Object.freeze({
-  width: 32,
-  height: 16,
+  width: 16,
+  height: 8,
   maxColorDistance: .11,
   minStructure: .70,
   minScoreMargin: .045,
@@ -35,6 +35,17 @@ export function proposedArtRect(card) {
   return {
     x: card.x + card.w * .12,
     y: card.y + card.h * .18,
+    w: card.w * .76,
+    h: card.h * .25,
+  };
+}
+
+// Slightly lower fallback band used only on Pass-2 grids when the primary band
+// returns "unknown" (helps dodge upper-band PROXY watermarks).
+export function proposedAltArtRect(card) {
+  return {
+    x: card.x + card.w * .12,
+    y: card.y + card.h * .26,
     w: card.w * .76,
     h: card.h * .25,
   };
@@ -155,7 +166,7 @@ export function prepareCaptureArtIndex(rawIndex) {
 export function matchCropAgainstArtIndex(
   queryDescriptor,
   preparedEntries,
-  { zone = null, topK = 3, prefilterLimit = 40, allowFallbackRetry = false } = {}
+  { zone = null, topK = 3, prefilterLimit = 40, allowFallbackRetry = false, altQueryDescriptor = null } = {}
 ) {
   const size = VISUAL_LIMITS.width * VISUAL_LIMITS.height * 3;
   if (queryDescriptor?.length !== size) throw Error("Descriptor visual inválido.");
@@ -216,6 +227,61 @@ export function matchCropAgainstArtIndex(
   } else if (allowFallbackRetry && best.colorDistance <= 0.21 && best.structure >= 0.45) {
     // Bounded fallback retry for watermarked/cropped Pass-2 grids: always "medium" for manual review.
     confidence = "medium";
+  } else if (allowFallbackRetry && altQueryDescriptor) {
+    const altRes = matchCropAgainstArtIndex(altQueryDescriptor, preparedEntries, {
+      zone,
+      topK,
+      prefilterLimit,
+      allowFallbackRetry: false,
+      altQueryDescriptor: null,
+    });
+    if (altRes.confidence !== "unknown") {
+      // Lower-band retry recovery is always labeled "medium" for manual review, never "high".
+      return { ...altRes, confidence: "medium", usedAltBand: true };
+    }
   }
   return { confidence, candidates, margin };
+}
+
+export const CONTEXT_COLOR_BONUS = 0.025;
+
+// Small tie-break bonus for medium/unknown Top-3 candidates that share color with the
+// detected Oshi / predominant deck color. Never invents a match from zero similarity.
+export function rerankMatchWithDeckContext(match, contextColors, colorsByCardNumber) {
+  if (!match || match.confidence === "high" || !Array.isArray(match.candidates) || match.candidates.length < 2) {
+    return match;
+  }
+  const targetColors = contextColors instanceof Set
+    ? contextColors
+    : new Set(Array.isArray(contextColors) ? contextColors.map(c => String(c || "").trim().toLowerCase()).filter(Boolean) : []);
+  if (!targetColors.size || !colorsByCardNumber) return match;
+
+  const getColors = cardNumber => {
+    const raw = colorsByCardNumber instanceof Map
+      ? colorsByCardNumber.get(cardNumber)
+      : colorsByCardNumber[cardNumber];
+    if (!raw) return [];
+    return String(raw)
+      .split(/[;,/|]+/)
+      .map(s => s.trim().toLowerCase())
+      .filter(Boolean);
+  };
+
+  const reranked = match.candidates
+    .map(cand => {
+      const sharesColor = getColors(cand.cardNumber).some(c => targetColors.has(c));
+      const bonus = sharesColor && cand.structure >= 0.35 ? CONTEXT_COLOR_BONUS : 0;
+      return {
+        ...cand,
+        contextBonus: bonus,
+        adjustedScore: cand.score - bonus,
+      };
+    })
+    .sort((a, b) => a.adjustedScore - b.adjustedScore);
+
+  return {
+    ...match,
+    candidates: reranked,
+    contextReranked: reranked.some(c => c.contextBonus > 0),
+  };
 }

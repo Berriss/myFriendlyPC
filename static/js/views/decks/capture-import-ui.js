@@ -10,10 +10,19 @@ import { bindRealCaptureComparison, resetRealCaptureComparison, captureSourceId,
 import {
   validateVisualImageFile,
   proposedArtRect,
+  proposedAltArtRect,
   describeVisualCrop,
   prepareCaptureArtIndex,
   matchCropAgainstArtIndex,
+  rerankMatchWithDeckContext,
+  decodeBase64Descriptor,
 } from "./capture-visual-rules.js";
+import {
+  encodeDescriptor16x8ToBase64,
+  loadLearnedDescriptors,
+  saveLearnedDescriptors,
+  submitCaptureFeedbackBatch,
+} from "./capture-feedback.js";
 
 const $ = id => document.getElementById(id);
 const labels = { oshi: "Oshi", main: "Principal", cheer: "Cheer" };
@@ -35,6 +44,7 @@ let artIndexPromise = null;
 let artIndexEntries = null;
 let cardNamesPromise = null;
 let cardNamesByNumber = new Map();
+let cardColorsByNumber = new Map();
 
 const CONFIDENCE_LABELS = {
   high: "Segura",
@@ -58,12 +68,17 @@ async function loadCardNamesMap() {
         for (const pg of pages) if (Array.isArray(pg?.items)) all.push(...pg.items);
       }
       const map = new Map();
+      const colorMap = new Map();
       for (const c of all) {
         if (c?.cardNumber && !map.has(c.cardNumber)) {
           map.set(c.cardNumber, String(c.name || "").replace(/\s*\([^)]*\)\s*$/, "").trim());
         }
+        if (c?.cardNumber && c.color && !colorMap.has(c.cardNumber)) {
+          colorMap.set(c.cardNumber, String(c.color).trim());
+        }
       }
       cardNamesByNumber = map;
+      cardColorsByNumber = colorMap;
       return map;
     })().catch(() => {
       cardNamesPromise = null;
@@ -184,20 +199,78 @@ async function runCatalogArtSuggestions({ quiet = false } = {}) {
   if (btn) { btn.disabled = true; btn.textContent = "Sugiriendo…"; }
   const op = session;
   try {
-    const [entries] = await Promise.all([loadCaptureArtIndex(), loadCardNamesMap()]);
+    const [officialEntries, learnedRaw] = await Promise.all([
+      loadCaptureArtIndex(),
+      loadLearnedDescriptors(),
+      loadCardNamesMap(),
+    ]);
     if (op !== session) return { highCount: 0, reviewCount: 0 };
+    const learnedEntries = [];
+    for (const item of learnedRaw || []) {
+      try {
+        learnedEntries.push({
+          productId: 0,
+          cardNumber: String(item.cardNumber || ""),
+          cardType: item.zone === "oshi" ? "Oshi Holomem" : item.zone === "cheer" ? "Cheer" : "Holomem",
+          rarity: "",
+          editionAbbr: "LOCAL",
+          zone: item.zone || "main",
+          artGroup: 0,
+          descriptor: decodeBase64Descriptor(item.descriptor16x8),
+        });
+      } catch {
+        // Ignore malformed local descriptor entries.
+      }
+    }
+    const entries = learnedEntries.length ? [...officialEntries, ...learnedEntries] : officialEntries;
     let highCount = 0;
     let reviewCount = 0;
+    const rawMatches = [];
     for (const row of rows) {
       if (!row.rect) continue;
       const descriptor = describeVisualCrop(source, proposedArtRect(row.rect));
+      row.descriptor16x8 = encodeDescriptor16x8ToBase64(descriptor);
       const isFallback = row.zoneSource === "fallback";
+      const altDescriptor = isFallback ? describeVisualCrop(source, proposedAltArtRect(row.rect)) : null;
       row.artMatch = matchCropAgainstArtIndex(descriptor, entries, {
         zone: isFallback ? null : row.zone,
         allowFallbackRetry: isFallback,
+        altQueryDescriptor: altDescriptor,
         topK: 3,
       });
-      if (row.artMatch.confidence === "high") highCount++;
+      rawMatches.push(row);
+    }
+
+    // Contextual re-ranking: once an Oshi (or predominant color) is detected with high confidence,
+    // break ties in medium/unknown Top-3 candidates favoring matching deck color.
+    const contextColors = new Set();
+    const highOshi = rawMatches.find(r => {
+      const top = r.artMatch?.candidates?.[0];
+      return r.artMatch?.confidence === "high" && (r.zone === "oshi" || top?.suggestedZone === "oshi");
+    });
+    if (highOshi) {
+      const c = cardColorsByNumber.get(highOshi.artMatch.candidates[0].cardNumber);
+      if (c) c.split(/[;,/|]+/).forEach(tok => { const v = tok.trim().toLowerCase(); if (v) contextColors.add(v); });
+    }
+    if (!contextColors.size) {
+      const colorCounts = new Map();
+      for (const r of rawMatches) {
+        if (r.artMatch?.confidence !== "high") continue;
+        const c = cardColorsByNumber.get(r.artMatch.candidates[0]?.cardNumber);
+        if (!c) continue;
+        for (const tok of c.split(/[;,/|]+/)) {
+          const v = tok.trim().toLowerCase();
+          if (v && v !== "colorless") colorCounts.set(v, (colorCounts.get(v) || 0) + 1);
+        }
+      }
+      const dominant = [...colorCounts.entries()].sort((a, b) => b[1] - a[1])[0];
+      if (dominant) contextColors.add(dominant[0]);
+    }
+    for (const row of rawMatches) {
+      if (row.artMatch?.confidence !== "high" && contextColors.size) {
+        row.artMatch = rerankMatchWithDeckContext(row.artMatch, contextColors, cardColorsByNumber);
+      }
+      if (row.artMatch?.confidence === "high") highCount++;
       else reviewCount++;
     }
     renderRows();
@@ -429,7 +502,11 @@ function detectOfficialLayout({ autoSuggest = true } = {}) {
   quantityTemplates ||= makeQuantityTemplates();
   lastQuantityRowId = null;
   rows=slots.map(rect=>{
-    const read=rect.zone==="oshi"?{quantity:1,distance:0}:readCaptureQuantity(image,rect,quantityTemplates);
+    const read = rect.zone === "oshi"
+      ? { quantity: 1, distance: 0 }
+      : readCaptureQuantity(image, rect, quantityTemplates, {
+          allowTopRightFallback: rect.zoneSource === "fallback",
+        });
     const row=newRow(rect.zone,{status:"unknown",candidates:[]},read?.quantity??null);
     row.rect=rect;
     row.zoneSource = rect.zoneSource || "official";
@@ -764,6 +841,30 @@ export function bindCaptureImportEvents({openDraft, useDeckLogCode}) {
   $("capture-open-studio").addEventListener("click",async()=>{
     try{
       const draft=buildCaptureDraft(rows);
+      // Persist local LRU learning + optional fire-and-forget anonymized feedback
+      // strictly for rows that had doubt (medium/unknown) or manual correction.
+      const feedbackCandidates = [];
+      for (const row of rows) {
+        if (row.excluded || !row.confirmed || !row.card?.cardNumber || !row.descriptor16x8) continue;
+        const wasDoubtful = row.artMatch?.confidence !== "high";
+        const topCode = row.artMatch?.candidates?.[0]?.cardNumber || "";
+        const wasCorrected = Boolean(topCode && topCode !== row.card.cardNumber);
+        if (wasDoubtful || wasCorrected) {
+          feedbackCandidates.push({
+            descriptor16x8: row.descriptor16x8,
+            cardNumber: row.card.cardNumber,
+            zone: row.zone,
+            region: row.region,
+            pass: row.zoneSource === "fallback" ? "pass2" : "pass1",
+          });
+        }
+      }
+      if (feedbackCandidates.length) {
+        saveLearnedDescriptors(feedbackCandidates);
+        if ($("capture-contribute-feedback")?.checked) {
+          submitCaptureFeedbackBatch(feedbackCandidates);
+        }
+      }
       $("capture-open-studio").disabled=true;
       await openDraft(draft);
       resetCaptureImport();

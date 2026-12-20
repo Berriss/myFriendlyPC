@@ -10,7 +10,14 @@ import {
   compareVisualDescriptors,
   prepareCaptureArtIndex,
   matchCropAgainstArtIndex,
+  rerankMatchWithDeckContext,
 } from "../static/js/views/decks/capture-visual-rules.js";
+import {
+  MAX_LOCAL_LEARNED,
+  encodeDescriptor16x8ToBase64,
+  buildCaptureFeedbackPayload,
+  pruneLruEntries,
+} from "../static/js/views/decks/capture-feedback.js";
 
 function pattern(seed) {
   const sample=new Float32Array(VISUAL_LIMITS.width*VISUAL_LIMITS.height*3);
@@ -155,4 +162,77 @@ test("multi-zone fallback search discovers Oshi and Cheer slots labeled as main 
   assert.equal(cheerHit.confidence, "high");
   assert.equal(cheerHit.candidates[0].cardNumber, "hY04-001");
   assert.equal(cheerHit.candidates[0].suggestedZone, "cheer");
+
+  // Alt-band retry recovers an unknown primary crop strictly as "medium" (never "high")
+  const altRecovered = matchCropAgainstArtIndex(pattern(999), prepared, {
+    zone: null,
+    allowFallbackRetry: true,
+    altQueryDescriptor: pattern(66),
+    topK: 3,
+  });
+  assert.equal(altRecovered.confidence, "medium");
+  assert.equal(altRecovered.usedAltBand, true);
+  assert.equal(altRecovered.candidates[0].cardNumber, "hBP01-020");
+});
+test("contextual re-ranking breaks ties toward deck color on medium rows without affecting high or zero-similarity",()=>{
+  const colors = new Map([["hBP01-010", "Blue"], ["hBP01-020", "Red"], ["hBP01-030", "Blue"]]);
+  const medMatch = {
+    confidence: "medium",
+    candidates: [
+      { cardNumber: "hBP01-020", score: 0.140, structure: 0.60 },
+      { cardNumber: "hBP01-010", score: 0.155, structure: 0.58 },
+    ],
+  };
+  const reranked = rerankMatchWithDeckContext(medMatch, ["blue"], colors);
+  assert.equal(reranked.contextReranked, true);
+  assert.equal(reranked.candidates[0].cardNumber, "hBP01-010");
+
+  // High confidence rows remain untouched
+  const highMatch = { ...medMatch, confidence: "high" };
+  assert.deepEqual(rerankMatchWithDeckContext(highMatch, ["blue"], colors), highMatch);
+
+  // Zero-similarity candidate gets no bonus
+  const lowSim = {
+    confidence: "unknown",
+    candidates: [
+      { cardNumber: "hBP01-020", score: 0.30, structure: 0.10 },
+      { cardNumber: "hBP01-030", score: 0.31, structure: 0.10 },
+    ],
+  };
+  const unchanged = rerankMatchWithDeckContext(lowSim, ["blue"], colors);
+  assert.equal(unchanged.contextReranked, false);
+  assert.equal(unchanged.candidates[0].cardNumber, "hBP01-020");
+});
+test("capture-feedback builds strict non-PII 8-field payload and caps local LRU store",()=>{
+  const b64 = encodeDescriptor16x8ToBase64(pattern(11));
+  const payload = buildCaptureFeedbackPayload(
+    {
+      descriptor16x8: b64,
+      cardNumber: "hBP01-108",
+      zone: "main",
+      region: "en",
+      pass: "pass2",
+      dayKey: "2026-12-20",
+      email: "should-be-dropped@example.com",
+    },
+    new Date("2026-12-20T18:00:00Z")
+  );
+  assert.deepEqual(Object.keys(payload).sort(), [
+    "cardNumber",
+    "createdAt",
+    "dayKey",
+    "descriptor16x8",
+    "pass",
+    "region",
+    "status",
+    "zone",
+  ]);
+  assert.equal(payload.status, "pending");
+  assert.equal(buildCaptureFeedbackPayload({ descriptor16x8: "https://bad.url", cardNumber: "hBP01-108", zone: "main", region: "en", pass: "pass1", dayKey: "2026-12-20" }), null);
+  assert.equal(buildCaptureFeedbackPayload({ descriptor16x8: b64, cardNumber: "hBP01-108", zone: "invalid", region: "en", pass: "pass1", dayKey: "2026-12-20" }), null);
+
+  const many = Array.from({ length: MAX_LOCAL_LEARNED + 15 }, (_, i) => ({ key: `k${i}`, updatedAt: i }));
+  const pruned = pruneLruEntries(many, MAX_LOCAL_LEARNED);
+  assert.equal(pruned.length, MAX_LOCAL_LEARNED);
+  assert.equal(pruned[0].key, `k${MAX_LOCAL_LEARNED + 14}`);
 });

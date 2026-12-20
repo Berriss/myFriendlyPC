@@ -345,9 +345,72 @@ function recoverQuantityMask(image,rect) {
   return candidates.length===1?candidates[0]:null;
 }
 
-export function readCaptureQuantity(image,rect,templates) {
-  return compareQuantityGlyph(extractQuantityMask(image,rect),templates)
-    ?? compareQuantityGlyph(recoverQuantityMask(image,rect),templates);
+// Top-right "xN" white-on-dark badge reader for holoDelta / Google Docs Pass-2 grids.
+// Ignores the leading "x" glyph and compares the remaining digits against local templates.
+export function extractTopRightQuantityMask(image, rect) {
+  const { width, height, data } = image;
+  const x0 = Math.max(0, Math.floor(rect.x + rect.w * 0.50));
+  const x1 = Math.min(width, Math.ceil(rect.x + rect.w * 0.99));
+  const y0 = Math.max(0, Math.floor(rect.y + rect.h * 0.01));
+  const y1 = Math.min(height, Math.ceil(rect.y + rect.h * 0.25));
+  if (x1 - x0 < 10 || y1 - y0 < 8) return null;
+
+  const boxW = x1 - x0;
+  const boxH = y1 - y0;
+  const isWhite = (x, y) => {
+    const i = (y * width + x) * 4;
+    return Math.min(data[i], data[i + 1], data[i + 2]) > 195;
+  };
+  const isDark = (x, y) => {
+    const i = (y * width + x) * 4;
+    return Math.max(data[i], data[i + 1], data[i + 2]) < 85;
+  };
+
+  // Require some dark contrast pixels (outline or pill) so bright card art alone isn't misread as "xN".
+  let darkCount = 0;
+  let whiteCount = 0;
+  const colCounts = new Uint16Array(boxW);
+  for (let y = 0; y < boxH; y++) {
+    for (let x = 0; x < boxW; x++) {
+      if (isDark(x0 + x, y0 + y)) darkCount++;
+      if (isWhite(x0 + x, y0 + y)) {
+        whiteCount++;
+        colCounts[x]++;
+      }
+    }
+  }
+  const area = boxW * boxH;
+  if (darkCount / area < 0.06 || whiteCount < 8 || whiteCount / area > 0.55) return null;
+
+  // Group horizontal runs of white columns into glyphs (e.g. ["x", "4"] or ["x", "20"]).
+  const colSpans = bands(colCounts, n => n >= 2).filter(([a, b]) => b - a >= 2);
+  if (colSpans.length < 2) return null;
+  // Drop the leading "x" glyph (first span on the left).
+  const numStart = colSpans[1][0];
+  const numEnd = colSpans.at(-1)[1];
+  if (numEnd - numStart < 3) return null;
+
+  const mask = [];
+  for (let y = 0; y < boxH; y++) {
+    const row = [];
+    for (let x = numStart; x < numEnd; x++) {
+      row.push(Number(isWhite(x0 + x, y0 + y)));
+    }
+    mask.push(row);
+  }
+  return normalizeGlyph(mask);
+}
+
+export function readTopRightQuantity(image, rect, templates) {
+  return compareQuantityGlyph(extractTopRightQuantityMask(image, rect), templates);
+}
+
+export function readCaptureQuantity(image, rect, templates, { allowTopRightFallback = false } = {}) {
+  const primary =
+    compareQuantityGlyph(extractQuantityMask(image, rect), templates) ??
+    compareQuantityGlyph(recoverQuantityMask(image, rect), templates);
+  if (primary) return primary;
+  return allowTopRightFallback ? readTopRightQuantity(image, rect, templates) : null;
 }
 
 export function normalizeGlyph(mask) {

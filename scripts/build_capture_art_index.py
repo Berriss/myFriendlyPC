@@ -26,8 +26,8 @@ from PIL import Image
 SCHEMA = "hocg-capture-art-index"
 SCHEMA_VERSION = "1.0.0"
 BAND = {"x0": 0.12, "x1": 0.88, "y0": 0.18, "y1": 0.43}
-DESC_WIDTH = 32
-DESC_HEIGHT = 16
+DESC_WIDTH = 16
+DESC_HEIGHT = 8
 FORBIDDEN_KEYS = {
     "url",
     "imageUrl",
@@ -61,7 +61,7 @@ def card_zone(card: dict) -> str:
 
 
 def compute_art_descriptor_b64(image_bytes: bytes) -> str:
-    """Crop the central artwork band and encode 32x16 RGB uint8 as base64."""
+    """Crop the central artwork band and encode 16x8 RGB uint8 as base64."""
     with Image.open(io.BytesIO(image_bytes)) as im:
         rgb = im.convert("RGB")
         w, h = rgb.size

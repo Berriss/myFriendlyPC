@@ -8,7 +8,7 @@ Toda modificación, corrección o nueva funcionalidad en este repositorio **DEBE
 
 | Área | Estado y Punto de Entrada |
 |---|---|
-| **Frontend** | `54` ES Modules nativos sin bundler (`static/js/{core,components,views,main.js}`), `7` vistas (`catalog`, `collection`, `wishlist`, `decks`, `simulator`, `trading`, `audit`), `39` acciones en `core/actions.js`. |
+| **Frontend** | `62` ES Modules nativos sin bundler (`static/js/{core,components,views,main.js}`), `7` vistas (`catalog`, `collection`, `wishlist`, `decks`, `simulator`, `trading`, `audit`), `39` acciones en `core/actions.js`. |
 | **Cloud / Auth** | `static/js/firebase-config.js` + `static/js/firebase-cloud.js` + `firestore.rules` (Hosting: `https://hololive-ocg-tracker-sb.web.app`). |
 | **Backend Local** | Rust + Axum + SQLite 3 (`src/{main,lib,api,models,sanitizer,importer,db/*}.rs`, `127.0.0.1:8080`). |
 | **Datos SQLite** | `resources/hololive_ocg.db` — `10` tablas, `26` ediciones, `2.367` cartas, `115` mazos recomendados (`deck_presets`). |
@@ -21,7 +21,7 @@ Toda modificación, corrección o nueva funcionalidad en este repositorio **DEBE
 ### Reglas técnicas no negociables
 - **ES Modules nativos del navegador (`<script type="module">`):** Cero bundlers y cero toolchain Node/Vite. Todo `import` relativo debe incluir la extensión explícita `.js`.
 - **Integración Firebase clásica:** Mantener `static/js/firebase-config.js` y `static/js/firebase-cloud.js` como `<script>` clásicos en `static/index.html` inmediatamente antes de `<script type="module" src="/js/main.js?v=...">`. Al modificar HTML, JS o CSS de `static/`, actualizar el query param `?v=YYYYMMDD-N` correspondiente en `static/index.html`.
-- **Sin dependencias circulares (DAG estricto por capas — 54 ES Modules activos):**
+- **Sin dependencias circulares (DAG estricto por capas — 62 ES Modules activos):**
   ```text
   core/  <──  components/  <──  views/  <──  main.js
   ```

@@ -3328,6 +3328,55 @@
     }
   })();
 
+  async function submitCaptureFeedback(payloads) {
+    if (!useCloudBackend || !currentUser || currentUser.isAnonymous) return 0;
+    if (!Array.isArray(payloads) || !payloads.length) return 0;
+    const mods = await initFirebaseSdk();
+    if (!mods?.db || !mods?.fbFs) return 0;
+    const { collection, doc, setDoc } = mods.fbFs;
+    let sent = 0;
+    for (const item of payloads.slice(0, 30)) {
+      if (!item || typeof item !== "object" || item.status !== "pending") continue;
+      try {
+        await setDoc(doc(collection(mods.db, "captureFeedback")), item);
+        sent += 1;
+      } catch (_) {
+        // Ignore single-doc write failures so caller stays non-blocking.
+      }
+    }
+    return sent;
+  }
+
+  async function listCaptureKnowledgeSnapshots() {
+    if (!useCloudBackend || !isCurrentUserAdmin()) return [];
+    const mods = await initFirebaseSdk();
+    if (!mods?.db || !mods?.fbFs) return [];
+    const { collection, getDocs } = mods.fbFs;
+    const snap = await getDocs(collection(mods.db, "captureKnowledgeSnapshots"));
+    return snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.dayKey || b.id).localeCompare(String(a.dayKey || a.id)));
+  }
+
+  async function rollbackCaptureKnowledgeSnapshot(targetSnapshotId, previousActiveSnapshotId = null) {
+    if (!useCloudBackend || !isCurrentUserAdmin()) {
+      throw new Error("Se requieren permisos de administrador.");
+    }
+    const mods = await initFirebaseSdk();
+    const { doc, setDoc } = mods.fbFs;
+    await setDoc(
+      doc(mods.db, "captureKnowledgeSnapshots", String(targetSnapshotId)),
+      { status: "active", rolledBackFrom: previousActiveSnapshotId ? String(previousActiveSnapshotId) : null },
+      { merge: true }
+    );
+    if (previousActiveSnapshotId && previousActiveSnapshotId !== targetSnapshotId) {
+      await setDoc(
+        doc(mods.db, "captureKnowledgeSnapshots", String(previousActiveSnapshotId)),
+        { status: "rolled_back" },
+        { merge: true }
+      );
+    }
+    return true;
+  }
+
   window.HololiveCloudBackend = {
     initPromise,
     isCloudMode: () => useCloudBackend,
@@ -3341,6 +3390,9 @@
     pushLocalDecksToFirestore,
     pushLocalTradesToFirestore,
     pushLocalDeckPresetsToFirestore,
+    submitCaptureFeedback,
+    listCaptureKnowledgeSnapshots,
+    rollbackCaptureKnowledgeSnapshot,
     handleRequest,
   };
 })();
