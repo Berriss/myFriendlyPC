@@ -220,6 +220,20 @@
           "217",
           "95"
         ],
+        "productHeaders": {
+          "718736": {
+            "[NN] Guidance of the Flame (70)": "[RR] Guidance of the Flame (70) [G+50]",
+            "[NN] Guidance of the Flame (70) [G+50]": "[RR] Guidance of the Flame (70) [G+50]"
+          },
+          "718737": {
+            "[NN] Guidance of the Flame (70)": "[RR] Guidance of the Flame (70) [G+50]",
+            "[NN] Guidance of the Flame (70) [G+50]": "[RR] Guidance of the Flame (70) [G+50]"
+          },
+          "718738": {
+            "[NN] Guidance of the Flame (70)": "[RR] Guidance of the Flame (70) [G+50]",
+            "[NN] Guidance of the Flame (70) [G+50]": "[RR] Guidance of the Flame (70) [G+50]"
+          }
+        },
         "products": [
           645703,
           645704,
@@ -228,7 +242,7 @@
           718737,
           718738
         ],
-        "reviewedCostException": "2026-12-19: 718736-718738 retain local cost; six EN prints agree on bonus"
+        "reviewedCostCorrection": "Summer hologram RR/SR/UR: official EN 1785, 1886, 1940 agree; JP SR 2623 and UR 2601 supplied for review"
       },
       "2": {
         "bonus": {
@@ -248,6 +262,20 @@
           "217",
           "95"
         ],
+        "productHeaders": {
+          "718736": {
+            "[NNN] Majestic Phoenix (80+)": "[RRR] Majestic Phoenix (80+) [G+50]",
+            "[NNN] Majestic Phoenix (80+) [G+50]": "[RRR] Majestic Phoenix (80+) [G+50]"
+          },
+          "718737": {
+            "[NNN] Majestic Phoenix (80+)": "[RRR] Majestic Phoenix (80+) [G+50]",
+            "[NNN] Majestic Phoenix (80+) [G+50]": "[RRR] Majestic Phoenix (80+) [G+50]"
+          },
+          "718738": {
+            "[NNN] Majestic Phoenix (80+)": "[RRR] Majestic Phoenix (80+) [G+50]",
+            "[NNN] Majestic Phoenix (80+) [G+50]": "[RRR] Majestic Phoenix (80+) [G+50]"
+          }
+        },
         "products": [
           645703,
           645704,
@@ -256,7 +284,7 @@
           718737,
           718738
         ],
-        "reviewedCostException": "2026-12-19: 718736-718738 retain local cost; six EN prints agree on bonus"
+        "reviewedCostCorrection": "Summer hologram RR/SR/UR: official EN 1785, 1886, 1940 agree; JP SR 2623 and UR 2601 supplied for review"
       }
     },
     "hBP01-075": {

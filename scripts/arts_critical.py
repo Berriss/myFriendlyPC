@@ -25,7 +25,8 @@ def apply_verified(cards, resource=None):
             if not art or effect.count(section) != 1:
                 continue
             header, newline, rest = art.partition('\n')
-            replacement = rule['headers'].get(header)
+            overrides = rule.get('productHeaders', {}).get(str(card['productId']), {})
+            replacement = overrides.get(header, rule['headers'].get(header))
             if replacement is None:
                 continue
             updated = replacement + newline + rest

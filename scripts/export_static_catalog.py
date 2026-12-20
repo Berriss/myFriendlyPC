@@ -6,6 +6,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from arts_critical import apply_verified
+
 ROOT_DIR = Path(__file__).resolve().parent.parent
 RES_DIR = ROOT_DIR / "resources"
 OUT_DIR = ROOT_DIR / "static" / "data"
@@ -16,6 +18,7 @@ def main() -> None:
 
     # Compact cards_cleaned.json (minified whitespace for fast Firebase Hosting CDN delivery)
     cards = json.loads((RES_DIR / "cards_cleaned.json").read_text(encoding="utf-8"))
+    apply_verified(cards)
     (OUT_DIR / "cards_cleaned.json").write_text(
         json.dumps(cards, ensure_ascii=False, separators=(",", ":")),
         encoding="utf-8",

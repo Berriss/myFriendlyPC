@@ -10,6 +10,8 @@ use std::sync::LazyLock;
 struct Rule {
     products: Vec<i64>,
     headers: BTreeMap<String, String>,
+    #[serde(default, rename = "productHeaders")]
+    product_headers: BTreeMap<i64, BTreeMap<String, String>>,
     bonus: Value,
 }
 
@@ -38,7 +40,12 @@ fn apply(card: &mut CardRecord, manifest: &Manifest) -> Option<Value> {
             continue;
         }
         let header = art.split('\n').next().unwrap_or_default();
-        let Some(replacement) = rule.headers.get(header) else {
+        let Some(replacement) = rule
+            .product_headers
+            .get(&card.product_id)
+            .and_then(|headers| headers.get(header))
+            .or_else(|| rule.headers.get(header))
+        else {
             continue;
         };
         let section = format!("Arts {position}: {art}");
@@ -83,6 +90,23 @@ mod tests {
                 if !matches!(key.as_str(), "arts1" | "arts2" | "effectText") {
                     assert_eq!(&updated[key], value);
                 }
+            }
+            if [718736, 718737, 718738].contains(&card.product_id) {
+                assert!(card
+                    .arts1
+                    .starts_with("[RR] Guidance of the Flame (70) [G+50]"));
+                assert!(card
+                    .arts2
+                    .starts_with("[RRR] Majestic Phoenix (80+) [G+50]"));
+                assert_eq!(
+                    first,
+                    Some(serde_json::json!({
+                        "1": {"color": "green", "amount": 50},
+                        "2": {"color": "green", "amount": 50}
+                    }))
+                );
+            } else if card.card_number == "hBP01-067" {
+                assert_eq!(original, updated);
             }
             if let Some(bonuses) = first {
                 for (position, _) in bonuses.as_object().unwrap() {

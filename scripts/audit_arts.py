@@ -154,7 +154,7 @@ def validate(row, pos, art, reference, ids):
     names = {normalized(n) for n in [name, match[2], reference['name']['en']]}
     if len(names) != 1 and not names <= ALIASES.get(key, set()):
         raise ValueError(f'name: {name} / {match[2]} / {reference["name"]["en"]}')
-    # Reviewed 2026-12-19: six EN prints agree on both attacks; retain local cost.
+    # Reviewed Summer hologram reprints: six EN prints agree on both costs and bonuses.
     cost_exception = (key[0] == 'hBP01-067' and row['productId'] in {718736, 718737, 718738}
                       and set(ids) == {'95','216','217','1785','1886','1940'}
                       and (cost, match[1], name, power) == {
@@ -168,6 +168,8 @@ def validate(row, pos, art, reference, ids):
     marker = f' [{COLORS[bonus[0]]}+{bonus[1]}]' if bonus else ''
     end = match.end()
     updated = header[:end - len(match[4] or '')] + marker + header[end:]
+    if cost_exception:
+        updated = updated.replace('[' + match[1] + ']', '[' + cost + ']', 1)
     return header, updated, cost_exception, ('match' if updated == header else 'conflict' if match[4] else 'missing')
 
 
@@ -269,9 +271,17 @@ def build_rules(rows, ref, pages):
                     'bonus': {'color': bonus[0], 'amount': bonus[1]} if bonus else None,
                 })
                 if exception:
-                    rule['reviewedCostException'] = '2026-12-19: 718736-718738 retain local cost; six EN prints agree on bonus'
+                    rule['reviewedCostCorrection'] = 'Summer hologram RR/SR/UR: official EN 1785, 1886, 1940 agree; JP SR 2623 and UR 2601 supplied for review'
+                    # Keep cost-changing substitutions scoped to the reviewed product.
+                    headers = rule.setdefault('productHeaders', {}).setdefault(str(product), {})
+                    marker = f' [{COLORS[bonus[0]]}+{bonus[1]}]'
+                    if not before.endswith(marker):
+                        headers[before + marker] = after
+                else:
+                    headers = rule['headers']
                 rule['products'].append(product)
-                rule['headers'][before] = after
+                headers[before] = after
+                # Accept the already normalized header on the next pass.
                 rule['headers'][after] = after
             except (ValueError, KeyError, IndexError) as exc:
                 record.update(status='unknown', error=str(exc))
@@ -296,9 +306,14 @@ def audit(cache, reference):
     # During rollout each source may contain the baseline or its exact approved projection.
     active = [dict(row) for row in snapshot.values()]
     apply_verified(active)
-    allowed = (snapshot, catalog(active))
-    if not snapshot or any(catalog(cards) not in allowed for cards in sources.values()):
-        raise ValueError('2nd source drift: review snapshots before generating rules')
+    expected = catalog(active)
+    # The live catalog may still have the previous approved critical markers.
+    # Compare only after the currently approved exact substitutions.
+    for cards in sources.values():
+        projected_cards = [dict(row) for row in catalog(cards).values()]
+        apply_verified(projected_cards)
+        if not snapshot or catalog(projected_cards) != expected:
+            raise ValueError('2nd source drift: review snapshots before generating rules')
     pages = read_pages(cache)
     rules, trace, pending = build_rules(snapshot, json.loads(reference.read_bytes()), pages)
     retrieved = max((p.stat().st_mtime for p in cache.glob('*.html')), default=None)

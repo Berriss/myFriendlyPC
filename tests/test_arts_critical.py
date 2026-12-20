@@ -98,11 +98,40 @@ class TestCritical(unittest.TestCase):
             self.assertEqual(starter['artsCritical']['1'], dict(color=color, amount=30))
         for c in cards:
             if c['productId'] in (718736, 718737, 718738):
-                self.assertTrue(c['arts1'].startswith('[NN]'))
-                self.assertTrue(c['arts2'].startswith('[NNN]'))
+                self.assertTrue(c['arts1'].startswith('[RR]'))
+                self.assertTrue(c['arts2'].startswith('[RRR]'))
                 for i in ('1', '2'):
                     self.assertEqual(c['artsCritical'][i], dict(color='green', amount=50))
                     self.assertEqual(c['arts'+i].count('[G+50]'), 1)
+
+    def test_summer_cost_scope_and_static_parity(self):
+        targets = {718736, 718737, 718738}
+        prior = copy.deepcopy(self.manifest)
+        for rule in prior['rules']['hBP01-067'].values():
+            rule.pop('productHeaders')
+        before = copy.deepcopy(self.cards)
+        critical.apply_verified(before, prior)
+        after = copy.deepcopy(before)
+        critical.apply_verified(after, self.manifest)
+        self.assertEqual({a['productId'] for a, b in zip(before, after) if a != b}, targets)
+        for old, new in zip(before, after):
+            if old['productId'] not in targets:
+                continue
+            expected = copy.deepcopy(old)
+            expected['arts1'] = old['arts1'].replace('[NN]', '[RR]', 1)
+            expected['arts2'] = old['arts2'].replace('[NNN]', '[RRR]', 1)
+            expected['effectText'] = old['effectText'].replace(
+                'Arts 1: ' + old['arts1'], 'Arts 1: ' + expected['arts1'], 1).replace(
+                'Arts 2: ' + old['arts2'], 'Arts 2: ' + expected['arts2'], 1)
+            self.assertEqual(new, expected)
+        raw = copy.deepcopy(self.cards)
+        critical.apply_verified(raw, self.manifest)
+        self.assertEqual(after, raw)
+        critical.apply_verified(after, self.manifest)
+        self.assertEqual(after, raw)
+        static = json.loads((ROOT / 'static/data/cards_cleaned.json').read_bytes())
+        self.assertEqual({c['productId']: c for c in raw if c['productId'] in targets},
+                         {c['productId']: c for c in static if c['productId'] in targets})
 
     def test_exact_scope_and_repeatability(self):
         cards = copy.deepcopy(self.cards)
