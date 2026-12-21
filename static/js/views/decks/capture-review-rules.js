@@ -25,6 +25,12 @@ export function captureReviewGroups(rows) {
   return { pending, ready, excluded };
 }
 
+export function nextPendingCaptureRow(rows, activeId) {
+  const index = rows.findIndex(row => row.id === activeId);
+  const ordered = [...rows.slice(index + 1), ...rows.slice(0, index + 1)];
+  return ordered.find(row => !row.excluded && captureReviewReason(row, rows)) || null;
+}
+
 export function captureAutomaticIdentity(row) {
   if (row.excluded || row.manualIdentity || row.card || row.region !== "en") return null;
   const top = row.artMatch?.candidates?.[0];

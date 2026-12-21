@@ -24,7 +24,7 @@ import {
   submitCaptureFeedbackBatch,
 } from "./capture-feedback.js";
 
-import { captureReviewReason, captureReviewGroups, captureAutomaticIdentity,
+import { captureReviewReason, captureReviewGroups, nextPendingCaptureRow, captureAutomaticIdentity,
   captureDeckLogPrinting, applyCapturePrinting, applyCaptureBatch, undoCaptureBatch } from "./capture-review-rules.js";
 
 const $ = id => document.getElementById(id);
@@ -207,16 +207,7 @@ function updateHighConfidenceButton() {
 function renderArtSuggestionsHtml(row) {
   const m = row.artMatch;
   if (!m) return "";
-  const label = CONFIDENCE_LABELS[m.confidence] || CONFIDENCE_LABELS.unknown;
-  const badgeClass =
-    m.confidence === "high"
-      ? "decklog-pill is-ok"
-      : m.confidence === "medium"
-        ? "decklog-pill is-warn"
-        : "decklog-stat-pill";
-  if (!m.candidates?.length || m.confidence === "unknown") {
-    return `<div class="capture-art-suggestions"><span class="${badgeClass}">${escapeHtml(label)}</span></div>`;
-  }
+  if (!m.candidates?.length || m.confidence === "unknown") return "";
   const chips = m.candidates
     .map((c, idx) => {
       const name = getCardDisplayName(c.cardNumber);
@@ -466,7 +457,20 @@ function focusPendingRow(row) {
   target?.focus({preventScroll:true});
   host.scrollIntoView({block:window.matchMedia("(max-width: 899px)").matches ? "start" : "nearest"});
   target?.scrollIntoView({block:"nearest"});
-  status(reason);
+}
+
+function reviewPresentation(row) {
+  if (row.excluded) return { state: "excluded", label: "Excluida", message: "Puedes restaurar esta carta." };
+  const reason = captureReviewReason(row, rows);
+  if (!reason) return { state: "ready", label: "Lista para importar", message: "" };
+  let message = reason;
+  if (reason === "Elige una impresión.") {
+    if (row.choices.length) message = "Falta elegir la impresión.";
+    else if (!row.code && !row.manualIdentity && row.artMatch?.confidence !== "unknown" && row.artMatch?.candidates?.length)
+      message = "Elige una identidad del Top 3 para ver sus impresiones.";
+    else message = "Busca una carta por nombre o código.";
+  }
+  return { state: "pending", label: "Pendiente", message };
 }
 
 function reviewSummary() {
@@ -475,16 +479,21 @@ function reviewSummary() {
   const totals = Object.fromEntries(Object.keys(labels).map(zone =>
     [zone, ready.filter(row => row.zone === zone).reduce((n,row)=>n+row.quantity,0)]));
   $("capture-review-summary").textContent = rows.length
-    ? `${pending.length} pendientes · ${ready.length} listas · ${excluded.length} excluidas · Oshi ${totals.oshi}/1 · Main ${totals.main}/50 · Cheer ${totals.cheer}/20`
+    ? `${pending.length === 1 ? "Queda 1 carta por revisar" : `Quedan ${pending.length} cartas por revisar`} · ${ready.length} listas · ${excluded.length} excluidas · Oshi ${totals.oshi}/1 · Main ${totals.main}/50 · Cheer ${totals.cheer}/20`
     : "";
   $("capture-open-studio").disabled = !included.length;
-  $("capture-open-studio").textContent = pending.length ? `Revisar ${pending.length} pendientes` : "Abrir en el editor";
+  $("capture-open-studio").textContent = pending.length ? "Ir a la siguiente carta pendiente" : "Abrir en el editor";
   const list = $("capture-rows");
   rows.forEach(row => {
     const node = list.querySelector(`[data-capture-row="${row.id}"]`);
     if (!node) return;
-    const reason = captureReviewReason(row, rows);
-    node.querySelector("[data-review-reason]").textContent = row.excluded ? "Excluida · puedes restaurarla" : reason || "Lista";
+    const presentation = reviewPresentation(row);
+    const statePanel = node.querySelector(".capture-card-review-state");
+    statePanel.dataset.state = presentation.state;
+    const label = statePanel.querySelector("[data-review-state-label]");
+    const reason = statePanel.querySelector("[data-review-reason]");
+    if (label.textContent !== presentation.label) label.textContent = presentation.label;
+    if (reason.textContent !== presentation.message) reason.textContent = presentation.message;
     node.classList.toggle("is-excluded", row.excluded);
     node.classList.toggle("capture-quantity-pending", !row.excluded && !isValidCaptureQuantity(row.quantity));
     node.querySelector('[data-field="confirmed"]').checked = row.confirmed && (row.excluded || !captureReviewReason(row, rows, false));
@@ -496,7 +505,6 @@ function reviewSummary() {
     node.querySelector("[data-simplify-reason]").textContent = simplifyReason;
   });
   updateReviewList();
-  $("capture-next-pending").disabled = !pending.length;
   const unread = included.filter(row => !isValidCaptureQuantity(row.quantity)).length;
   $("capture-quantity-navigation").classList.toggle("hidden", !rows.length || unread === 0);
   $("capture-quantity-summary").textContent = unread === 0
@@ -511,7 +519,7 @@ function reviewSummary() {
 function renderPrintingPicker(row) {
   const selected = row.card;
   return `<details class="capture-printing-picker" open>
-    <summary>Elegir impresión <small>(${row.choices.length})</small></summary>
+    <summary>Elegir impresión <small>· ${row.choices.length} ${row.choices.length === 1 ? "impresión disponible" : "impresiones disponibles"}</small></summary>
     <div class="capture-printing-options" role="group" aria-label="Impresiones del catálogo">
       ${row.choices.map(card => `<button type="button" class="capture-printing-option" data-field="product" value="${Number(card.productId)}" aria-pressed="${Number(selected?.productId) === Number(card.productId)}">
         <span class="capture-printing-art">
@@ -539,6 +547,7 @@ function renderRows() {
   const activeId = active?.closest("[data-capture-row]")?.dataset.captureRow;
   const field = active?.dataset.field;
   const value = active?.value;
+  const candidateCode = active?.dataset.cardNumber;
   if (!rows.some(row => row.id === activeReviewId)) activeReviewId = rows[0]?.id ?? null;
   list.innerHTML = rows.map(row => {
     const candidates = row.classification.candidates || [];
@@ -549,13 +558,10 @@ function renderRows() {
     const isHigh = row.artMatch?.confidence === "high" && topArt;
     const displayName = captureRowName(row);
     const displayCode = row.card?.cardNumber || row.code || (isHigh ? topArt.cardNumber : "") || "";
-    const badgeHtml = isHigh
-      ? `<span class="decklog-pill is-ok">Segura</span>`
-      : row.artMatch?.confidence === "medium"
-        ? `<span class="decklog-pill is-warn">Revisar</span>`
-        : row.artMatch?.confidence === "unknown"
-          ? `<span class="decklog-stat-pill">Sin sugerencia</span>`
-          : "";
+    const confidence = row.artMatch?.confidence;
+    const badgeHtml = confidence
+      ? `<span class="decklog-pill ${confidence === "high" ? "is-ok" : confidence === "medium" ? "is-warn" : "decklog-stat-pill"}">Reconocimiento: ${escapeHtml(CONFIDENCE_LABELS[confidence] || CONFIDENCE_LABELS.unknown)}</span>`
+      : "";
     const thumbHtml = row.rect
       ? `<canvas class="capture-row-thumb" data-thumb-row="${row.id}" width="56" height="78" aria-label="Recorte ${row.id}"></canvas>`
       : `<div class="capture-row-thumb" aria-hidden="true"></div>`;
@@ -575,6 +581,12 @@ function renderRows() {
             <button type="button" class="outlined-btn capture-mini-btn" data-field="excluded">${row.excluded ? "Restaurar fila" : "Excluir fila"}</button>
           </div>
         </div>
+        <div class="capture-card-review-state" role="status">
+          <strong data-review-state-label></strong>
+          <span data-review-reason></span>
+          <span class="capture-review-secondary" data-simplify-reason></span>
+        </div>
+        <p data-capture-row-status role="status" class="muted-text capture-review-secondary"></p>
         <div class="capture-row-controls">
           <label>Sección<select class="capture-zone-inline" data-field="zone" aria-label="Sección">
             ${Object.entries(labels).map(([value, text]) => `<option value="${value}" ${value === row.zone ? "selected" : ""}>${text}</option>`).join("")}
@@ -595,9 +607,6 @@ function renderRows() {
           <p class="muted-text" id="capture-quantity-info-${row.id}" style="font-size:0.74rem;margin:4px 0 0;">${escapeHtml(row.quantityInfo || (missingQuantity ? "Cantidad sin leer; introduce el valor." : ""))}</p>
           ${hint ? `<p class="muted-text" style="font-size:0.74rem;margin:2px 0 0;">${escapeHtml(statuses[row.classification.status])}${description} · ${escapeHtml(hint)}</p>` : ""}
         </details>
-        <p class="capture-review-reason" data-review-reason></p>
-        <p class="muted-text capture-review-reason" data-simplify-reason></p>
-        <p data-capture-row-status role="status" class="muted-text" style="font-size:0.76rem;margin:0;"></p>
       </div>
     </section>`;
   }).join("");
@@ -613,7 +622,9 @@ function renderRows() {
   if (activeId && field) {
     const host = list.querySelector(`[data-capture-row="${activeId}"]`);
     const candidates = [...(host?.querySelectorAll(`[data-field="${field}"]`) || [])];
-    const target = field === "product" ? candidates.find(button => button.value === value) : candidates[0];
+    const target = field === "product" ? candidates.find(button => button.value === value)
+      : field === "pick-art-suggestion" ? candidates.find(button => button.dataset.cardNumber === candidateCode)
+      : candidates[0];
     target?.focus({preventScroll:true});
   }
   updateRealCaptureQuery(source, sourceDigest, rows, id => rows.find(row => row.id === id));
@@ -833,16 +844,31 @@ export function bindCaptureImportEvents({openDraft, useDeckLogCode}) {
     const button = event.target.closest("[data-review-id]");
     if (button) activateReviewRow(Number(button.dataset.reviewId));
   });
-  $("capture-next-pending").addEventListener("click", () => {
-    const pending = captureReviewGroups(rows).pending;
-    const next = pending.find(row => row.id > activeReviewId) || pending[0];
-    if (next) focusPendingRow(next);
-  });
   const cropDialog = $("capture-crop-dialog");
+  let beganOnBackdrop = false;
+  const outsideCropDialog = event => {
+    if (event.target !== cropDialog) return false;
+    const bounds = cropDialog.getBoundingClientRect();
+    return event.clientX < bounds.left || event.clientX > bounds.right ||
+      event.clientY < bounds.top || event.clientY > bounds.bottom;
+  };
+  cropDialog.addEventListener("pointerdown", event => {
+    beganOnBackdrop = outsideCropDialog(event);
+  });
+  cropDialog.addEventListener("pointercancel", () => { beganOnBackdrop = false; });
+  cropDialog.addEventListener("click", event => {
+    const dismiss = beganOnBackdrop && outsideCropDialog(event);
+    beganOnBackdrop = false;
+    if (!dismiss) return;
+    event.preventDefault();
+    event.stopPropagation();
+    cropDialog.close();
+  });
   cropDialog.addEventListener("keydown", event => {
     if (event.key === "Escape") event.stopPropagation();
   });
   cropDialog.addEventListener("close", () => {
+    beganOnBackdrop = false;
     if (!$("deck-import-modal").classList.contains("hidden")) {
       $("capture-rows").querySelector(`[data-capture-row="${activeReviewId}"] [data-field="locate"]`)?.focus({preventScroll:true});
     }
@@ -1038,7 +1064,7 @@ export function bindCaptureImportEvents({openDraft, useDeckLogCode}) {
         if (count === null) return;
         renderRows();
         const statusEl = document.querySelector(`[data-capture-row="${row.id}"] [data-capture-row-status]`);
-        if (statusEl) statusEl.textContent = `${count} impresiones encontradas. Elige la impresión.`;
+        if (statusEl && !count) statusEl.textContent = "No se encontraron impresiones para esta carta.";
       } catch (err) {
         const statusEl = host.querySelector("[data-capture-row-status]");
         if (statusEl) statusEl.textContent = err.message;
@@ -1073,7 +1099,7 @@ export function bindCaptureImportEvents({openDraft, useDeckLogCode}) {
         return matches && captureZone(card)===row.zone && card.itemCategory!=="sealed";
       });
       renderRows();
-      document.querySelector(`[data-capture-row="${row.id}"] [data-capture-row-status]`).textContent=`${row.choices.length} impresiones encontradas. Selecciona explícitamente una si la reconoces.`;
+      if (!row.choices.length) document.querySelector(`[data-capture-row="${row.id}"] [data-capture-row-status]`).textContent="No se encontraron impresiones para esta búsqueda.";
     }catch(err){if(operation===session)host.querySelector("[data-capture-row-status]").textContent=err.message;}
     finally{btn.disabled=false;}
   });
@@ -1091,8 +1117,8 @@ export function bindCaptureImportEvents({openDraft, useDeckLogCode}) {
     }
   });
   $("capture-open-studio").addEventListener("click",async()=>{
-    const first = captureReviewGroups(rows).pending[0];
-    if (first) { focusPendingRow(first); return; }
+    const next = nextPendingCaptureRow(rows, activeReviewId);
+    if (next) { focusPendingRow(next); return; }
     try{
       const draft=buildCaptureDraft(rows);
       // Persist local LRU learning + optional fire-and-forget anonymized feedback

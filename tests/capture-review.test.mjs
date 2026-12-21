@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { captureReviewReason, captureReviewGroups, captureAutomaticIdentity,
+import { captureReviewReason, captureReviewGroups, nextPendingCaptureRow, captureAutomaticIdentity,
   captureDeckLogPrinting, applyCapturePrinting, applyCaptureBatch, undoCaptureBatch } from "../static/js/views/decks/capture-review-rules.js";
 const index = JSON.parse(fs.readFileSync(new URL("../static/data/decklog_en_index.json", import.meta.url)));
 const catalog = JSON.parse(fs.readFileSync(new URL("../static/data/cards_cleaned.json", import.meta.url)));
@@ -47,6 +47,21 @@ test("Iroha changes SR to R directly, preserving quantity and validating section
   applyCapturePrinting(a,sr,choices,[a]);
   assert.equal(a.confirmed,false);
   assert.match(captureReviewReason(a,[a]),/cantidad/);
+});
+
+test("next pending follows capture order, wraps, and skips ready and excluded rows", () => {
+  const first = row({id:10}), ready = row({id:2}), excluded = row({id:30,excluded:true}), last = row({id:4});
+  const rows = [first,ready,excluded,last];
+  applyCapturePrinting(ready,card,[card],rows);
+  assert.equal(nextPendingCaptureRow(rows,first.id),last);
+  assert.equal(nextPendingCaptureRow(rows,last.id),first);
+  assert.equal(nextPendingCaptureRow(rows,ready.id),last);
+  assert.equal(nextPendingCaptureRow(rows,excluded.id),last);
+  applyCapturePrinting(first,card,[card],rows);
+  assert.equal(nextPendingCaptureRow(rows,last.id),last);
+  applyCapturePrinting(last,card,[card],rows);
+  assert.equal(nextPendingCaptureRow(rows,last.id),null);
+  assert.deepEqual(rows.map(r=>r.id),[10,2,30,4]);
 });
 
 test("batch leaves incomplete rows pending and undo protects edits made afterwards",()=>{
