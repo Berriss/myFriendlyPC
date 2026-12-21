@@ -31,6 +31,7 @@ export const state = {
   kpis: null,
   cardsPage: null,
   decks: [],
+  decksMineSearch: "",
   deckPresets: [],
   editingDeck: null,
   previewDeck: null,

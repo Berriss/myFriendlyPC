@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Hololive OCG Tracker — Colección &amp; Catálogo</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <link rel="stylesheet" href="/css/styles.css?v=20261220-8" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261221-1" />
 </head>
 <body>
   <div class="app-shell">
@@ -609,6 +609,11 @@
               <button id="decks-signin-btn" class="tonal-btn hidden" type="button">Iniciar sesión con Google</button>
             </div>
 
+            <div class="toolbar-card deck-mine-toolbar">
+              <label for="decks-mine-search">Buscar por nombre del mazo u Oshi</label>
+              <div class="preset-search-row"><input id="decks-mine-search" type="search" placeholder="Buscar por nombre u Oshi" autocomplete="off"><button id="decks-mine-clear" class="outlined-btn" type="button" disabled>Limpiar búsqueda</button></div>
+              <span id="decks-mine-results" role="status" class="muted-text"></span>
+            </div>
             <div id="decks-grid" class="decks-gallery-grid"></div>
           </div>
 
@@ -617,34 +622,29 @@
               <div class="preset-search-row">
                 <div class="search-field has-clear">
                   <svg viewBox="0 0 24 24" class="search-icon"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-                  <input id="presets-filter-q" type="search" placeholder="Buscar por nombre, Oshi (hBP06-003), estilo o resumen..." autocomplete="off" />
+                  <input id="presets-filter-q" aria-label="Buscar mazos recomendados por nombre, Oshi o descripción" type="search" placeholder="Buscar por nombre, Oshi (hBP06-003), estilo o resumen..." autocomplete="off" />
                   <button id="presets-filter-q-clear" class="search-clear-btn hidden" type="button" aria-label="Limpiar búsqueda">✕</button>
                 </div>
                 <button id="new-deck-preset-btn" class="filled-btn hidden" data-requires-permission="decks:manage_presets" type="button">+ Publicar Recomendado</button>
               </div>
 
-              <div class="chip-row" id="presets-color-chips" role="group" aria-label="Filtrar por color">
-                <button class="filter-chip active" data-preset-color="" type="button">Todos los colores</button>
-                <button class="filter-chip" data-preset-color="White" type="button"><span class="color-dot dot-white"></span>White</button>
-                <button class="filter-chip" data-preset-color="Green" type="button"><span class="color-dot dot-green"></span>Green</button>
-                <button class="filter-chip" data-preset-color="Red" type="button"><span class="color-dot dot-red"></span>Red</button>
-                <button class="filter-chip" data-preset-color="Blue" type="button"><span class="color-dot dot-blue"></span>Blue</button>
-                <button class="filter-chip" data-preset-color="Purple" type="button"><span class="color-dot dot-purple"></span>Purple</button>
-                <button class="filter-chip" data-preset-color="Yellow" type="button"><span class="color-dot dot-yellow"></span>Yellow</button>
-                <button class="filter-chip" data-preset-color="Colorless" type="button"><span class="color-dot dot-colorless"></span>Colorless</button>
+              <div class="deck-color-filter"><span>Colores</span>
+                <div class="chip-row" id="presets-color-chips" role="group" aria-label="Filtrar por color">
+                  <button class="filter-chip deck-color-icon" data-preset-color="White" aria-label="Blanco" title="Blanco" aria-pressed="false" type="button"><span class="color-dot dot-white" aria-hidden="true"></span></button>
+                  <button class="filter-chip deck-color-icon" data-preset-color="Green" aria-label="Verde" title="Verde" aria-pressed="false" type="button"><span class="color-dot dot-green" aria-hidden="true"></span></button>
+                  <button class="filter-chip deck-color-icon" data-preset-color="Red" aria-label="Rojo" title="Rojo" aria-pressed="false" type="button"><span class="color-dot dot-red" aria-hidden="true"></span></button>
+                  <button class="filter-chip deck-color-icon" data-preset-color="Blue" aria-label="Azul" title="Azul" aria-pressed="false" type="button"><span class="color-dot dot-blue" aria-hidden="true"></span></button>
+                  <button class="filter-chip deck-color-icon" data-preset-color="Purple" aria-label="Morado" title="Morado" aria-pressed="false" type="button"><span class="color-dot dot-purple" aria-hidden="true"></span></button>
+                  <button class="filter-chip deck-color-icon" data-preset-color="Yellow" aria-label="Amarillo" title="Amarillo" aria-pressed="false" type="button"><span class="color-dot dot-yellow" aria-hidden="true"></span></button>
+                </div>
               </div>
-
-              <div class="chip-row" id="presets-tier-chips" role="group" aria-label="Filtrar por Tier">
-                <button class="filter-chip active" data-preset-tier="" type="button">Todos los Tiers</button>
-                <button class="filter-chip" data-preset-tier="S" type="button">Tier S</button>
-                <button class="filter-chip" data-preset-tier="A" type="button">Tier A</button>
-                <button class="filter-chip" data-preset-tier="B" type="button">Tier B</button>
-                <button class="filter-chip" data-preset-tier="C" type="button">Tier C</button>
-                <button class="filter-chip" data-preset-tier="Fun" type="button">Fun</button>
-                <button class="filter-chip" data-preset-tier="Trial" type="button">Trial</button>
-              </div>
-
+              <details class="preset-filter-panel">
+                <summary id="presets-filter-summary">Filtros (0)</summary>
               <div class="preset-selects-row">
+                <div class="field-group">
+                  <label for="presets-filter-tier">Tier</label>
+                  <select id="presets-filter-tier"><option value="">Todos</option><option>S</option><option>A</option><option>B</option><option>C</option><option>Fun</option><option>Trial</option></select>
+                </div>
                 <div class="field-group">
                   <label for="presets-filter-type">Categoría</label>
                   <select id="presets-filter-type">
@@ -666,9 +666,9 @@
                 <div class="field-group price-range-group">
                   <label>Rango USD exacto</label>
                   <div class="price-inputs">
-                    <input id="presets-filter-min-price" type="number" step="1" min="0" placeholder="Mín" />
+                    <input id="presets-filter-min-price" aria-label="Precio mínimo USD" type="number" step="1" min="0" placeholder="Mín" />
                     <span>—</span>
-                    <input id="presets-filter-max-price" type="number" step="1" min="0" placeholder="Máx" />
+                    <input id="presets-filter-max-price" aria-label="Precio máximo USD" type="number" step="1" min="0" placeholder="Máx" />
                   </div>
                 </div>
                 <div class="field-group preset-sort-group">
@@ -684,10 +684,11 @@
                   <button id="presets-clear-filters-btn" class="text-btn" type="button" disabled>Limpiar filtros</button>
                 </div>
               </div>
+              </details>
             </section>
 
             <div class="results-meta-bar">
-              <span id="presets-results-meta">0 mazos recomendados</span>
+              <span id="presets-results-meta" role="status">0 mazos recomendados</span>
             </div>
 
             <div id="deck-presets-grid" class="decks-gallery-grid"></div>
@@ -2409,6 +2410,6 @@
 
   <script src="/js/firebase-config.js?v=20261219-1"></script>
   <script src="/js/firebase-cloud.js?v=20261220-1"></script>
-  <script type="module" src="/js/main.js?v=20261220-11"></script>
+  <script type="module" src="/js/main.js?v=20261221-1"></script>
 </body>
 </html>

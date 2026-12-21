@@ -1,3 +1,5 @@
+import { bindGalleryMenus } from "./gallery-menu.js";
+import { filterMyDecks } from "./gallery-rules.js";
 import { renderEnBadge } from "./en-restrictions-ui.js";
 import { actions } from "../../core/actions.js";
 import {
@@ -155,6 +157,11 @@ export function handleDecksAuthRoleChanged() {
 export function renderDecksList(decks) {
   const host = document.getElementById("decks-grid");
   if (!host) return;
+  const query = String(state.decksMineSearch || "").trim();
+  const filtered = filterMyDecks(decks, query);
+  const clear = document.getElementById("decks-mine-clear");
+  clear.disabled = !query;
+  document.getElementById("decks-mine-results").textContent = `${filtered.length} de ${decks.length} mazos`;
   if (!decks.length) {
     host.innerHTML = `
       <div class="panel-card" style="grid-column:1/-1;">
@@ -163,7 +170,12 @@ export function renderDecksList(decks) {
     return;
   }
 
-  host.innerHTML = decks
+  if (!filtered.length) {
+    host.innerHTML = '<div class="panel-card deck-gallery-empty"><h3>Sin coincidencias</h3><p class="muted-text">Prueba otro nombre u Oshi.</p><button class="outlined-btn" id="decks-mine-empty-clear" type="button">Limpiar búsqueda</button></div>';
+    document.getElementById("decks-mine-empty-clear").addEventListener("click", clearMineSearch);
+    return;
+  }
+  host.innerHTML = filtered
     .map((d) => {
       const isComplete = Boolean(d.oshiProductId) && d.mainCount === 50 && d.cheerCount === 20;
       const cov = Math.min(100, Number(d.ownedCoveragePct || 0));
@@ -182,43 +194,46 @@ export function renderDecksList(decks) {
               </div>
               <div class="deck-gallery-badges">
                 <span class="deck-legality-pill ${isComplete ? "legal-ok" : "legal-wip"}">
-                  ${isComplete ? "✓ Completo (1·50·20)" : `${d.oshiProductId ? 1 : 0}/1 · ${d.mainCount}/50 · ${d.cheerCount}/20`}
+                  ${isComplete ? "Receta completa (1·50·20)" : `Receta incompleta · ${d.oshiProductId ? 1 : 0}/1 · ${d.mainCount}/50 · ${d.cheerCount}/20`}
                 </span>
                 ${d.oshiColor ? `<span class="attr-chip">${escapeHtml(d.oshiColor)}</span>` : ""}
               </div>
             </div>
           </div>
           ${renderEnBadge(d)}
-          <div class="card-sub-meta">
-            <span>Cobertura colección: <strong>${cov.toFixed(0)}%</strong></span>
-            <span>Valor: <strong>${fmtMoney(d.estimatedCostUsd)}</strong></span>
+          <div class="deck-gallery-coverage">
+            <div><span>Cobertura de colección</span><strong>${cov.toFixed(0)}%</strong></div>
+            <div class="md3-progress-track" role="progressbar" aria-label="Cobertura de colección" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${cov}">
+              <div class="md3-progress-fill ${cov >= 100 ? "is-complete" : ""}" style="width:${cov}%"></div>
+            </div>
           </div>
-          <div class="md3-progress-track">
-            <div class="md3-progress-fill ${cov >= 100 ? "is-complete" : ""}" style="width:${cov}%"></div>
-          </div>
-          <div class="card-sub-meta">
-            <span>Faltante est.: <strong>${fmtMoney(d.missingCostUsd ?? 0)}</strong></span>
-            <span>${d.updatedAt ? escapeHtml(String(d.updatedAt).slice(0, 10)) : ""}</span>
-          </div>
+          <dl class="deck-gallery-metrics">
+            <div><dt>Valor estimado</dt><dd>${fmtMoney(d.estimatedCostUsd)}</dd></div>
+            <div><dt>Faltante estimado</dt><dd>${fmtMoney(d.missingCostUsd ?? 0)}</dd></div>
+          </dl>
+          ${d.updatedAt ? `<small class="muted-text">Actualizado ${escapeHtml(String(d.updatedAt).slice(0, 10))}</small>` : ""}
           <div class="deck-gallery-actions">
-            <button class="deck-mini-btn" data-deck-action="preview" data-deck-id="${escapeHtml(String(d.id))}" type="button">Ver</button>
-            <button class="deck-mini-btn" data-deck-action="edit" data-deck-id="${escapeHtml(String(d.id))}" type="button">Editar</button>
+            <button class="deck-mini-btn deck-gallery-primary" data-deck-action="edit" data-deck-id="${escapeHtml(String(d.id))}" type="button">Editar</button>
             <button class="deck-mini-btn" data-deck-action="simulate" data-deck-id="${escapeHtml(String(d.id))}" type="button">Simular</button>
+            <button class="deck-mini-btn" data-deck-action="preview" data-deck-id="${escapeHtml(String(d.id))}" type="button">Ver</button>
+          </div>
+          <details class="deck-gallery-more"><summary aria-label="Más acciones para ${escapeHtml(d.name)}">Más acciones</summary><div class="deck-gallery-menu">
             <button class="deck-mini-btn" data-deck-action="duplicate" data-deck-id="${escapeHtml(String(d.id))}" type="button">Duplicar</button>
             <button class="deck-mini-btn" data-deck-action="copy" data-deck-id="${escapeHtml(String(d.id))}" type="button">Copiar</button>
-            <button class="deck-mini-btn danger" data-deck-action="delete" data-deck-id="${escapeHtml(String(d.id))}" type="button">Eliminar</button>
-          </div>
+            <hr><button class="deck-mini-btn danger" data-deck-action="delete" data-deck-id="${escapeHtml(String(d.id))}" type="button">Eliminar</button>
+          </div></details>
         </article>`;
     })
     .join("");
 
   host.querySelectorAll("[data-open-deck]").forEach((cardEl) => {
     cardEl.addEventListener("click", (e) => {
-      if (e.target.closest("[data-deck-action]")) return;
+      if (e.target.closest("[data-deck-action], .deck-gallery-more")) return;
       openDeckPreview(cardEl.getAttribute("data-open-deck"));
     });
   });
 
+  bindGalleryMenus(host);
   host.querySelectorAll("[data-deck-action]").forEach((btn) => {
     btn.addEventListener("click", async (e) => {
       e.stopPropagation();
@@ -241,6 +256,7 @@ export function renderDecksList(decks) {
         }
       } else if (action === "delete") {
         await deleteDeckById(deckId);
+        if (btn.isConnected) btn.focus({preventScroll:true});
       }
     });
   });
@@ -657,7 +673,20 @@ export async function addMissingCardsToWishlistForDeck(deck, btnId) {
   }
 }
 
+function clearMineSearch() {
+  state.decksMineSearch = "";
+  const input = document.getElementById("decks-mine-search");
+  input.value = "";
+  renderDecksList(state.decks);
+  input.focus();
+}
+
 export function bindDecksEvents() {
+  document.getElementById("decks-mine-search").addEventListener("input", event => {
+    state.decksMineSearch = event.target.value;
+    renderDecksList(state.decks);
+  });
+  document.getElementById("decks-mine-clear").addEventListener("click", clearMineSearch);
   bindDeckStudioEvents();
   bindDeckPreviewEvents();
   bindDeckPdfEvents();

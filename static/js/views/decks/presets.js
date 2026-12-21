@@ -1,3 +1,4 @@
+import { bindGalleryMenus } from "./gallery-menu.js";
 import { renderEnBadge } from "./en-restrictions-ui.js";
 import { escapeHtml, fmtMoney } from "../../core/formatters.js";
 import { hasPermission } from "../../core/roles.js";
@@ -75,11 +76,14 @@ function syncPresetFilterControls() {
   if (sortEl) sortEl.value = f.sort || "tier_asc";
 
   document.querySelectorAll("#presets-color-chips [data-preset-color]").forEach((btn) => {
-    btn.classList.toggle("active", btn.getAttribute("data-preset-color") === (f.color || ""));
+    const active = btn.getAttribute("data-preset-color") === (f.color || "");
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", String(active));
   });
-  document.querySelectorAll("#presets-tier-chips [data-preset-tier]").forEach((btn) => {
-    btn.classList.toggle("active", btn.getAttribute("data-preset-tier") === (f.tier || ""));
-  });
+  document.getElementById("presets-filter-tier").value = f.tier || "";
+  const activeCount = [f.color, f.tier, f.presetType !== "all", f.priceRange !== "all",
+    String(f.minPrice || "").trim() || String(f.maxPrice || "").trim(), f.sort !== "tier_asc"].filter(Boolean).length;
+  document.getElementById("presets-filter-summary").textContent = `Filtros (${activeCount})`;
 
   const clearBtn = document.getElementById("presets-clear-filters-btn");
   if (clearBtn) {
@@ -104,6 +108,7 @@ function resetPresetFilters() {
     sort: "tier_asc",
   };
   renderDeckPresetsView();
+  document.getElementById("presets-filter-q")?.focus();
 }
 
 export function renderDeckPresetsView() {
@@ -213,33 +218,33 @@ export function renderDeckPresetsView() {
           <div class="deck-gallery-actions preset-card-actions">
             <button class="tonal-btn compact-action-btn" data-preset-action="preview" data-preset-id="${idStr}" type="button">Ver receta y guía</button>
             <button class="outlined-btn compact-action-btn" data-preset-action="clone" data-preset-id="${idStr}" type="button">Usar como base</button>
-            ${
-              canManage
-                ? `<button class="deck-mini-btn" data-preset-action="edit" data-preset-id="${idStr}" data-requires-permission="decks:manage_presets" type="button">Editar</button>
-                   <button class="deck-mini-btn danger" data-preset-action="delete" data-preset-id="${idStr}" data-requires-permission="decks:manage_presets" type="button">Eliminar</button>`
-                : ""
-            }
           </div>
+          ${canManage ? `<details class="deck-gallery-more"><summary aria-label="Más acciones para ${escapeHtml(p.name)}">Más acciones</summary><div class="deck-gallery-menu">
+            <button class="deck-mini-btn" data-preset-action="edit" data-preset-id="${idStr}" data-requires-permission="decks:manage_presets" type="button">Editar</button>
+            <hr><button class="deck-mini-btn danger" data-preset-action="delete" data-preset-id="${idStr}" data-requires-permission="decks:manage_presets" type="button">Eliminar</button>
+          </div></details>` : ""}
         </article>`;
     })
     .join("");
 
   host.querySelectorAll("[data-open-preset]").forEach((cardEl) => {
     cardEl.addEventListener("click", (e) => {
-      if (e.target.closest("[data-preset-action]")) return;
+      if (e.target.closest("[data-preset-action], .deck-gallery-more")) return;
       handlers.onOpenPreview?.(cardEl.getAttribute("data-open-preset"));
     });
   });
 
+  bindGalleryMenus(host);
   host.querySelectorAll("[data-preset-action]").forEach((btn) => {
-    btn.addEventListener("click", (e) => {
+    btn.addEventListener("click", async (e) => {
       e.stopPropagation();
       const presetId = btn.getAttribute("data-preset-id");
       const action = btn.getAttribute("data-preset-action");
+      if ((action === "edit" || action === "delete") && !hasPermission("decks:manage_presets")) return;
       if (action === "preview") handlers.onOpenPreview?.(presetId);
       else if (action === "clone") handlers.onClonePreset?.(presetId);
       else if (action === "edit") handlers.onEditPreset?.(presetId);
-      else if (action === "delete") handlers.onDeletePreset?.(presetId);
+      else if (action === "delete") { await handlers.onDeletePreset?.(presetId); if (btn.isConnected) btn.focus({preventScroll:true}); }
     });
   });
 }
@@ -265,8 +270,8 @@ export function bindDeckPresetsEvents(nextHandlers = {}) {
     document
       .getElementById("presets-filter-q-clear")
       ?.classList.toggle("hidden", !String(val || "").trim());
+    state.deckPresetsView.q = val;
     presetsSearchTimer = setTimeout(() => {
-      state.deckPresetsView.q = val;
       renderDeckPresetsView();
     }, 150);
   });
@@ -275,20 +280,20 @@ export function bindDeckPresetsEvents(nextHandlers = {}) {
     clearTimeout(presetsSearchTimer);
     state.deckPresetsView.q = "";
     renderDeckPresetsView();
+    document.getElementById("presets-filter-q").focus();
   });
 
   document.querySelectorAll("#presets-color-chips [data-preset-color]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      state.deckPresetsView.color = btn.getAttribute("data-preset-color") || "";
+      const color = btn.getAttribute("data-preset-color") || "";
+      state.deckPresetsView.color = state.deckPresetsView.color === color ? "" : color;
       renderDeckPresetsView();
     });
   });
 
-  document.querySelectorAll("#presets-tier-chips [data-preset-tier]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.deckPresetsView.tier = btn.getAttribute("data-preset-tier") || "";
-      renderDeckPresetsView();
-    });
+  document.getElementById("presets-filter-tier")?.addEventListener("change", (e) => {
+    state.deckPresetsView.tier = e.target.value;
+    renderDeckPresetsView();
   });
 
   document.getElementById("presets-filter-type")?.addEventListener("change", (e) => {
