@@ -14112,10 +14112,12 @@ body:has(#wishlist-pdf-modal[open]) { overflow: hidden; }
 #collection-export-preview .collection-pdf-page header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid #ced3df; font-size: .78rem; }
 #collection-export-preview .collection-pdf-page h2 { font-size: .9rem; margin: 12px 0 5px; }
 #collection-export-preview .collection-pdf-page h3 { font-size: .78rem; margin: 6px 0; color: #48556d; }
-#collection-export-preview .collection-pdf-grid { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 5px; }
+#collection-export-preview .collection-pdf-grid { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 4px; }
 #collection-export-preview .collection-pdf-grid figure { min-width: 0; border: 1px solid #ced3df; border-radius: 5px; padding: 3px; margin: 0; }
 #collection-export-preview .collection-pdf-grid img { display: block; width: 100%; aspect-ratio: 63/88; object-fit: contain; }
-#collection-export-preview .collection-pdf-grid figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; font-size: .65rem; gap: 2px; overflow-wrap: anywhere; }
+#collection-export-preview .collection-pdf-grid figcaption { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; font-size: .65rem; gap: 2px; overflow-wrap: anywhere; }
+.collection-pdf-rarity { display: inline-block; border: 1px solid #48556d; border-radius: 2px; padding: 0 2px; color: #111; background: #fff; font-weight: 700; white-space: nowrap; }
+.collection-pdf-grid figcaption strong { white-space: nowrap; }
 @media (max-width: 690px) {
   .collection-export-body { grid-template-columns: 1fr; padding: 8px; }
   .collection-export-config, .collection-export-preview { padding: 10px; }
@@ -14124,17 +14126,20 @@ body:has(#wishlist-pdf-modal[open]) { overflow: hidden; }
 }
 #collection-pdf-print-root { display: none; }
 @media print {
-  body.printing-collection { background: white !important; color: black !important; margin: 0 !important; }
+  @page collection-sheet { size: A4 portrait; margin: 10mm; }
+  body.printing-collection { background: white !important; color: black !important; margin: 0 !important; padding: 0 !important; }
   body.printing-collection > *:not(#collection-pdf-print-root) { display: none !important; }
-  body.printing-collection #collection-pdf-print-root { display: block !important; width: 190mm; margin: auto; color: black; background: white; }
-  .collection-pdf-page { width: 190mm; margin: 0 auto; padding: 4mm 0; break-after: page; box-sizing: border-box; }
-  .collection-pdf-page:last-child { break-after: auto; }
-  .collection-pdf-page header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid #777; padding: 0 0 3mm; margin-bottom: 3mm; font-size: 10pt; }
-  .collection-pdf-page h2 { font: bold 10pt sans-serif; margin: 2mm 0; break-after: avoid; }
-  .collection-pdf-page h3 { font: bold 9pt sans-serif; margin: 1mm 0; break-after: avoid; }
+  body.printing-collection #collection-pdf-print-root { display: block !important; width: 190mm; margin: 0 auto; color: black; background: white; }
+  body.printing-collection .collection-pdf-page { page: collection-sheet; width: 190mm; margin: 0; padding: 0; break-after: page; box-sizing: border-box; }
+  body.printing-collection .collection-pdf-page:last-child { break-after: auto; }
+  body.printing-collection .collection-pdf-page header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid #777; height: 9mm; padding: 0; margin: 0; font: bold 10pt sans-serif; box-sizing: border-box; }
+  body.printing-collection .collection-pdf-page h2 { font: bold 10pt sans-serif; height: 6mm; padding: 1mm 0 0; margin: 0; break-after: avoid; box-sizing: border-box; }
+  body.printing-collection .collection-pdf-page h3 { font: bold 9pt sans-serif; height: 5mm; padding: .5mm 0 0; margin: 0; break-after: avoid; box-sizing: border-box; }
   body.printing-collection .collection-export-dialog::backdrop { display: none !important; }
-  .collection-pdf-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2mm; }
-  .collection-pdf-grid figure { margin: 0; border: 1px solid #bbb; padding: 1mm; break-inside: avoid; text-align: center; }
-  .collection-pdf-grid img { display: block; width: 100%; height: 43mm; object-fit: contain; }
-  .collection-pdf-grid figcaption { display: flex; align-items: center; justify-content: space-between; gap: 1mm; font: 8pt sans-serif; color: black; }
+  body.printing-collection .collection-pdf-page section { break-inside: avoid; }
+  body.printing-collection .collection-pdf-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0 2mm; }
+  body.printing-collection .collection-pdf-grid figure { margin: 0; border: .2mm solid #888; padding: .5mm; height: 45mm; break-inside: avoid; text-align: center; box-sizing: border-box; }
+  body.printing-collection .collection-pdf-grid img { display: block; width: 100%; height: 34mm; object-fit: contain; }
+  body.printing-collection .collection-pdf-grid figcaption { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 .6mm; font: bold 8pt/3.4mm sans-serif; color: black; overflow-wrap: anywhere; }
+  body.printing-collection .collection-pdf-rarity { border: .2mm solid #000; color: #000; background: #fff; padding: 0 .5mm; white-space: nowrap; }
 }

@@ -1,6 +1,6 @@
 import { apiFetch, showSnackbar } from "../../core/api.js";
 import { downloadJsonFile, escapeHtml } from "../../core/formatters.js";
-import { filterImpressions, matchOwnedImpressions, ownedCopies, validateCollectionPayload } from "./export-rules.js";
+import { filterImpressions, matchOwnedImpressions, ownedCopies, validateCollectionPayload, countLabel } from "./export-rules.js";
 
 import { printCollectionPdf, renderCollectionPdf } from "./export-pdf.js";
 
@@ -52,7 +52,7 @@ function chosenItems(active = session) {
 function renderPreview() {
   const chosen = chosenItems();
   const copies = chosen.reduce((sum, card) => sum + card.copies, 0);
-  el("count").textContent = `${chosen.length} impresiones · ${copies} copias`;
+  el("count").textContent = `${countLabel(chosen.length, "impresión", "impresiones")} · ${countLabel(copies, "copia", "copias")}`;
   el("preview").innerHTML = chosen.length ? renderCollectionPdf(chosen, el("order").value, { preview: true }) : "";
   const pages = el("preview").childElementCount;
   el("pages").textContent = pages ? `${pages} ${pages === 1 ? "página" : "páginas"}` : "";
@@ -65,7 +65,7 @@ function renderSelection() {
   const selected = session.selected;
   const visible = visibleItems();
   const selectedCopies = items.reduce((sum, item) => sum + (selected.has(Number(item.productId)) ? item.copies : 0), 0);
-  el("results").textContent = `${visible.length} de ${items.length} impresiones · ${selected.size} seleccionadas · ${selectedCopies} copias`;
+  el("results").textContent = `${visible.length} de ${countLabel(items.length, "impresión", "impresiones")} · ${countLabel(selected.size, "seleccionada", "seleccionadas")} · ${countLabel(selectedCopies, "copia", "copias")}`;
   el("select-visible").disabled = session.busy || !visible.some(card => !selected.has(Number(card.productId)));
   el("clear-selection").disabled = session.busy || !selected.size;
   el("clear-filters").disabled = session.busy || (!el("search").value && !el("edition").value && !el("group").value);

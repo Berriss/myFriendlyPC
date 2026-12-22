@@ -1,4 +1,5 @@
 import { displayName } from "../../components/card-detail.js";
+import { buildCollectionIdentityResolver } from "./export-identity.js";
 
 export function ownedCopies(entry) {
   return Number(entry.quantity ?? (Number(entry.quantityNormal || 0) + Number(entry.quantityFoil || 0)));
@@ -22,10 +23,11 @@ export function validateCollectionPayload(payload) {
 
 export function matchOwnedImpressions(payload, catalog) {
   const byId = new Map(catalog.map(card => [Number(card.productId), card]));
+  const resolveIdentity = buildCollectionIdentityResolver(catalog);
   return payload.entries.filter(entry => ownedCopies(entry) > 0).flatMap(entry => {
     const card = byId.get(Number(entry.productId));
     if (!card) throw new Error("No se pudo identificar toda la colección. Reintenta la carga.");
-    return card.itemCategory === "card" ? [{ ...card, copies: ownedCopies(entry) }] : [];
+    return card.itemCategory === "card" ? [{ ...card, copies: ownedCopies(entry), collectionHolomemName: resolveIdentity(card) }] : [];
   });
 }
 
@@ -59,25 +61,27 @@ const supportSubtitles = {
   "support-unknown": "Soporte sin clasificación",
 };
 
-function holomemGroup(card) {
+function holomemGroup(card, resolveIdentity) {
   const group = collectionGroup(card);
-  if (group === "holomem") return { rank: 0, title: displayName(card).trim() };
+  if (group === "holomem") return { rank: 0, title: card.collectionHolomemName ?? resolveIdentity(card) };
   if (Object.hasOwn(supportSubtitles, group)) return { rank: 1, title: "Soporte", subtitle: supportSubtitles[group] };
   if (group === "cheer") return { rank: 2, title: "Cheer" };
   return { rank: 3, title: "Sin holomem identificado",
     subtitle: ["Holomem", "Buzz Holomem", "Oshi Holomem"].includes(card.cardType) ? "Holomem sin nombre" : "Sin tipo identificado" };
 }
-const rarityLabel = card => card.rarity || "Sin rareza";
+export const rarityLabel = card => String(card.rarity || "").trim() || "Sin rareza";
+export const countLabel = (count, singular, plural) => `${count} ${count === 1 ? singular : plural}`;
 const editionLabel = card => card.editionName || card.editionAbbr || "Sin edición";
 
 export function groupCollectionImpressions(items, order) {
   const groups = new Map();
+  const resolveIdentity = buildCollectionIdentityResolver(items);
   for (const card of items) {
     let rank = 0;
     let title;
     let subtitle = "";
     if (order === "holomem" || order === "holomem-rarity") {
-      const group = holomemGroup(card);
+      const group = holomemGroup(card, resolveIdentity);
       rank = group.rank;
       title = group.title;
       subtitle = [group.subtitle, order === "holomem-rarity" ? rarityLabel(card) : ""].filter(Boolean).join(" · ");
@@ -97,21 +101,39 @@ export function groupCollectionImpressions(items, order) {
   }));
 }
 
+// Millimetres match the named A4 print page in styles.css.
+const COLUMNS = 6;
+const ROW_HEIGHT = 45;
+const TITLE_HEIGHT = 6;
+const SUBTITLE_HEIGHT = 5;
+const PAGE_BUDGET = 260;
+
 export function paginateCollectionGroups(groups) {
   const pages = [];
   let sections = [];
-  let rows = 0;
+  let used = 0;
+  let lastTitle = null;
+
   for (const group of groups) {
     for (let offset = 0; offset < group.cards.length;) {
-      if (rows === 4) {
+      let showTitle = !sections.length || sections.at(-1).title !== group.title;
+      let heading = (showTitle ? TITLE_HEIGHT : 0) + (group.subtitle ? SUBTITLE_HEIGHT : 0);
+      if (PAGE_BUDGET - used < heading + ROW_HEIGHT) {
         pages.push(sections);
         sections = [];
-        rows = 0;
+        used = 0;
+        showTitle = true;
+        heading = TITLE_HEIGHT + (group.subtitle ? SUBTITLE_HEIGHT : 0);
       }
-      const cards = group.cards.slice(offset, offset + (4 - rows) * 5);
-      sections.push({ title: group.title, subtitle: group.subtitle, cards });
-      rows += Math.ceil(cards.length / 5);
+      const rows = Math.floor((PAGE_BUDGET - used - heading) / ROW_HEIGHT);
+      const cards = group.cards.slice(offset, offset + rows * COLUMNS);
+      sections.push({
+        title: group.title, subtitle: group.subtitle, cards,
+        continued: showTitle && lastTitle === group.title,
+      });
+      used += heading + Math.ceil(cards.length / COLUMNS) * ROW_HEIGHT;
       offset += cards.length;
+      lastTitle = group.title;
     }
   }
   if (sections.length) pages.push(sections);

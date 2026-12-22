@@ -1,13 +1,13 @@
 import { escapeHtml } from "../../core/formatters.js";
-import { groupCollectionImpressions, paginateCollectionGroups } from "./export-rules.js";
+import { groupCollectionImpressions, paginateCollectionGroups, rarityLabel, countLabel } from "./export-rules.js";
 
 export function renderCollectionPdf(items, order, { preview = false } = {}) {
   const pages = paginateCollectionGroups(groupCollectionImpressions(items, order));
   const copies = items.reduce((sum, item) => sum + item.copies, 0);
   return pages.map((sections, index) => `<article class="collection-pdf-page">
-    <header><strong>Colección</strong><span>${items.length} impresiones · ${copies} copias · ${index + 1}/${pages.length}</span></header>
-    ${sections.map((section, sectionIndex) => `<section>${sections[sectionIndex - 1]?.title !== section.title ? `<h2>${escapeHtml(section.title)}</h2>` : ""}${section.subtitle ? `<h3>${escapeHtml(section.subtitle)}</h3>` : ""}<div class="collection-pdf-grid">${section.cards.map(card =>
-      `<figure><img src="${escapeHtml(/^https?:\/\//i.test(card.imageUrl || "") ? card.imageUrl : "")}" alt="" ${preview ? 'loading="lazy"' : ""}><figcaption><span>${escapeHtml(card.cardNumber || "Sin código")}</span><strong>×${card.copies}</strong></figcaption></figure>`
+    <header><strong>Colección</strong><span>${countLabel(items.length, "impresión", "impresiones")} · ${countLabel(copies, "copia", "copias")} · ${index + 1}/${pages.length}</span></header>
+    ${sections.map((section, sectionIndex) => `<section>${sections[sectionIndex - 1]?.title !== section.title ? `<h2>${escapeHtml(section.title)}${section.continued ? " · continúa" : ""}</h2>` : ""}${section.subtitle ? `<h3>${escapeHtml(section.subtitle)}</h3>` : ""}<div class="collection-pdf-grid">${section.cards.map(card =>
+      `<figure><img src="${escapeHtml(/^https?:\/\//i.test(card.imageUrl || "") ? card.imageUrl : "")}" alt="" ${preview ? 'loading="lazy"' : ""}><figcaption><span class="collection-pdf-code">${escapeHtml(card.cardNumber || "Sin código")}</span><span class="collection-pdf-rarity">(${escapeHtml(rarityLabel(card))})</span><strong>×${card.copies}</strong></figcaption></figure>`
     ).join("")}</div></section>`).join("")}
   </article>`).join("");
 }

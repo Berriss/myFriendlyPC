@@ -84,12 +84,72 @@ test("Holomem groups follow official types, include Oshi and separate Support, C
 test("pagination and print markup omit personal fields and prices", () => {
   const items = Array.from({ length: 43 }, (_, i) => ({ ...card(i + 1), copies: i + 1, notes: "secret@example.test", purchasePrice: 98765 }));
   const pages = paginateCollectionGroups(groupCollectionImpressions(items, "edition"));
-  assert.deepEqual(pages.map(p => p.flatMap(s => s.cards).length), [20, 20, 3]);
+  assert.deepEqual(pages.map(p => p.flatMap(s => s.cards).length), [30, 13]);
   const markup = renderCollectionPdf(items, "edition");
   assert.equal((markup.match(/<figure>/g) || []).length, 43);
-  assert.equal((markup.match(/<article/g) || []).length, 3);
+  assert.equal((markup.match(/<article/g) || []).length, 2);
+  assert.match(markup, /Blooming Radiance · continúa/);
   assert.doesNotMatch(markup, /secret@example|98765|purchasePrice|notes/);
   assert.match(markup, /×43/);
+  assert.match(markup, /collection-pdf-rarity">\(U\)/);
+});
+
+test("canonical identities use complete Oshi catalog, exact alias metadata and real rarity", async () => {
+  const { readFileSync } = await import("node:fs");
+  const all = JSON.parse(readFileSync(new URL("../static/data/cards_cleaned.json", import.meta.url), "utf8"));
+  const ids = [699440, 699441, 679262, 682245, 679370, 679272, 669012, 669013, 657668, 733024, 645755];
+  const selected = matchOwnedImpressions({
+    version: "1.0", entries: ids.map(productId => ({ productId, quantityNormal: 1, quantityFoil: 0 })),
+  }, all);
+  const byId = new Map(selected.map(c => [c.productId, c]));
+  assert.equal(byId.get(699440).collectionHolomemName, "Hakui Koyori");
+  assert.equal(byId.get(699441).collectionHolomemName, "Hakui Koyori");
+  assert.equal(byId.get(679262).collectionHolomemName, "Hakui Koyori");
+  assert.equal(byId.get(682245).collectionHolomemName, "La+ Darkness");
+  assert.equal(byId.get(679370).collectionHolomemName, "La+ Darkness");
+  assert.equal(byId.get(679272).collectionHolomemName, "La+ Darkness");
+  assert.equal(byId.get(682245).rarity, "C");
+  assert.match(byId.get(682245).name, /\(P\)/);
+  assert.equal(byId.get(669012).collectionHolomemName, "FUWAMOCO");
+  assert.equal(byId.get(657668).collectionHolomemName, "Magical Girl Miko");
+  assert.equal(byId.get(733024).collectionHolomemName, "Ouro Kronii");
+  const groups = groupCollectionImpressions(selected, "holomem");
+  assert.deepEqual(groups.find(g => g.title === "Hakui Koyori").cards.map(c => c.productId).sort(), [679262, 699440, 699441]);
+  const markup = renderCollectionPdf([byId.get(682245)], "holomem");
+  assert.match(markup, /1 impresión · 1 copia/);
+  assert.match(markup, /hBP04-054<\/span><span class="collection-pdf-rarity">\(C\)/);
+  assert.doesNotMatch(markup, /\(P\)/);
+  const noMatch = [
+    card(101, { name: "AI Koyori", cardNumber: "hBP00-999", bloomLevel: "Spot", rarity: "" }),
+    card(102, { name: "AI Koyori", cardType: "Support", cardNumber: "hBP06-084", bloomLevel: "Spot" }),
+    card(103, { name: "FUWAMOCO", cardType: "Cheer" }),
+    card(104, { name: "Koyori Team", cardType: "" }),
+  ].map(c => ({ ...c, copies: 1 }));
+  const negative = groupCollectionImpressions(noMatch, "holomem");
+  assert.deepEqual(negative.map(g => g.title), ["AI Koyori", "Soporte", "Cheer", "Sin holomem identificado"]);
+  assert.match(renderCollectionPdf([noMatch[0]], "edition"), /\(Sin rareza\)/);
+});
+
+test("compact pagination packs short groups, repeats context and keeps headings with rows", () => {
+  const groups = [
+    { title: "Short", subtitle: "", cards: Array.from({ length: 2 }, (_, i) => card(i + 1)) },
+    { title: "Long", subtitle: "U", cards: Array.from({ length: 51 }, (_, i) => card(i + 3)) },
+    { title: "Long", subtitle: "SR", cards: [card(54)] },
+    { title: "Last", subtitle: "", cards: [card(55)] },
+  ];
+  const pages = paginateCollectionGroups(groups);
+  assert.equal(pages[0][0].title, "Short");
+  assert.equal(pages[0][1].title, "Long");
+  assert(pages.slice(1).some(page => page[0].continued));
+  for (const page of pages) {
+    let used = 0;
+    page.forEach((section, i) => {
+      assert(section.cards.length > 0);
+      used += (i === 0 || page[i - 1].title !== section.title ? 6 : 0) + (section.subtitle ? 5 : 0) + Math.ceil(section.cards.length / 6) * 45;
+    });
+    assert(used <= 260);
+  }
+  assert.equal(pages.flatMap(page => page.flatMap(section => section.cards)).length, 55);
 });
 
 test("cloud export reads server or current guest storage and rejects unavailable/pending snapshots", async () => {
