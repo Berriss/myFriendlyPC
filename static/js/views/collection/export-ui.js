@@ -2,6 +2,7 @@ import { apiFetch, showSnackbar } from "../../core/api.js";
 import { downloadJsonFile, escapeHtml } from "../../core/formatters.js";
 import { filterImpressions, matchOwnedImpressions, ownedCopies, validateCollectionPayload, countLabel } from "./export-rules.js";
 
+import { addUnselectedVisibleCopies, adjustSelectedQuantity, retainMissingSelectedItems, selectedCollectionItems, selectedQuantity, selectionConflicts, selectedStockDecreased } from "./export-selection.js";
 import { printCollectionPdf, renderCollectionPdf } from "./export-pdf.js";
 
 const el = id => document.getElementById("collection-export-" + id);
@@ -42,12 +43,20 @@ function checkOwner(active) {
 }
 
 function visibleItems() {
-  return filterImpressions(session.items || [], el("search").value, el("edition").value, el("group").value);
+  const items = (session.items || []).filter(card => card.copies > 0 || session.selected.has(Number(card.productId)));
+  return filterImpressions(items, el("search").value, el("edition").value, el("group").value);
 }
 
 function chosenItems(active = session) {
-  return (active.items || []).filter(card => active.mode === "all" || active.selected.has(Number(card.productId)));
+  const items = active.items || [];
+  return active.mode === "all" ? items.filter(card => card.copies > 0) : selectedCollectionItems(items, active.selected);
 }
+
+function conflicts(active = session) {
+  return selectionConflicts(active.items || [], active.selected);
+}
+
+class StockChangedError extends Error {}
 
 function renderPreview() {
   const chosen = chosenItems();
@@ -61,14 +70,20 @@ function renderPreview() {
 }
 
 function renderSelection() {
-  const items = session.items || [];
+  const items = (session.items || []).filter(card => card.copies > 0 || session.selected.has(Number(card.productId)));
   const selected = session.selected;
   const visible = visibleItems();
-  const selectedCopies = items.reduce((sum, item) => sum + (selected.has(Number(item.productId)) ? item.copies : 0), 0);
+  const selectedCopies = [...selected.values()].reduce((sum, quantity) => sum + quantity, 0);
   el("results").textContent = `${visible.length} de ${countLabel(items.length, "impresión", "impresiones")} · ${countLabel(selected.size, "seleccionada", "seleccionadas")} · ${countLabel(selectedCopies, "copia", "copias")}`;
-  el("select-visible").disabled = session.busy || !visible.some(card => !selected.has(Number(card.productId)));
+  el("select-visible").disabled = session.busy || !visible.some(card => card.copies > 0 && !selected.has(Number(card.productId)));
   el("clear-selection").disabled = session.busy || !selected.size;
   el("clear-filters").disabled = session.busy || (!el("search").value && !el("edition").value && !el("group").value);
+  const shortage = conflicts();
+  el("stock-alert").hidden = !shortage.length || session.mode !== "partial";
+  const warning = shortage.length
+    ? `Hay ${countLabel(shortage.length, "impresión", "impresiones")} con menos copias disponibles de las elegidas. Reduce o quita esas cantidades antes de imprimir.` : "";
+  if (el("stock-warning").textContent !== warning) el("stock-warning").textContent = warning;
+  el("review-stock").disabled = session.busy;
 }
 
 function renderList() {
@@ -76,20 +91,90 @@ function renderList() {
   el("list").innerHTML = visible.map(card => {
     const id = Number(card.productId);
     const image = /^https?:\/\//i.test(card.imageUrl || "") ? `<img src="${escapeHtml(card.imageUrl)}" alt="" loading="lazy">` : "";
-    return `<label class="collection-export-card"><input type="checkbox" value="${id}" ${session.selected.has(id) ? "checked" : ""}>${image}<span><strong>${escapeHtml(card.name)}</strong><small>${escapeHtml([card.cardNumber || "Sin código", card.rarity || "Sin rareza", card.editionAbbr || card.editionName || "Sin edición", "#" + id].join(" · "))}</small></span><strong>×${card.copies}</strong></label>`;
+    const name = escapeHtml(card.name);
+    const description = escapeHtml([card.cardNumber || "Sin código", card.rarity || "Sin rareza", card.editionAbbr || card.editionName || "Sin edición", "#" + id].join(" · "));
+    return `<article class="collection-export-card" data-product-id="${id}" data-available="${card.copies}">
+      <button type="button" class="collection-export-card-main" data-qty-action="add" aria-label="Añadir una copia de ${name}" title="Clic izquierdo: añadir · clic derecho: quitar">${image}<span><strong>${name}</strong><small>${description}</small></span></button>
+      <div class="collection-export-stepper" role="group" aria-label="Cantidad para ${name}">
+        <button type="button" data-qty-action="subtract" aria-label="Quitar una copia de ${name}">−</button>
+        <output data-selected-qty></output>
+        <button type="button" data-qty-action="add" aria-label="Añadir una copia de ${name}">+</button>
+        <small data-stock-qty></small>
+      </div>
+    </article>`;
   }).join("") || '<p class="muted-text">No hay impresiones que coincidan.</p>';
+  for (const row of el("list").querySelectorAll("[data-product-id]")) syncRow(row);
   renderSelection();
 }
 
+function syncRow(row) {
+  const id = Number(row.dataset.productId);
+  const available = Number(row.dataset.available);
+  const quantity = selectedQuantity(session.selected, id);
+  row.classList.toggle("is-selected", quantity > 0);
+  row.classList.toggle("is-stock-conflict", quantity > available);
+  row.querySelector("[data-selected-qty]").textContent = quantity;
+  row.querySelector("[data-selected-qty]").setAttribute("aria-label", countLabel(quantity, "elegida", "elegidas"));
+  row.querySelector("[data-stock-qty]").textContent = `${countLabel(quantity, "elegida", "elegidas")} · ${countLabel(available, "disponible", "disponibles")}`;
+  for (const button of row.querySelectorAll("button[data-qty-action]")) {
+    button.disabled = session.busy;
+    // The image/details surface also handles right click and must remain usable.
+    if (button.classList.contains("collection-export-card-main")) continue;
+    const limited = button.dataset.qtyAction === "add" ? quantity >= available : quantity === 0;
+    button.setAttribute("aria-disabled", String(limited));
+  }
+}
+
+function adjustRow(row, delta) {
+  if (!row || session.busy || session.mode !== "partial") return;
+  const card = { productId: Number(row.dataset.productId), copies: Number(row.dataset.available) };
+  const quantity = adjustSelectedQuantity(session.selected, card, delta);
+  if (quantity === 0 && card.copies === 0) {
+    renderList();
+    el("search").focus();
+  } else {
+    syncRow(row);
+  }
+  renderPreview();
+  updateControls();
+}
+
+function clearFilters() {
+  el("search").value = "";
+  el("edition").value = "";
+  el("group").value = "";
+  renderList();
+}
+
 function updateControls() {
+  const shortage = conflicts();
+  if (session.stockReview && !shortage.length) {
+    session.stockReview = false;
+    el("status").textContent = "Cantidades revisadas. Puedes continuar con la selección.";
+  }
   el("picker").hidden = session.mode !== "partial" || !session.items;
   el("retry").hidden = !session.error;
-  el("download").disabled = session.busy || Boolean(session.error) || !chosenItems().length;
+  el("download").disabled = session.busy || Boolean(session.error) || !chosenItems().length ||
+    (session.mode === "partial" && shortage.length > 0);
   el("json").disabled = session.busy || !session.payload?.entries.length;
   el("order").disabled = session.busy;
   el("dialog").querySelectorAll('input[name="collection-export-mode"]').forEach(input => input.disabled = session.busy);
   el("picker").querySelectorAll("input,select").forEach(input => input.disabled = session.busy);
-  if (session.mode === "partial" && session.items) renderSelection();
+  if (session.mode === "partial" && session.items) {
+    for (const button of el("list").querySelectorAll("button[data-qty-action]")) button.disabled = session.busy;
+    renderSelection();
+  }
+}
+
+function refreshItems(active, payload, freshItems) {
+  active.payload = payload;
+  active.items = retainMissingSelectedItems(freshItems, active.items || [], active.selected);
+  const editions = new Map(active.items.map(card => [card.editionName || card.editionAbbr ? String(card.groupId) : "missing", card.editionName || card.editionAbbr || "Sin edición"]));
+  const previous = el("edition").value;
+  el("edition").replaceChildren(new Option("Todas las ediciones", ""), ...Array.from(editions, ([id, name]) => new Option(name, id)));
+  el("edition").value = editions.has(previous) ? previous : "";
+  renderList();
+  renderPreview();
 }
 
 async function load() {
@@ -97,9 +182,7 @@ async function load() {
   active.busy = true;
   active.error = false;
   active.payload = null;
-  active.items = null;
   el("status").textContent = "Cargando colección…";
-  renderPreview();
   updateControls();
   try {
     const payload = await fetchSnapshot();
@@ -109,20 +192,12 @@ async function load() {
     const items = await fetchOwnedImpressions(payload);
     if (!isCurrent(active)) return;
     checkOwner(active);
-    active.items = items;
-    active.selected = new Set(items.filter(card => active.selected.has(Number(card.productId))).map(card => Number(card.productId)));
-    const editions = new Map(items.map(card => [card.editionName || card.editionAbbr ? String(card.groupId) : "missing", card.editionName || card.editionAbbr || "Sin edición"]));
-    const previous = el("edition").value;
-    el("edition").replaceChildren(new Option("Todas las ediciones", ""), ...Array.from(editions, ([id, name]) => new Option(name, id)));
-    el("edition").value = editions.has(previous) ? previous : "";
-    renderList();
-    renderPreview();
+    refreshItems(active, payload, items);
     el("status").textContent = "";
     el("json-status").textContent = payload.entries.length ? `${payload.entries.length} entradas en el respaldo completo.` : "Tu colección está vacía.";
   } catch (error) {
     if (!isCurrent(active)) return;
     active.error = true;
-    active.items = null;
     renderPreview();
     el("status").textContent = `No se pudo cargar: ${error.message}`;
   } finally {
@@ -144,23 +219,40 @@ async function download() {
     const items = await fetchOwnedImpressions(fresh);
     if (!isCurrent(active)) return;
     checkOwner(active);
-    const chosen = active.mode === "partial" ? items.filter(card => active.selected.has(Number(card.productId))) : items;
-    if (active.mode === "partial" && chosen.length !== active.selected.size) {
-      throw new Error("Algunas impresiones seleccionadas ya no están poseídas. Actualiza la selección.");
+    const decreased = active.mode === "partial" && selectedStockDecreased(active.items || [], items, active.selected);
+    refreshItems(active, fresh, items);
+    if (active.mode === "partial" && (decreased || conflicts(active).length)) {
+      throw new StockChangedError(conflicts(active).length
+        ? "Las existencias cambiaron. Revisa las cantidades elegidas."
+        : "Disminuyeron las existencias. Revisa la nueva disponibilidad y vuelve a imprimir. Tus cantidades elegidas se conservan.");
     }
+    const chosen = chosenItems(active);
     if (!chosen.length) throw new Error("No tienes impresiones de cartas poseídas.");
-    active.payload = fresh;
-    active.items = items;
-    renderList();
-    renderPreview();
-    await printCollectionPdf(chosen, el("order").value, () => {
+    await printCollectionPdf(chosen, el("order").value, async () => {
       if (!isCurrent(active)) throw new Error("Se cerró el exportador.");
       checkOwner(active);
+      if (active.mode !== "partial") return;
+      // Images may take time to load. Recheck stock immediately before opening print.
+      const latest = await fetchSnapshot();
+      if (!isCurrent(active)) throw new Error("Se cerró el exportador.");
+      checkOwner(active);
+      const latestStock = new Map(latest.entries.map(entry => [Number(entry.productId), ownedCopies(entry)]));
+      const currentItems = active.items.map(card => ({ ...card, copies: latestStock.get(Number(card.productId)) ?? 0 }));
+      const decreasedDuringPreparation = selectedStockDecreased(active.items, currentItems, active.selected);
+      const shortage = selectionConflicts(currentItems, active.selected);
+      if (currentItems.some((card, index) => card.copies !== active.items[index].copies)) {
+        refreshItems(active, latest, currentItems.filter(card => card.copies > 0));
+      }
+      if (decreasedDuringPreparation || shortage.length) {
+        throw new StockChangedError("Las existencias cambiaron mientras se preparaban las imágenes. Revisa las cantidades elegidas y vuelve a imprimir.");
+      }
     });
     if (isCurrent(active)) el("status").textContent = "";
   } catch (error) {
     if (!isCurrent(active)) return;
-    active.error = true;
+    const stockChanged = error instanceof StockChangedError;
+    active.stockReview = stockChanged && conflicts(active).length > 0;
+    active.error = !stockChanged;
     el("status").textContent = `No se pudo exportar: ${error.message}`;
   } finally {
     if (isCurrent(active)) {
@@ -196,7 +288,7 @@ async function downloadBackup() {
 
 function open(focusBackup = false) {
   if (el("dialog").open) return;
-  session = { owner: currentOwner(), mode: "all", selected: new Set(), items: null, payload: null, busy: false, error: false };
+  session = { owner: currentOwner(), mode: "all", selected: new Map(), items: null, payload: null, busy: false, error: false };
   el("search").value = "";
   el("group").value = "";
   el("order").value = "edition";
@@ -225,15 +317,19 @@ export function bindCollectionExportEvents() {
   el("edition").addEventListener("change", renderList);
   el("group").addEventListener("change", renderList);
   el("order").addEventListener("change", renderPreview);
-  el("list").addEventListener("change", event => {
-    const id = Number(event.target.value);
-    if (event.target.checked) session.selected.add(id);
-    else session.selected.delete(id);
-    renderPreview();
-    updateControls();
+  el("list").addEventListener("click", event => {
+    const button = event.target.closest("button[data-qty-action]");
+    if (!button || button.getAttribute("aria-disabled") === "true") return;
+    adjustRow(button.closest("[data-product-id]"), button.dataset.qtyAction === "add" ? 1 : -1);
+  });
+  el("list").addEventListener("contextmenu", event => {
+    const surface = event.target.closest(".collection-export-card-main");
+    if (!surface || event.button !== 2 || event.pointerType === "touch") return;
+    event.preventDefault();
+    adjustRow(surface.closest("[data-product-id]"), -1);
   });
   el("select-visible").addEventListener("click", () => {
-    visibleItems().forEach(card => session.selected.add(Number(card.productId)));
+    addUnselectedVisibleCopies(session.selected, visibleItems());
     renderList();
     renderPreview();
     updateControls();
@@ -245,11 +341,14 @@ export function bindCollectionExportEvents() {
     updateControls();
   });
   el("clear-filters").addEventListener("click", () => {
-    el("search").value = "";
-    el("edition").value = "";
-    el("group").value = "";
-    renderList();
+    clearFilters();
     el("search").focus();
+  });
+  el("review-stock").addEventListener("click", () => {
+    const first = conflicts()[0];
+    if (!first) return;
+    clearFilters();
+    el("list").querySelector(`[data-product-id="${first.id}"] [data-qty-action="subtract"]`)?.focus();
   });
   el("retry").addEventListener("click", load);
   el("download").addEventListener("click", download);

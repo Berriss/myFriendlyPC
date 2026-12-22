@@ -14095,11 +14095,21 @@ body:has(#wishlist-pdf-modal[open]) { overflow: hidden; }
 .collection-export-filters, .collection-export-selection-actions { display: flex; align-items: end; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .collection-export-filters label { flex: 1 1 140px; display: grid; gap: 5px; min-width: 0; }
 .collection-export-filters :is(input, select) { width: 100%; min-height: 44px; border: 1px solid var(--md-sys-color-outline-variant); border-radius: 8px; padding: 8px; background: var(--md-sys-color-surface-container-lowest); color: var(--md-sys-color-on-surface); }
-.collection-export-list { display: grid; gap: 6px; max-height: 220px; overflow: auto; padding: 4px; border: 1px solid var(--md-sys-color-outline-variant); border-radius: 10px; }
-.collection-export-card { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 8px; border: 1px solid var(--md-sys-color-outline-variant); border-radius: 8px; cursor: pointer; }
-.collection-export-card img { width: 38px; height: 53px; object-fit: contain; flex: none; }
-.collection-export-card span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.collection-export-list { display: grid; gap: 6px; max-height: 300px; overflow: auto; padding: 4px; border: 1px solid var(--md-sys-color-outline-variant); border-radius: 10px; }
+.collection-export-card { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 6px; padding: 6px; border: 1px solid var(--md-sys-color-outline-variant); border-radius: 9px; }
+.collection-export-card.is-selected { border-color: var(--md-sys-color-primary); background: var(--md-sys-color-surface-container); }
+.collection-export-card.is-stock-conflict { border: 2px solid var(--md-sys-color-error); }
+.collection-export-card-main { display: flex; width: 100%; min-width: 0; align-items: center; gap: 8px; padding: 5px; text-align: left; border: 0; border-radius: 6px; background: transparent; color: var(--md-sys-color-on-surface); cursor: pointer; }
+.collection-export-card-main img { width: 38px; height: 53px; object-fit: contain; flex: none; }
+.collection-export-card-main span { min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .collection-export-card small { display: block; color: var(--md-sys-color-on-surface-variant); }
+.collection-export-stepper { display: grid; grid-template-columns: 44px minmax(28px,auto) 44px; align-items: center; justify-items: center; gap: 3px; }
+.collection-export-stepper button { width: 44px; height: 44px; font-size: 1.25rem; font-weight: 750; border: 1px solid var(--md-sys-color-outline); border-radius: 8px; color: var(--md-sys-color-on-surface); background: var(--md-sys-color-surface-container-high); }
+.collection-export-stepper button[aria-disabled="true"] { opacity: .45; cursor: default; }
+.collection-export-stepper output { font-weight: 800; font-variant-numeric: tabular-nums; }
+.collection-export-stepper small { grid-column: 1/-1; font-size: .72rem; text-align: center; overflow-wrap: anywhere; }
+.collection-export-stock-alert { margin-top: 10px; padding: 10px; border: 1px solid var(--md-sys-color-error); border-radius: 8px; background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }
+.collection-export-quantity-help { font-size: .82rem; margin: 10px 0; }
 .collection-export-dialog input[type="checkbox"], .collection-export-dialog input[type="radio"] { accent-color: var(--md-sys-color-primary); width: 20px; height: 20px; flex: none; }
 .collection-export-dialog button { min-height: 44px; }
 .collection-export-dialog :is(button,input,select):focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 2px; }
@@ -14108,20 +14118,23 @@ body:has(#wishlist-pdf-modal[open]) { overflow: hidden; }
 .collection-export-backup { border-top: 1px solid var(--md-sys-color-outline-variant); margin-top: 16px; padding-top: 14px; }
 .collection-export-preview-header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 #collection-export-preview { display: grid; gap: 12px; }
-#collection-export-preview .collection-pdf-page { background: #fff; color: #172033; padding: 12px; border-radius: 8px; min-width: 0; }
-#collection-export-preview .collection-pdf-page header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid #ced3df; font-size: .78rem; }
-#collection-export-preview .collection-pdf-page h2 { font-size: .9rem; margin: 12px 0 5px; }
-#collection-export-preview .collection-pdf-page h3 { font-size: .78rem; margin: 6px 0; color: #48556d; }
+#collection-export-preview .collection-pdf-page { font-family: var(--font-sans); background: #fff; color: #0f172a; padding: 12px; border: 1px solid #cbd5e1; border-radius: var(--radius-lg); box-shadow: var(--md-elev-1); min-width: 0; }
+#collection-export-preview .collection-pdf-page header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; padding-bottom: 8px; border-bottom: 2px solid #e2e8f0; font-size: .78rem; }
+#collection-export-preview .collection-pdf-page header strong { font-size: 1rem; font-weight: 800; }
+#collection-export-preview .collection-pdf-page h2 { font-size: .84rem; font-weight: 800; margin: 12px 0 5px; border-left: 4px solid #475569; padding-left: 7px; }
+#collection-export-preview .collection-pdf-page h3 { font-size: .78rem; margin: 6px 0; color: #334155; }
 #collection-export-preview .collection-pdf-grid { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 4px; }
-#collection-export-preview .collection-pdf-grid figure { min-width: 0; border: 1px solid #ced3df; border-radius: 5px; padding: 3px; margin: 0; }
+#collection-export-preview .collection-pdf-grid figure { min-width: 0; border: 1px solid #cbd5e1; border-radius: 7px; padding: 3px; margin: 0; background: #f8fafc; }
 #collection-export-preview .collection-pdf-grid img { display: block; width: 100%; aspect-ratio: 63/88; object-fit: contain; }
 #collection-export-preview .collection-pdf-grid figcaption { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; font-size: .65rem; gap: 2px; overflow-wrap: anywhere; }
 .collection-pdf-rarity { display: inline-block; border: 1px solid #48556d; border-radius: 2px; padding: 0 2px; color: #111; background: #fff; font-weight: 700; white-space: nowrap; }
-.collection-pdf-grid figcaption strong { white-space: nowrap; }
+.collection-pdf-grid figcaption strong { white-space: nowrap; border-radius: 3px; background: #0f172a; color: #fff; padding: 0 3px; font-weight: 800; }
 @media (max-width: 690px) {
   .collection-export-body { grid-template-columns: 1fr; padding: 8px; }
   .collection-export-config, .collection-export-preview { padding: 10px; }
   .collection-export-filters label { flex-basis: 100%; }
+  .collection-export-card { grid-template-columns: minmax(0,1fr); }
+  .collection-export-stepper { justify-self: end; grid-template-columns: 44px minmax(40px,auto) 44px; }
   #collection-export-preview .collection-pdf-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
 }
 #collection-pdf-print-root { display: none; }
@@ -14132,14 +14145,15 @@ body:has(#wishlist-pdf-modal[open]) { overflow: hidden; }
   body.printing-collection #collection-pdf-print-root { display: block !important; width: 190mm; margin: 0 auto; color: black; background: white; }
   body.printing-collection .collection-pdf-page { page: collection-sheet; width: 190mm; margin: 0; padding: 0; break-after: page; box-sizing: border-box; }
   body.printing-collection .collection-pdf-page:last-child { break-after: auto; }
-  body.printing-collection .collection-pdf-page header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid #777; height: 9mm; padding: 0; margin: 0; font: bold 10pt sans-serif; box-sizing: border-box; }
-  body.printing-collection .collection-pdf-page h2 { font: bold 10pt sans-serif; height: 6mm; padding: 1mm 0 0; margin: 0; break-after: avoid; box-sizing: border-box; }
-  body.printing-collection .collection-pdf-page h3 { font: bold 9pt sans-serif; height: 5mm; padding: .5mm 0 0; margin: 0; break-after: avoid; box-sizing: border-box; }
+  body.printing-collection .collection-pdf-page header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: .5mm solid #e2e8f0; height: 9mm; padding: 0; margin: 0; color: #0f172a; font: 800 10pt var(--font-sans); box-sizing: border-box; }
+  body.printing-collection .collection-pdf-page h2 { font: 800 9.5pt var(--font-sans); color: #0f172a; border-left: 1mm solid #475569; height: 6mm; padding: 1mm 0 0 1.5mm; margin: 0; break-after: avoid; box-sizing: border-box; }
+  body.printing-collection .collection-pdf-page h3 { font: 700 8.5pt var(--font-sans); color: #334155; height: 5mm; padding: .5mm 0 0; margin: 0; break-after: avoid; box-sizing: border-box; }
   body.printing-collection .collection-export-dialog::backdrop { display: none !important; }
   body.printing-collection .collection-pdf-page section { break-inside: avoid; }
   body.printing-collection .collection-pdf-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0 2mm; }
-  body.printing-collection .collection-pdf-grid figure { margin: 0; border: .2mm solid #888; padding: .5mm; height: 45mm; break-inside: avoid; text-align: center; box-sizing: border-box; }
+  body.printing-collection .collection-pdf-grid figure { margin: 0; border: .2mm solid #cbd5e1; border-radius: 1.4mm; padding: .5mm; height: 45mm; break-inside: avoid; text-align: center; box-sizing: border-box; }
   body.printing-collection .collection-pdf-grid img { display: block; width: 100%; height: 34mm; object-fit: contain; }
-  body.printing-collection .collection-pdf-grid figcaption { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 .6mm; font: bold 8pt/3.4mm sans-serif; color: black; overflow-wrap: anywhere; }
+  body.printing-collection .collection-pdf-grid figcaption { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 .6mm; font: 700 7.6pt/3.4mm var(--font-sans); color: #0f172a; overflow-wrap: anywhere; }
+  body.printing-collection .collection-pdf-grid figcaption strong { color: #fff; background: #0f172a; border-radius: .7mm; padding: 0 .6mm; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   body.printing-collection .collection-pdf-rarity { border: .2mm solid #000; color: #000; background: #fff; padding: 0 .5mm; white-space: nowrap; }
 }

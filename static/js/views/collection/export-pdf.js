@@ -48,7 +48,7 @@ export async function printCollectionPdf(items, order, verify) {
   };
   try {
     await awaitPrintImages(root);
-    verify();
+    await verify();
     window.addEventListener("afterprint", cleanup, { once: true });
     document.body.classList.add("printing-collection");
     window.print();

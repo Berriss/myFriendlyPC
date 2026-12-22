@@ -210,3 +210,51 @@ test("cloud export reads server or current guest storage and rejects unavailable
   assert.equal(reads, 3);
   assert.equal(writes, 0);
 });
+
+test("partial PDF quantities remain exact by productId and bulk addition preserves manual counts", async () => {
+  const { addUnselectedVisibleCopies, adjustSelectedQuantity, selectedCollectionItems, selectedQuantity } =
+    await import("../static/js/views/collection/export-selection.js");
+  const stock = [card(1, { copies: 4 }), card(2, { copies: 3, groupId: 2 }), card(5, { copies: 1 })];
+  const before = structuredClone(stock);
+  const selection = new Map();
+  assert.equal(adjustSelectedQuantity(selection, stock[0], -1), 0);
+  for (const expected of [1, 2, 3, 4, 4]) {
+    assert.equal(adjustSelectedQuantity(selection, stock[0], 1), expected);
+  }
+  assert.equal(adjustSelectedQuantity(selection, stock[0], -1), 3);
+  const filtered = filterImpressions(stock, "", "2");
+  addUnselectedVisibleCopies(selection, filtered);
+  assert.equal(selectedQuantity(selection, 1), 3);
+  assert.equal(selectedQuantity(selection, 2), 3);
+  addUnselectedVisibleCopies(selection, stock);
+  assert.deepEqual([...selection], [[1, 3], [2, 3], [5, 1]]);
+  assert.deepEqual(selectedCollectionItems(stock, selection).map(c => [c.productId, c.copies]), [[1, 3], [2, 3], [5, 1]]);
+  assert.match(renderCollectionPdf(selectedCollectionItems(stock, selection), "edition"), /3 impresiones · 7 copias/);
+  for (const expected of [2, 1, 0, 0]) assert.equal(adjustSelectedQuantity(selection, stock[0], -1), expected);
+  assert.equal(selection.has(1), false);
+  assert.deepEqual(stock, before);
+});
+
+test("fresh stock shortages and disappeared prints remain selected until explicit review", async () => {
+  const { adjustSelectedQuantity, retainMissingSelectedItems, selectedCollectionItems, selectionConflicts, selectedStockDecreased } =
+    await import("../static/js/views/collection/export-selection.js");
+  const previous = [card(1, { copies: 4 }), card(2, { copies: 3 })];
+  const selection = new Map([[1, 4], [2, 3]]);
+  const fresh = retainMissingSelectedItems([card(1, { copies: 1 })], previous, selection);
+  assert.deepEqual(fresh.map(c => [c.productId, c.copies]), [[1, 1], [2, 0]]);
+  assert.equal(selectedStockDecreased(previous, fresh, selection), true);
+  assert.equal(selectedStockDecreased(fresh, previous, selection), false);
+  assert.equal(selectedStockDecreased(previous, [card(1, { copies: 3 }), previous[1]], new Map([[1, 1]])), true);
+  assert.deepEqual([...selection], [[1, 4], [2, 3]]);
+  assert.deepEqual(selectedCollectionItems(fresh, selection).map(c => c.copies), [4, 3]);
+  assert.deepEqual(selectionConflicts(fresh, selection), [
+    { id: 1, copies: 4, available: 1 }, { id: 2, copies: 3, available: 0 },
+  ]);
+  assert.equal(adjustSelectedQuantity(selection, fresh[0], 1), 4);
+  assert.equal(adjustSelectedQuantity(selection, fresh[0], -1), 3);
+  assert.equal(adjustSelectedQuantity(selection, fresh[0], -1), 2);
+  assert.equal(adjustSelectedQuantity(selection, fresh[0], -1), 1);
+  for (const expected of [2, 1, 0]) assert.equal(adjustSelectedQuantity(selection, fresh[1], -1), expected);
+  assert.deepEqual(selectionConflicts(fresh, selection), []);
+  assert.deepEqual([...selection], [[1, 1]]);
+});

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Hololive OCG Tracker — Colección &amp; Catálogo</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <link rel="stylesheet" href="/css/styles.css?v=20261222-2" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261222-3" />
 </head>
 <body>
   <div class="app-shell">
@@ -2355,7 +2355,7 @@
     <div class="collection-export-body">
       <section class="collection-export-config" aria-label="Configurar exportación">
         <h2>Compartir PDF</h2>
-        <p class="muted-text">Solo imagen de la impresión, código y cantidad poseída.</p>
+        <p class="muted-text">Solo imagen de la impresión, código y cantidad que compartirás.</p>
         <fieldset class="collection-export-modes">
           <legend>Qué incluir</legend>
           <label><input type="radio" name="collection-export-mode" value="all" checked> Toda la colección</label>
@@ -2374,8 +2374,13 @@
             <button type="button" class="outlined-btn" id="collection-export-clear-filters">Limpiar filtros</button>
           </div>
           <div class="collection-export-selection-actions">
-            <button type="button" class="tonal-btn" id="collection-export-select-visible">Seleccionar visibles</button>
-            <button type="button" class="outlined-btn" id="collection-export-clear-selection">Quitar selección</button>
+            <button type="button" class="tonal-btn" id="collection-export-select-visible">Añadir todas las copias de visibles sin selección</button>
+            <button type="button" class="outlined-btn" id="collection-export-clear-selection">Quitar selección del PDF</button>
+          </div>
+          <p class="muted-text collection-export-quantity-help">Usa + y −, o clic izquierdo y derecho sobre la carta, para elegir hasta las copias disponibles.</p>
+          <div id="collection-export-stock-alert" class="collection-export-stock-alert" hidden>
+            <p id="collection-export-stock-warning" role="alert"></p>
+            <button type="button" class="outlined-btn" id="collection-export-review-stock">Revisar cantidades</button>
           </div>
           <p id="collection-export-results" role="status"></p>
           <div id="collection-export-list" class="collection-export-list"></div>
@@ -2466,6 +2471,6 @@
 
   <script src="/js/firebase-config.js?v=20261219-1"></script>
   <script src="/js/firebase-cloud.js?v=20261222-1"></script>
-  <script type="module" src="/js/main.js?v=20261222-2"></script>
+  <script type="module" src="/js/main.js?v=20261222-3"></script>
 </body>
 </html>
