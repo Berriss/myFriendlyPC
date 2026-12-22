@@ -32,4 +32,10 @@ Margen mínimo visible medido: 4,83 mm antes, 9,91 mm después (100 dpi, margen 
 
 ## Publicación
 
-Pendiente de SHA, release, humo público y revisión independiente DOT.
+- Implementación en `143934c18f906b6992fb2237e1a08e4edacad365`, rama main, SHA remoto confirmado. Hosting desplegado exclusivamente desde el árbol limpio de ese commit.
+- Proyecto `hololive-ocg-tracker-sb`, versión Hosting `dcb20d6852b2980d`, release `1797909461165000`, finalizado el 22 de diciembre de 2026 a las 03:17:41 UTC. HTML `20261222-2`; los hashes SHA-256 de los seis recursos web modificados coinciden con Git.
+- Humo público en cuatro perfiles invitados aislados, 1280×900 y 393×852, claro y oscuro. Lectura del catálogo público y fixtures de 57 impresiones/145 copias en localStorage, siete JPEG reales de muestra en cada perfil, 71 recursos JavaScript válidos, cero errores de consola y cero escrituras de red. PDF completo en los cuatro órdenes con 4/3/3/7 páginas, PDF parcial de 2 impresiones/7 copias y Wishlist de una página. Se comprobó el número físico de páginas, tamaño A4, cantidades, rarezas y número de JPEG embebidos. Respaldo JSON completo descargado; restauración únicamente sobre SQLite temporal. No hubo autenticación real ni escrituras Firestore.
+- Evidencia pública: `/tmp/hocg-collection-compact.5QAED4/public.log` `/tmp/hocg-collection-compact.5QAED4/public-holomem-1280-light.pdf` `/tmp/hocg-collection-compact.5QAED4/public-partial-393-dark.pdf` `/tmp/hocg-collection-compact.5QAED4/public-wishlist-393-dark.pdf` `/tmp/hocg-collection-compact.5QAED4/public-selector-393-dark.png`.
+- Base SQLite real con SHA-256 idéntico al inicio. Los demás documentos locales pendientes se preservaron.
+
+**Estado técnico del ejecutor:** publicación y prueba de humo aprobadas. Pendiente de revisión independiente DOT.
