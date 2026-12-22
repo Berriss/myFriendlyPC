@@ -1,0 +1,152 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+globalThis.localStorage ??= { getItem: () => null };
+const { filterImpressions, groupCollectionImpressions, matchOwnedImpressions, ownedCopies, paginateCollectionGroups, validateCollectionPayload } =
+  await import("../static/js/views/collection/export-rules.js");
+const { renderCollectionPdf } = await import("../static/js/views/collection/export-pdf.js");
+
+const entries = [
+  { productId: 1, quantityNormal: 2, quantityFoil: 1, notes: "secret@example.test" },
+  { productId: 2, quantity: 4, quantityNormal: 4, quantityFoil: 0, purchasePrice: 12345 },
+  { productId: 3, quantityNormal: 0, quantityFoil: 0, isWishlist: true },
+  { productId: 4, quantityNormal: 1, quantityFoil: 0 },
+  { productId: 5, quantityNormal: 2, quantityFoil: 0 },
+];
+const payload = { version: "1.0", exportedAt: "", entries };
+const card = (productId, fields = {}) => ({ productId, name: "Ouro Kronii (U)", cardNumber: "hBP01-094", cardType: "Holomem", rarity: "U", groupId: 1,
+  editionName: "Blooming Radiance", itemCategory: "card", imageUrl: `https://example.test/${productId}.jpg`, ...fields });
+const catalog = [
+  card(1), card(2, { name: "Ouro Kronii (SR)", rarity: "SR", groupId: 2, editionName: "Summer" }),
+  card(3), card(4, { itemCategory: "sealed" }),
+  card(5, { name: "Retro PC", cardType: "Support", cardNumber: "hBP03-001", rarity: "" }),
+];
+test("exact owned impressions and quantities preserve full backup entries", () => {
+  assert.equal(validateCollectionPayload(payload), payload);
+  const items = matchOwnedImpressions(payload, catalog);
+  assert.deepEqual(items.map(c => [c.productId, c.copies]), [[1, 3], [2, 4], [5, 2]]);
+  assert.equal(entries.length, 5);
+  assert.equal(ownedCopies(entries[0]), 3);
+  assert.deepEqual(filterImpressions(items, "Kronii", "2").map(c => c.productId), [2]);
+  assert.throws(() => matchOwnedImpressions(payload, catalog.slice(0, 2)), /identificar/);
+  assert.throws(() => validateCollectionPayload({ ...payload, entries: [entries[0], entries[0]] }), /inválidas/);
+});
+test("four group orders, stable variant identities, and explicit unknown buckets", () => {
+  const items = matchOwnedImpressions(payload, catalog);
+  for (const [order, labels] of [
+    ["edition", ["Blooming Radiance", "Summer"]],
+    ["holomem", ["Ouro Kronii", "Soporte"]],
+    ["rarity", ["Sin rareza", "SR", "U"]],
+    ["holomem-rarity", ["Ouro Kronii · SR", "Ouro Kronii · U", "Soporte · Soporte sin clasificación · Sin rareza"]],
+  ]) {
+    const result = groupCollectionImpressions(items, order);
+    assert.deepEqual(result.map(g => order === "holomem-rarity" ? [g.title, g.subtitle].filter(Boolean).join(" · ") : g.title), labels);
+    assert.deepEqual(result.flatMap(g => g.cards.map(c => c.productId)).sort(), [1, 2, 5]);
+  }
+});
+
+test("Holomem groups follow official types, include Oshi and separate Support, Cheer and missing metadata", () => {
+  const items = [
+    card(10, { name: "Ouro Kronii (OSR)", cardType: "Oshi Holomem", rarity: "OSR" }),
+    card(11, { cardType: "Buzz Holomem" }),
+    card(12, { name: "Retro PC", cardType: "Support", rarity: "U", effectText: "Draw a card." }),
+    card(13, { name: "Gaming PC", cardType: "Support", rarity: "U", effectText: "LIMITED: Draw a card." }),
+    card(14, { name: "Blue Cheer", cardType: "Cheer", rarity: "" }),
+    card(15, { name: "Retro PC", cardType: "", rarity: "U", effectText: "LIMITED: Draw a card." }),
+    card(16, { name: "", cardType: "Holomem", rarity: "U" }),
+    card(17, { name: "Blue Cheer", cardType: "unknown", rarity: "U" }),
+  ].map((item, index) => ({ ...item, copies: index + 1 }));
+  const before = structuredClone(items);
+  const groups = groupCollectionImpressions(items, "holomem");
+  assert.deepEqual(groups.map(({ title, subtitle, cards }) => [title, subtitle, cards.map(item => item.productId)]), [
+    ["Ouro Kronii", "", [10, 11]], ["Soporte", "Soporte limitado", [13]], ["Soporte", "Soporte normal", [12]], ["Cheer", "", [14]],
+    ["Sin holomem identificado", "Holomem sin nombre", [16]], ["Sin holomem identificado", "Sin tipo identificado", [15, 17]],
+  ]);
+  const nested = groupCollectionImpressions(items, "holomem-rarity");
+  assert.deepEqual(nested.map(({ title, subtitle }) => [title, subtitle].join(" · ")), [
+    "Ouro Kronii · OSR", "Ouro Kronii · U", "Soporte · Soporte limitado · U", "Soporte · Soporte normal · U", "Cheer · Sin rareza",
+    "Sin holomem identificado · Holomem sin nombre · U", "Sin holomem identificado · Sin tipo identificado · U",
+  ]);
+  for (const order of ["edition", "rarity", "holomem", "holomem-rarity"]) {
+    const cards = groupCollectionImpressions(items, order).flatMap(group => group.cards);
+    assert.deepEqual(cards.map(item => [item.productId, item.copies]).sort((a, b) => a[0] - b[0]),
+      before.map(item => [item.productId, item.copies]));
+  }
+  assert.deepEqual(items, before);
+  const pdf = renderCollectionPdf(items, "holomem-rarity");
+  for (const { title, subtitle } of nested) { assert(pdf.includes(title)); assert(pdf.includes(subtitle)); }
+  assert.deepEqual(filterImpressions(items, "", "", "support-limited").map(card => card.productId), [13]);
+  assert.deepEqual(filterImpressions(items, "", "", "support-normal").map(card => card.productId), [12]);
+  assert.deepEqual(filterImpressions(items, "", "", "cheer").map(card => card.productId), [14]);
+  assert.deepEqual(filterImpressions(items, "", "", "unknown").map(card => card.productId), [15,16,17]);
+});
+
+test("pagination and print markup omit personal fields and prices", () => {
+  const items = Array.from({ length: 43 }, (_, i) => ({ ...card(i + 1), copies: i + 1, notes: "secret@example.test", purchasePrice: 98765 }));
+  const pages = paginateCollectionGroups(groupCollectionImpressions(items, "edition"));
+  assert.deepEqual(pages.map(p => p.flatMap(s => s.cards).length), [20, 20, 3]);
+  const markup = renderCollectionPdf(items, "edition");
+  assert.equal((markup.match(/<figure>/g) || []).length, 43);
+  assert.equal((markup.match(/<article/g) || []).length, 3);
+  assert.doesNotMatch(markup, /secret@example|98765|purchasePrice|notes/);
+  assert.match(markup, /×43/);
+});
+
+test("cloud export reads server or current guest storage and rejects unavailable/pending snapshots", async () => {
+  const { readFileSync } = await import("node:fs");
+  const vm = await import("node:vm");
+  const storage = new Map();
+  const auth = { currentUser: null };
+  const guestKey = "hocg-cloud-guest-collection";
+  let listener;
+  let serverEntries = [];
+  let pending = false;
+  let fail = false;
+  let reads = 0;
+  let writes = 0;
+  const sdk = {
+    app: { initializeApp: () => ({}) },
+    auth: { getAuth: () => auth, onAuthStateChanged: (_, cb) => { listener = cb; cb(null); } },
+    firestore: {
+      getFirestore: () => ({}), doc() {}, collection() {}, onSnapshot: () => () => {},
+      getDocs: async () => ({ empty: true, forEach() {} }),
+      getDoc: async () => ({ exists: () => false }),
+      getDocsFromServer: async () => {
+        reads++;
+        if (fail) throw new Error("offline");
+        return { metadata: { hasPendingWrites: pending }, forEach: cb => serverEntries.forEach(entry => cb({ id: String(entry.productId), data: () => entry })) };
+      },
+      setDoc: async () => { writes++; },
+    },
+  };
+  const window = { location: new URL("https://tracker.example/"), dispatchEvent() {} };
+  const context = vm.createContext({
+    window, sdk, URL, Event, AbortSignal, console, setTimeout: (...args) => setTimeout(...args).unref(),
+    localStorage: { getItem: k => storage.get(k) ?? null, removeItem: k => storage.delete(k), setItem: (k, v) => storage.set(k, v) },
+    fetch: async path => Response.json(path.includes("cards_cleaned") ? catalog : []),
+  });
+  const script = name => readFileSync(new URL("../static/js/" + name + ".js", import.meta.url), "utf8");
+  vm.runInContext(script("firebase-config"), context);
+  vm.runInContext(script("firebase-cloud").replace(/import\("https:\/\/www\.gstatic\.com\/firebasejs\/[^/]+\/firebase-(app|auth|firestore)\.js"\)/g, "sdk.$1"), context);
+  const cloud = window.HololiveCloudBackend;
+  await cloud.initPromise;
+  const exportFresh = () => cloud.handleRequest("/api/collection/export", { freshCollection: true });
+  storage.set(guestKey, JSON.stringify(entries.slice(0, 2)));
+  assert.equal((await exportFresh()).entries.length, 2);
+  assert.equal((await exportFresh()).entries[0].quantityFoil, 1);
+  storage.delete(guestKey); // no guest migration on the simulated sign-in
+  auth.currentUser = { uid: "fixture" };
+  await listener(auth.currentUser);
+  serverEntries = entries.slice(0, 3);
+  const fresh = await exportFresh();
+  assert.equal(fresh.entries.length, 3);
+  assert.equal(fresh.entries[2].isWishlist, true);
+  assert.equal(fresh.entries[1].quantityNormal, 4);
+  pending = true;
+  await assert.rejects(exportFresh(), /pendientes/);
+  pending = false;
+  fail = true;
+  await assert.rejects(exportFresh(), /offline/);
+  assert.equal(reads, 3);
+  assert.equal(writes, 0);
+});

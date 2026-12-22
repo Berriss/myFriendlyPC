@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Hololive OCG Tracker — Colección &amp; Catálogo</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <link rel="stylesheet" href="/css/styles.css?v=20261221-1" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261222-1" />
 </head>
 <body>
   <div class="app-shell">
@@ -105,7 +105,7 @@
             <button id="currency-usd" class="seg-btn active" type="button">USD</button>
             <button id="currency-clp" class="seg-btn" type="button">CLP</button>
           </div>
-          <button id="export-btn-top" class="tonal-btn hide-sm" title="Exportar colección en JSON">
+          <button id="export-btn-top" class="tonal-btn hide-sm" title="Abrir exportador de colección (JSON)">
             <svg viewBox="0 0 24 24" class="icon-sm"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
             <span>Respaldo</span>
           </button>
@@ -334,7 +334,7 @@
           </div>
           <div class="action-row">
             <button id="open-wishlist-pdf-btn" class="tonal-btn" type="button">📄 Wishlist PDF</button>
-            <button id="export-collection-btn" class="filled-btn" type="button">Exportar JSON</button>
+            <button id="export-collection-btn" class="filled-btn" type="button">Exportar colección</button>
             <label class="outlined-btn file-label">
               Importar JSON
               <input id="import-collection-input" type="file" accept="application/json" hidden />
@@ -2347,6 +2347,61 @@
     </div>
   </dialog>
 
+  <dialog id="collection-export-dialog" class="collection-export-dialog" aria-labelledby="collection-export-title">
+    <header class="collection-export-header">
+      <h2 id="collection-export-title">Exportar colección</h2>
+      <button type="button" class="outlined-btn" id="collection-export-close" autofocus>Cerrar</button>
+    </header>
+    <div class="collection-export-body">
+      <section class="collection-export-config" aria-label="Configurar exportación">
+        <h2>Compartir PDF</h2>
+        <p class="muted-text">Solo imagen de la impresión, código y cantidad poseída.</p>
+        <fieldset class="collection-export-modes">
+          <legend>Qué incluir</legend>
+          <label><input type="radio" name="collection-export-mode" value="all" checked> Toda la colección</label>
+          <label><input type="radio" name="collection-export-mode" value="partial"> Elegir cartas</label>
+        </fieldset>
+        <section id="collection-export-picker" hidden aria-label="Seleccionar impresiones">
+          <div class="collection-export-filters">
+            <label>Buscar<input type="search" id="collection-export-search" placeholder="Nombre o código"></label>
+            <label>Edición<select id="collection-export-edition"><option value="">Todas las ediciones</option></select></label>
+            <label>Grupo<select id="collection-export-group">
+              <option value="">Todos los grupos</option><option value="holomem">Holomem</option>
+              <option value="support-normal">Soporte normal</option><option value="support-limited">Soporte limitado</option>
+              <option value="support-unknown">Soporte sin clasificación</option><option value="cheer">Cheer</option>
+              <option value="unknown">Sin holomem identificado</option>
+            </select></label>
+            <button type="button" class="outlined-btn" id="collection-export-clear-filters">Limpiar filtros</button>
+          </div>
+          <div class="collection-export-selection-actions">
+            <button type="button" class="tonal-btn" id="collection-export-select-visible">Seleccionar visibles</button>
+            <button type="button" class="outlined-btn" id="collection-export-clear-selection">Quitar selección</button>
+          </div>
+          <p id="collection-export-results" role="status"></p>
+          <div id="collection-export-list" class="collection-export-list"></div>
+        </section>
+        <div class="collection-export-filters">
+          <label>Organizar PDF<select id="collection-export-order"><option value="edition">Por edición</option><option value="holomem">Por holomem</option><option value="rarity">Por rareza</option><option value="holomem-rarity">Por holomem y luego rareza</option></select></label>
+        </div>
+        <p id="collection-export-count" role="status"></p>
+        <button type="button" class="filled-btn collection-export-primary" id="collection-export-download" disabled>Imprimir / Guardar PDF</button>
+        <p id="collection-export-status" role="status" aria-live="polite"></p>
+        <button type="button" class="outlined-btn" id="collection-export-retry" hidden>Reintentar carga</button>
+        <div class="collection-export-backup">
+          <h2>Exportar respaldo JSON</h2>
+          <p class="muted-text">Respaldo completo para restaurar con Importar JSON. Incluye Wishlist, favoritos y notas sin copias.</p>
+          <button type="button" class="outlined-btn" id="collection-export-json" disabled>Descargar respaldo JSON</button>
+          <p id="collection-export-json-status" role="status"></p>
+        </div>
+      </section>
+      <section class="collection-export-preview" aria-labelledby="collection-export-preview-title">
+        <div class="collection-export-preview-header"><h2 id="collection-export-preview-title">Vista previa</h2><span id="collection-export-pages" class="muted-text"></span></div>
+        <p id="collection-export-preview-empty" role="status"></p>
+        <div id="collection-export-preview"></div>
+      </section>
+    </div>
+  </dialog>
+
   <dialog id="wishlist-clear-dialog" class="wishlist-clear-dialog" aria-labelledby="wishlist-clear-confirm-title" aria-describedby="wishlist-clear-confirm-count wishlist-clear-confirm-scope">
     <h2 id="wishlist-clear-confirm-title">¿Vaciar toda tu Wishlist?</h2>
     <p id="wishlist-clear-confirm-count" role="status"></p>
@@ -2406,10 +2461,11 @@
 
   <!-- Dedicated Print Roots (Rendered cleanly for @media print -> PDF) -->
   <div id="deck-pdf-print-root" class="dpdf-print-root" aria-hidden="true"></div>
+  <div id="collection-pdf-print-root" aria-hidden="true"></div>
   <div id="wishlist-pdf-print-root" class="wpdf-print-root" aria-hidden="true"></div>
 
   <script src="/js/firebase-config.js?v=20261219-1"></script>
-  <script src="/js/firebase-cloud.js?v=20261220-1"></script>
-  <script type="module" src="/js/main.js?v=20261221-1"></script>
+  <script src="/js/firebase-cloud.js?v=20261222-1"></script>
+  <script type="module" src="/js/main.js?v=20261222-1"></script>
 </body>
 </html>

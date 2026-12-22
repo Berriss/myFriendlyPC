@@ -5,7 +5,7 @@ import {
 } from "../components/card-ui.js";
 import { actions } from "../core/actions.js";
 import { apiFetch, showSnackbar } from "../core/api.js";
-import { downloadJsonFile, escapeHtml, fmtClp, fmtMoney, fmtUsd } from "../core/formatters.js";
+import { escapeHtml, fmtClp, fmtMoney, fmtUsd } from "../core/formatters.js";
 import {
   isCollectionValueHidden,
   MASKED_AMOUNT,
@@ -18,6 +18,8 @@ import {
   getSellableCutoffUsd,
   syncValuationSwitchControls,
 } from "../core/valuation.js";
+
+import { bindCollectionExportEvents } from "./collection/export-ui.js";
 
 let colSearchTimer = null;
 
@@ -464,19 +466,6 @@ export function replaceSingleCardInCollectionDom(updated) {
   }
 }
 
-export async function exportCollection() {
-  try {
-    const payload = await apiFetch("/api/collection/export");
-    downloadJsonFile(
-      `hololive_ocg_collection_${new Date().toISOString().slice(0, 10)}.json`,
-      payload
-    );
-    showSnackbar(`Exportadas ${payload.entries.length} entradas de colección`);
-  } catch (err) {
-    showSnackbar(`Error al exportar: ${err.message}`);
-  }
-}
-
 export async function importCollectionFile(file) {
   try {
     const text = await file.text();
@@ -497,8 +486,7 @@ export async function importCollectionFile(file) {
 }
 
 export function bindCollectionEvents() {
-  document.getElementById("export-btn-top")?.addEventListener("click", exportCollection);
-  document.getElementById("export-collection-btn")?.addEventListener("click", exportCollection);
+  bindCollectionExportEvents();
   document.getElementById("open-wishlist-pdf-btn")?.addEventListener("click", () => {
     actions.openWishlistPdfModal?.();
   });

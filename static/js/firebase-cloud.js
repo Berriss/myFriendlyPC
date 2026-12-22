@@ -2203,12 +2203,12 @@
     return { recipe, fromCache: false };
   }
 
-  async function readWishlistCollectionEntries() {
+  async function readFreshCollectionEntries() {
     const user = currentUser;
     let entries;
     if (user) {
       const mods = await ensureFirebaseModules();
-      if (!mods?.fbFsMod?.getDocsFromServer) throw new Error("No se pudo verificar la Wishlist en el servidor.");
+      if (!mods?.fbFsMod?.getDocsFromServer) throw new Error("No se pudo verificar la colección en el servidor.");
       const { collection, getDocsFromServer } = mods.fbFsMod;
       const snapshot = await getDocsFromServer(collection(mods.db, "users", user.uid, "collection"));
       if (snapshot.metadata?.hasPendingWrites) throw new Error("Hay cambios de colección aún pendientes de sincronizar.");
@@ -2222,13 +2222,13 @@
       entries = new Map(stored.map(item => [Number(item.productId), item]));
     }
     if (currentUser !== user || (user && auth?.currentUser !== user)) {
-      throw new Error("La sesión cambió durante la actualización de Wishlist.");
+      throw new Error("La sesión cambió durante la consulta de colección.");
     }
     return entries;
   }
 
   async function readWishlistForExport() {
-    const entries = await readWishlistCollectionEntries();
+    const entries = await readFreshCollectionEntries();
     return cardsList.map(card => joinCardWithCollection(card, entries)).filter(card => card.isWishlist);
   }
 
@@ -2249,7 +2249,7 @@
   }
 
   async function wishlistClearSnapshot() {
-    const entries = await readWishlistCollectionEntries();
+    const entries = await readFreshCollectionEntries();
     return [...entries].filter(([, entry]) => entry.isWishlist)
       .map(([id, entry]) => wishlistClearGoal(id, entry));
   }
@@ -2365,7 +2365,22 @@
       return {
         exportedAt: new Date().toISOString(),
         version: "1.0",
-        entries: Array.from(collectionMap.values()),
+        entries: options.freshCollection === true
+          ? Array.from(await readFreshCollectionEntries(), ([productId, entry]) => ({
+              ...entry,
+              productId,
+              quantityNormal: Number(entry.quantityNormal ?? entry.quantity ?? 0),
+              quantityFoil: Number(entry.quantityFoil ?? 0),
+              condition: entry.condition || "NM",
+              language: entry.language || "EN",
+              purchasePrice: entry.purchasePrice ?? null,
+              isFavorite: Boolean(entry.isFavorite),
+              isWishlist: Boolean(entry.isWishlist),
+              wishlistTargetQty: Number(entry.wishlistTargetQty || 1),
+              notes: entry.notes || "",
+              updatedAt: entry.updatedAt || "",
+            }))
+          : Array.from(collectionMap.values()),
       };
     }
     if (path === "/api/collection/import" && method === "POST") {
