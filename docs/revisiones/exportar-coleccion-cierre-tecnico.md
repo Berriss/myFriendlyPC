@@ -21,4 +21,11 @@
 
 ## Publicación
 
-Pendiente de constancia de SHA, release de Hosting y humo público tras publicar. DOT hará la revisión independiente.
+- Implementación publicada en GitHub, rama main, commit `a25926cdb929300deaa921d14c65b7b4735e4bf7`. SHA remoto verificado.
+- Hosting exclusivamente desde el árbol limpio de ese commit. Proyecto `hololive-ocg-tracker-sb`, release `1797907914339000`, versión `6c68901fb3917545`, finalizada el 22 de diciembre de 2026 a las 02:51:54 UTC. Versión HTML `20261222-1` y hashes SHA-256 de los siete recursos modificados idénticos a Git.
+- Humo público en cuatro perfiles invitados independientes, 1280×900 y 393×852, claro y oscuro, con 2.349 productos y 26 ediciones desde Firestore en lectura. 70 recursos JS válidos, cero escrituras de red y cero errores de consola. Se generaron los PDF completo y parcial, incluidos los cuatro órdenes, selección, filtros, vacío y JSON completo. Las dos impresiones Kronii se cargaron desde las URLs reales de catálogo y están embebidas como dos imágenes JPEG de 200×280 en el PDF parcial. Las demás imágenes se sustituyeron por fixtures. La restauración JSON se verificó en entorno SQLite local, no con usuarios reales.
+- Regresión pública adicional de Wishlist PDF: una meta ficticia pendiente seleccionada e impresa en cuatro perfiles, con raíz de impresión independiente.
+- Evidencia de humo público: `/tmp/hocg-collection-final.tCf5C4/public-smoke.log`, `/tmp/hocg-collection-final.tCf5C4/public-partial-393-dark.pdf`, `/tmp/hocg-collection-final.tCf5C4/public-selector-1280-light.png`; regresión Wishlist: `/tmp/hocg-collection-final.tCf5C4/wishlist-smoke.log`.
+- Base SQLite real comprobada por SHA-256 idéntico al inicial. Sin cambios de reglas, datos, catálogo ni inventario real.
+
+**Estado técnico del ejecutor:** publicación y humo aprobados. DOT hará la revisión independiente.
