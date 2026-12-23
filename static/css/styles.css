@@ -14124,11 +14124,13 @@ body:has(#wishlist-pdf-modal[open]) { overflow: hidden; }
 #collection-export-preview .collection-pdf-page h2 { font-size: .84rem; font-weight: 800; margin: 12px 0 5px; border-left: 4px solid #475569; padding-left: 7px; }
 #collection-export-preview .collection-pdf-page h3 { font-size: .78rem; margin: 6px 0; color: #334155; }
 #collection-export-preview .collection-pdf-grid { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 4px; }
-#collection-export-preview .collection-pdf-grid figure { min-width: 0; border: 1px solid #cbd5e1; border-radius: 7px; padding: 3px; margin: 0; background: #f8fafc; }
+#collection-export-preview .collection-pdf-grid figure { min-width: 0; border: 1px solid #cbd5e1; border-radius: 7px; padding: 6px 4px 3px; margin: 0; background: #fff; }
 #collection-export-preview .collection-pdf-grid img { display: block; width: 100%; aspect-ratio: 63/88; object-fit: contain; }
-#collection-export-preview .collection-pdf-grid figcaption { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; font-size: .65rem; gap: 2px; overflow-wrap: anywhere; }
-.collection-pdf-rarity { display: inline-block; border: 1px solid #48556d; border-radius: 2px; padding: 0 2px; color: #111; background: #fff; font-weight: 700; white-space: nowrap; }
-.collection-pdf-grid figcaption strong { white-space: nowrap; border-radius: 3px; background: #0f172a; color: #fff; padding: 0 3px; font-weight: 800; }
+.collection-pdf-grid figcaption { display: grid; justify-items: center; align-content: center; gap: 2px; font-weight: 700; }
+.collection-pdf-meta { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+#collection-export-preview .collection-pdf-grid figcaption { font-size: .65rem; }
+.collection-pdf-rarity { display: inline-block; border: 1px solid #334e78; border-radius: 3px; padding: 0 2px; color: #111; background: #e7effc; font-weight: 850; white-space: nowrap; print-color-adjust: exact; }
+.collection-pdf-grid figcaption strong { white-space: nowrap; border: 1px solid #0f172a; border-radius: 3px; background: #0f172a; color: #fff; padding: 0 4px; font-size: 15px; line-height: 1.05; font-weight: 800; min-width: 2ch; }
 @media (max-width: 690px) {
   .collection-export-body { grid-template-columns: 1fr; padding: 8px; }
   .collection-export-config, .collection-export-preview { padding: 10px; }
@@ -14150,10 +14152,12 @@ body:has(#wishlist-pdf-modal[open]) { overflow: hidden; }
   body.printing-collection .collection-pdf-page h3 { font: 700 8.5pt var(--font-sans); color: #334155; height: 5mm; padding: .5mm 0 0; margin: 0; break-after: avoid; box-sizing: border-box; }
   body.printing-collection .collection-export-dialog::backdrop { display: none !important; }
   body.printing-collection .collection-pdf-page section { break-inside: avoid; }
-  body.printing-collection .collection-pdf-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0 2mm; }
-  body.printing-collection .collection-pdf-grid figure { margin: 0; border: .2mm solid #cbd5e1; border-radius: 1.4mm; padding: .5mm; height: 45mm; break-inside: avoid; text-align: center; box-sizing: border-box; }
-  body.printing-collection .collection-pdf-grid img { display: block; width: 100%; height: 34mm; object-fit: contain; }
-  body.printing-collection .collection-pdf-grid figcaption { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 .6mm; font: 700 7.6pt/3.4mm var(--font-sans); color: #0f172a; overflow-wrap: anywhere; }
-  body.printing-collection .collection-pdf-grid figcaption strong { color: #fff; background: #0f172a; border-radius: .7mm; padding: 0 .6mm; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  body.printing-collection .collection-pdf-rarity { border: .2mm solid #000; color: #000; background: #fff; padding: 0 .5mm; white-space: nowrap; }
+  body.printing-collection .collection-pdf-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1mm 2mm; }
+  body.printing-collection .collection-pdf-grid figure { margin: 0; border: .2mm solid #cbd5e1; border-radius: 1.4mm; padding: 1.5mm 1mm .5mm; height: 44mm; break-inside: avoid; text-align: center; box-sizing: border-box; }
+  body.printing-collection .collection-pdf-grid img { display: block; width: 100%; height: 32.8mm; object-fit: contain; }
+  body.printing-collection .collection-pdf-grid figcaption { height: 8.7mm; gap: .25mm; font: 700 7.6pt/3.2mm var(--font-sans); color: #0f172a; }
+  body.printing-collection .collection-pdf-grid figcaption strong { color: #fff; background: #0f172a; border-radius: .7mm; padding: 0 .8mm; font-size: 10.5pt; line-height: 3.9mm; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  body.printing-collection .collection-pdf-meta { gap: 0 .4mm; }
+  body.printing-collection .collection-pdf-rarity[data-missing-rarity] { font-size: 6pt; padding-inline: .25mm; }
+  body.printing-collection .collection-pdf-rarity { border: .2mm solid #334e78; color: #111; background: #e7effc; padding: 0 .5mm; white-space: nowrap; }
 }
