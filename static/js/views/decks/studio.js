@@ -646,7 +646,7 @@ export function setStudioCompareRef(refDeck, refMode = "preset") {
 }
 
 export async function openDeckEditorWithCompare(deckId, refDeck, refMode = "preset") {
-  state.deckCompare.studioRefDeck = null;
+  if (state.deckBuilder.isDirty && !window.confirm("Hay un borrador sin guardar. ¿Descartarlo y abrir el mazo?")) return;
   await openDeckEditor(deckId);
   if (state.editingDeck && refDeck) {
     setStudioCompareRef(refDeck, refMode);
@@ -804,6 +804,7 @@ export function bindDeckStudioEvents() {
     const willOpen = menu.classList.contains("hidden");
     menu.classList.toggle("hidden", !willOpen);
     e.currentTarget.setAttribute("aria-expanded", willOpen ? "true" : "false");
+    if (willOpen) menu.querySelector("button:not(.hidden)")?.focus();
   });
 
   const openPdfFromEditingDeck = () => {
@@ -866,6 +867,7 @@ export function bindDeckStudioEvents() {
       return;
     }
     if (e.key === "Escape") {
+      if (e.target.closest("#deck-mobile-more-wrap")) document.getElementById("deck-mobile-more-btn")?.focus();
       closeStudioPopovers();
       return;
     }

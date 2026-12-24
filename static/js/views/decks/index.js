@@ -1,3 +1,4 @@
+import { bindGalleryCompareEvents, openGalleryCompare } from "./gallery-compare.js";
 import { bindGalleryMenus } from "./gallery-menu.js";
 import { filterMyDecks } from "./gallery-rules.js";
 import { renderEnBadge } from "./en-restrictions-ui.js";
@@ -220,6 +221,7 @@ export function renderDecksList(decks) {
           <details class="deck-gallery-more"><summary aria-label="Más acciones para ${escapeHtml(d.name)}">Más acciones</summary><div class="deck-gallery-menu">
             <button class="deck-mini-btn" data-deck-action="duplicate" data-deck-id="${escapeHtml(String(d.id))}" type="button">Duplicar</button>
             <button class="deck-mini-btn" data-deck-action="copy" data-deck-id="${escapeHtml(String(d.id))}" type="button">Copiar</button>
+            <button class="deck-mini-btn" data-deck-action="compare" data-deck-id="${escapeHtml(String(d.id))}" type="button">Comparar con…</button>
             <hr><button class="deck-mini-btn danger" data-deck-action="delete" data-deck-id="${escapeHtml(String(d.id))}" type="button">Eliminar</button>
           </div></details>
         </article>`;
@@ -245,6 +247,8 @@ export function renderDecksList(decks) {
         await openDeckEditor(deckId);
       } else if (action === "simulate") {
         await actions.openSimulatorWithDeck?.({ id: deckId }, "user");
+      } else if (action === "compare") {
+        await openGalleryCompare(btn.closest("details").querySelector("summary"), "user", deckId);
       } else if (action === "duplicate") {
         await duplicateDeckById(deckId);
       } else if (action === "copy") {
@@ -682,6 +686,7 @@ function clearMineSearch() {
 }
 
 export function bindDecksEvents() {
+  bindGalleryCompareEvents();
   document.getElementById("decks-mine-search").addEventListener("input", event => {
     state.decksMineSearch = event.target.value;
     renderDecksList(state.decks);
@@ -696,6 +701,7 @@ export function bindDecksEvents() {
   });
   bindDeckPresetsEvents({
     onOpenPreview: openDeckPresetPreview,
+    onCompare: (id, trigger) => openGalleryCompare(trigger, "preset", id),
     onClonePreset: cloneDeckPresetToStudio,
     onCreatePreset: () => openDeckPresetEditor(null, { returnTo: "gallery" }),
     onEditPreset: async (presetId) => {

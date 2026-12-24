@@ -13,6 +13,7 @@ import {
 let compareEventsBound = false;
 let backToPreviewHandler = null;
 let lastCompareDiff = null;
+let galleryReturn = null;
 
 function getDeckModeLabel(deck, mode) {
   if (mode === "preset") {
@@ -117,7 +118,8 @@ function renderCompareTile(item, kind, showOwnership) {
 }
 
 function renderOshiComparisonSection(oshiDiff, showUnchanged) {
-  if (oshiDiff.same && !showUnchanged) return "";
+  const samePrinting = Number(oshiDiff.oshiA?.productId || 0) === Number(oshiDiff.oshiB?.productId || 0);
+  if (oshiDiff.same && samePrinting && !showUnchanged) return "";
   const renderSingleOshi = (card, sideLabel) => {
     if (!card) {
       return `
@@ -137,7 +139,7 @@ function renderOshiComparisonSection(oshiDiff, showUnchanged) {
         }
         <div class="dcmp-oshi-slot-text">
           <strong>${escapeHtml(card.name || "Oshi")}</strong>
-          <span>${escapeHtml(card.cardNumber || "")}${card.color ? ` · ${escapeHtml(card.color)}` : ""}</span>
+          <span>${escapeHtml(card.cardNumber || "")}${card.color ? ` · ${escapeHtml(card.color)}` : ""}${pid > 0 ? ` · #${pid}` : ""}</span>
         </div>
       </div>`;
   };
@@ -147,7 +149,7 @@ function renderOshiComparisonSection(oshiDiff, showUnchanged) {
       <div class="dcmp-section-head">
         <h4>Oshi Holomem</h4>
         <span class="dcmp-section-pill ${oshiDiff.same ? "is-same" : "is-diff"}">
-          ${oshiDiff.same ? "= Misma Oshi" : "⇄ Oshi diferente"}
+          ${oshiDiff.same ? (samePrinting ? "= Misma Oshi" : "⇄ Impresión de Oshi diferente") : "⇄ Oshi diferente"}
         </span>
       </div>
       <div class="dcmp-oshi-pair ${oshiDiff.same ? "is-same" : ""}">
@@ -156,6 +158,38 @@ function renderOshiComparisonSection(oshiDiff, showUnchanged) {
         ${renderSingleOshi(oshiDiff.oshiB, "Mazo B")}
       </div>
     </section>`;
+}
+
+function printingCounts(entries) {
+  const quantities = new Map();
+  for (const entry of entries) {
+    const id = Number(entry.productId);
+    if (id > 0) quantities.set(id, (quantities.get(id) || 0) + Number(entry.quantity));
+  }
+  return quantities;
+}
+
+function getPrintingChanges(item) {
+  const a = printingCounts(item.entriesA);
+  const b = printingCounts(item.entriesB);
+  if (!a.size || !b.size) return [];
+  return [...new Set([...a.keys(), ...b.keys()])].flatMap(id => {
+    const from = a.get(id) || 0;
+    const to = b.get(id) || 0;
+    return from === to ? [] : [{ id, from, to }];
+  });
+}
+
+function renderPrintingChanges(items) {
+  const changes = items.flatMap(item => {
+    const differences = getPrintingChanges(item);
+    if (!differences.length) return [];
+    return [`<li><strong>${escapeHtml(item.displayCard?.name || item.cardNumber)}</strong> · ${getCompareZoneLabel(item.zone)} · ${item.qtyA} → ${item.qtyB}<ul>${differences.map(({ id, from, to }) => {
+      const card = [...item.entriesA, ...item.entriesB].find(entry => Number(entry.productId) === id);
+      return `<li>${escapeHtml(card?.rarity || "Impresión")} #${id}: ${from} → ${to}</li>`;
+    }).join("")}</ul></li>`];
+  });
+  return changes.length ? `<section class="dcmp-section"><h4>Impresiones y cantidades</h4><ul>${changes.join("")}</ul></section>` : "";
 }
 
 /**
@@ -204,10 +238,11 @@ export function renderDeckCompareView() {
     ? `<div class="dcmp-cards-grid">${addedOrIncreased.map((item) => renderCompareTile(item, "added", showOwnership)).join("")}</div>`
     : `<p class="dcmp-block-empty">No hay cartas nuevas o con más copias en Mazo B.</p>`;
 
-  const unchangedGridHtml = unchanged.length
-    ? `<div class="dcmp-cards-grid">${unchanged.map((item) => renderCompareTile(item, "same", showOwnership)).join("")}</div>`
+  const identical = unchanged.filter(item => !getPrintingChanges(item).length);
+  const unchangedGridHtml = identical.length
+    ? `<div class="dcmp-cards-grid">${identical.map((item) => renderCompareTile(item, "same", showOwnership)).join("")}</div>`
     : `<p class="dcmp-block-empty">Estos mazos no comparten cartas con la misma cantidad.</p>`;
-  const unchangedCopies = unchanged.reduce((sum, item) => sum + Number(item.qtyA || 0), 0);
+  const unchangedCopies = identical.reduce((sum, item) => sum + Number(item.qtyA || 0), 0);
 
   const deltaClass = metrics.costDeltaUsd > 0.005 ? "is-pos" : metrics.costDeltaUsd < -0.005 ? "is-neg" : "";
 
@@ -241,8 +276,8 @@ export function renderDeckCompareView() {
 
     <div class="dcmp-controls-bar">
       <div class="segmented-view mode-switch dcmp-mode-toggle" role="group" aria-label="Modo de visualización de diferencias">
-        <button class="seg-btn ${!showUnchanged ? "active" : ""}" data-compare-show-unchanged="0" type="button">Solo diferencias</button>
-        <button class="seg-btn ${showUnchanged ? "active" : ""}" data-compare-show-unchanged="1" type="button">Mazo completo</button>
+        <button class="seg-btn ${!showUnchanged ? "active" : ""}" data-compare-show-unchanged="0" aria-pressed="${!showUnchanged}" type="button">Solo diferencias</button>
+        <button class="seg-btn ${showUnchanged ? "active" : ""}" data-compare-show-unchanged="1" aria-pressed="${showUnchanged}" type="button">Mazo completo</button>
       </div>
       <label class="dcmp-ownership-toggle">
         <input type="checkbox" id="compare-show-ownership" ${showOwnership ? "checked" : ""} />
@@ -279,9 +314,10 @@ export function renderDeckCompareView() {
       ${addedHtml}
     </section>
 
-    <details class="dcmp-unchanged-details" ${showUnchanged ? "open" : ""}>
+    ${renderPrintingChanges([...unchanged, ...removedOrDecreased, ...addedOrIncreased])}
+    <details class="dcmp-unchanged-details${showUnchanged ? "" : " hidden"}" ${showUnchanged ? "open" : ""}>
       <summary>
-        <span>= En común sin cambios (${unchanged.length} cartas)</span>
+        <span>= En común sin cambios (${identical.length} cartas)</span>
         <span class="muted-text">${unchangedCopies} copias idénticas</span>
       </summary>
       <div class="dcmp-unchanged-body">
@@ -293,13 +329,21 @@ export function renderDeckCompareView() {
 /**
  * Abre la sub-vista visual de comparación entre dos mazos detallados.
  */
-export function openDeckCompareView(deckA, modeA, deckB, modeB) {
+export function openDeckCompareView(deckA, modeA, deckB, modeB, galleryTrigger = null) {
+  if (deckA?.id != null && String(deckA.id) === String(deckB?.id) && modeA === modeB) return;
+  if (galleryTrigger || document.getElementById("deck-compare-view").classList.contains("hidden")) {
+    galleryReturn = galleryTrigger;
+    state.deckCompare.showUnchanged = false;
+  }
+  document.getElementById("compare-back-btn").textContent = galleryReturn ? "← Volver a Mazos" : "← Volver al mazo";
+
   state.deckCompare.deckA = deckA;
   state.deckCompare.modeA = modeA === "preset" ? "preset" : "user";
   state.deckCompare.deckB = deckB;
   state.deckCompare.modeB = modeB === "preset" ? "preset" : "user";
   actions.setDeckSubView?.("compare");
   renderDeckCompareView();
+  document.getElementById("compare-back-btn")?.focus();
 }
 
 function getComparePickerBaseDeck() {
@@ -492,6 +536,13 @@ export function bindDeckCompareEvents({ onBackToPreview } = {}) {
   compareEventsBound = true;
 
   document.getElementById("compare-back-btn")?.addEventListener("click", () => {
+    if (galleryReturn) {
+      const trigger = galleryReturn;
+      galleryReturn = null;
+      actions.setDeckSubView?.("gallery");
+      (trigger.isConnected ? trigger : document.getElementById("gallery-compare-btn"))?.focus();
+      return;
+    }
     const { deckA, modeA } = state.deckCompare;
     if (deckA && backToPreviewHandler) {
       backToPreviewHandler(deckA, modeA);
@@ -523,8 +574,10 @@ export function bindDeckCompareEvents({ onBackToPreview } = {}) {
   document.getElementById("deck-compare-body")?.addEventListener("click", (e) => {
     const modeBtn = e.target.closest("[data-compare-show-unchanged]");
     if (modeBtn) {
-      state.deckCompare.showUnchanged = modeBtn.getAttribute("data-compare-show-unchanged") === "1";
+      const mode = modeBtn.dataset.compareShowUnchanged;
+      state.deckCompare.showUnchanged = mode === "1";
       renderDeckCompareView();
+      document.querySelector(`[data-compare-show-unchanged="${mode}"]`)?.focus();
       return;
     }
 

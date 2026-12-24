@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Hololive OCG Tracker — Colección &amp; Catálogo</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <link rel="stylesheet" href="/css/styles.css?v=20261223-1" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261223-2" />
 </head>
 <body>
   <div class="app-shell">
@@ -591,6 +591,7 @@
           </div>
 
           <div class="decks-gallery-tabs-bar">
+            <button id="gallery-compare-btn" class="filled-btn" type="button">Comparar mazos</button>
             <div class="segmented-view mode-switch" id="decks-gallery-tabs" role="tablist" aria-label="Categoría de Mazos">
               <button id="decks-tab-mine" class="seg-btn active" data-decks-tab="mine" role="tab" aria-selected="true" type="button">
                 <span>Mis Mazos</span>
@@ -747,32 +748,31 @@
         <div id="deck-builder-studio" class="hidden">
           <div class="deck-studio-topbar">
             <div class="deck-studio-left">
-              <button id="close-deck-editor" class="outlined-btn deck-back-btn" type="button" title="Volver a Mis Mazos">
-                <span>←</span><span class="hide-sm"> Mis Mazos</span>
+              <button id="close-deck-editor" class="outlined-btn deck-back-btn" type="button" aria-label="Volver a Mis Mazos" title="Volver a Mis Mazos">
+                <span aria-hidden="true">←</span><span class="hide-sm"> Volver</span>
               </button>
-              <input id="deck-name-input" class="deck-name-input" type="text" maxlength="120" placeholder="Nombre del mazo (ej. Kanata White Aggro)..." />
-              <span id="deck-dirty-badge" class="deck-dirty-badge">Sin guardar</span>
+              <input id="deck-name-input" aria-label="Nombre del mazo" class="deck-name-input" type="text" maxlength="120" placeholder="Nombre del mazo (ej. Kanata White Aggro)..." />
+              <span id="deck-dirty-badge" role="status" class="deck-dirty-badge">Sin guardar</span>
             </div>
             <div class="deck-studio-actions">
               <div class="deck-history-group" role="group" aria-label="Historial de cambios">
                 <button id="deck-undo-btn" class="icon-btn deck-history-btn" type="button" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled>↶</button>
                 <button id="deck-redo-btn" class="icon-btn deck-history-btn" type="button" title="Rehacer (Ctrl+Y)" aria-label="Rehacer" disabled>↷</button>
               </div>
-              <button id="open-deck-stats-btn" class="tonal-btn hide-sm" type="button">Estadísticas</button>
-              <button id="copy-deck-text-btn" class="outlined-btn hide-sm" type="button">Copiar lista</button>
-              <button id="studio-export-pdf-btn" class="outlined-btn hide-sm" type="button">📄 PDF</button>
-              <button id="export-deck-json-btn" class="outlined-btn hide-sm" type="button">Exportar JSON</button>
+              <button id="copy-deck-text-btn" class="hidden" type="button">Copiar lista</button>
+              <button id="studio-export-pdf-btn" class="hidden" type="button">📄 PDF</button>
+              <button id="export-deck-json-btn" class="hidden" type="button">Exportar JSON</button>
               <button id="save-deck-btn" class="filled-btn" type="button">Guardar<span class="hide-sm"> Mazo</span></button>
               <div id="deck-mobile-more-wrap" class="deck-mobile-more-wrap">
-                <button id="deck-mobile-more-btn" class="icon-btn deck-mobile-more-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Más opciones del mazo">⋮</button>
-                <div id="deck-mobile-more-menu" class="deck-mobile-more-menu hidden" role="menu">
-                  <button id="mobile-menu-notes-btn" class="deck-more-item" type="button" role="menuitem">📝 Notas del mazo</button>
-                  <button id="mobile-menu-pdf-btn" class="deck-more-item" type="button" role="menuitem">📄 Exportar PDF</button>
-                  <button id="mobile-menu-copy-btn" class="deck-more-item" type="button" role="menuitem">📋 Copiar lista</button>
-                  <button id="mobile-menu-export-btn" class="deck-more-item" type="button" role="menuitem">⬇ Exportar JSON</button>
-                  <button id="mobile-menu-duplicate-btn" class="deck-more-item hidden" type="button" role="menuitem">⧉ Duplicar mazo</button>
-                  <button id="mobile-menu-clear-btn" class="deck-more-item" type="button" role="menuitem">🧹 Vaciar mazo</button>
-                  <button id="mobile-menu-delete-btn" class="deck-more-item danger hidden" type="button" role="menuitem">🗑 Eliminar mazo</button>
+                <button id="deck-mobile-more-btn" class="outlined-btn deck-mobile-more-btn" type="button" aria-expanded="false" aria-controls="deck-mobile-more-menu">Más acciones</button>
+                <div id="deck-mobile-more-menu" class="deck-mobile-more-menu hidden">
+                  <button id="mobile-menu-notes-btn" class="deck-more-item" type="button">📝 Notas del mazo</button>
+                  <button id="mobile-menu-pdf-btn" class="deck-more-item" type="button">📄 Exportar PDF</button>
+                  <button id="mobile-menu-copy-btn" class="deck-more-item" type="button">📋 Copiar lista</button>
+                  <button id="mobile-menu-export-btn" class="deck-more-item" type="button">⬇ Exportar JSON</button>
+                  <button id="mobile-menu-duplicate-btn" class="deck-more-item hidden" type="button">⧉ Duplicar mazo</button>
+                  <hr class="deck-studio-menu-divider"><button id="mobile-menu-clear-btn" class="deck-more-item danger" type="button">🧹 Vaciar mazo</button>
+                  <button id="mobile-menu-delete-btn" class="deck-more-item danger hidden" type="button">🗑 Eliminar mazo</button>
                 </div>
               </div>
             </div>
@@ -803,6 +803,7 @@
               <div class="deck-canvas-summary-strip">
                 <div class="deck-summary-top-row">
                   <div class="deck-summary-status-cluster">
+                    <button id="open-deck-stats-btn" class="tonal-btn" type="button">Estadísticas</button>
                     <div id="deck-legality-status" class="deck-legality-status is-wip">En construcción (Estándar: 1 Oshi · 50 Main · 20 Cheer)</div>
                     <span class="kpi-label deck-summary-counts-chip" id="deck-cards-summary-label">Main 0/50 · Cheer 0/20</span>
                   </div>
@@ -913,8 +914,8 @@
               <div class="deck-panel-footer">
                 <button id="clear-deck-btn" class="text-btn" type="button">Vaciar</button>
                 <div class="action-row">
-                  <button id="duplicate-deck-btn" class="outlined-btn hidden" type="button">Duplicar</button>
-                  <button id="delete-deck-btn" class="text-btn danger hidden" type="button">Eliminar</button>
+                  <button id="duplicate-deck-btn" hidden class="hidden" type="button">Duplicar</button>
+                  <button id="delete-deck-btn" hidden class="hidden" type="button">Eliminar</button>
                 </div>
               </div>
             </section>
@@ -2193,6 +2194,17 @@
   </div>
 
   <!-- Deck Compare Target Picker Modal -->
+  <dialog id="gallery-compare-dialog" aria-labelledby="gallery-compare-title">
+    <form id="gallery-compare-form">
+      <h2 id="gallery-compare-title">Comparar mazos</h2>
+      <div class="gallery-compare-fields">
+        <label>Mazo A<select id="gallery-compare-a" required></select></label>
+        <label>Mazo B<select id="gallery-compare-b" required></select></label>
+      </div>
+      <p id="gallery-compare-status" role="status"></p>
+      <div class="action-row"><button id="gallery-compare-cancel" class="outlined-btn" type="button">Cancelar</button><button class="filled-btn" type="submit" disabled>Comparar</button></div>
+    </form>
+  </dialog>
   <div id="deck-compare-picker-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="compare-picker-title">
     <div class="modal-sheet dcmp-picker-sheet">
       <div class="modal-header">
@@ -2471,6 +2483,6 @@
 
   <script src="/js/firebase-config.js?v=20261219-1"></script>
   <script src="/js/firebase-cloud.js?v=20261222-1"></script>
-  <script type="module" src="/js/main.js?v=20261223-1"></script>
+  <script type="module" src="/js/main.js?v=20261223-2"></script>
 </body>
 </html>

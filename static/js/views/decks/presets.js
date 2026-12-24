@@ -218,6 +218,7 @@ export function renderDeckPresetsView() {
           <div class="deck-gallery-actions preset-card-actions">
             <button class="tonal-btn compact-action-btn" data-preset-action="preview" data-preset-id="${idStr}" type="button">Ver receta y guía</button>
             <button class="outlined-btn compact-action-btn" data-preset-action="clone" data-preset-id="${idStr}" type="button">Usar como base</button>
+            <button class="outlined-btn compact-action-btn" data-preset-action="compare" data-preset-id="${idStr}" type="button">Comparar con…</button>
           </div>
           ${canManage ? `<details class="deck-gallery-more"><summary aria-label="Más acciones para ${escapeHtml(p.name)}">Más acciones</summary><div class="deck-gallery-menu">
             <button class="deck-mini-btn" data-preset-action="edit" data-preset-id="${idStr}" data-requires-permission="decks:manage_presets" type="button">Editar</button>
@@ -242,6 +243,7 @@ export function renderDeckPresetsView() {
       const action = btn.getAttribute("data-preset-action");
       if ((action === "edit" || action === "delete") && !hasPermission("decks:manage_presets")) return;
       if (action === "preview") handlers.onOpenPreview?.(presetId);
+      else if (action === "compare") handlers.onCompare?.(presetId, btn);
       else if (action === "clone") handlers.onClonePreset?.(presetId);
       else if (action === "edit") handlers.onEditPreset?.(presetId);
       else if (action === "delete") { await handlers.onDeletePreset?.(presetId); if (btn.isConnected) btn.focus({preventScroll:true}); }
