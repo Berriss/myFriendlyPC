@@ -300,8 +300,14 @@ export function renderPreviewCardTile(card, showOwnership, isOshi) {
     </div>`;
 }
 
+export function closePreviewMenus() {
+  document.getElementById("preview-more-menu")?.classList.add("hidden");
+  document.getElementById("preview-more-btn")?.setAttribute("aria-expanded", "false");
+}
+
 export function renderDeckPreview(deck) {
   if (!deck) return;
+  closePreviewMenus();
   const rules = evaluateDeckRules(deck);
   const isPreset = state.previewDeckMode === "preset";
   const canManagePresets = hasPermission("decks:manage_presets");
@@ -323,6 +329,9 @@ export function renderDeckPreview(deck) {
   document
     .getElementById("preview-delete-preset-btn")
     ?.classList.toggle("hidden", !(isPreset && canManagePresets));
+  document
+    .getElementById("preview-more-divider")
+    ?.classList.toggle("hidden", isPreset && !canManagePresets);
 
   const titleEl = document.getElementById("preview-deck-title");
   if (titleEl) titleEl.textContent = deck.name || "Mazo";
@@ -569,6 +578,37 @@ export function bindDeckPreviewEvents() {
     const zoomBtn = e.target.closest("[data-mulligan-card-zoom]");
     if (!zoomBtn) return;
     actions.openCardModal?.(Number(zoomBtn.getAttribute("data-mulligan-card-zoom")));
+  });
+
+  document.getElementById("preview-more-btn")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const btn = document.getElementById("preview-more-btn");
+    const menu = document.getElementById("preview-more-menu");
+    if (!btn || !menu) return;
+    const willOpen = menu.classList.contains("hidden");
+    closePreviewMenus();
+    if (willOpen) {
+      menu.classList.remove("hidden");
+      btn.setAttribute("aria-expanded", "true");
+    }
+  });
+
+  document.getElementById("preview-more-menu")?.addEventListener("click", (e) => {
+    if (e.target.closest(".deck-more-item")) closePreviewMenus();
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("#preview-more-wrap")) {
+      closePreviewMenus();
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    const moreOpen = !document.getElementById("preview-more-menu")?.classList.contains("hidden");
+    if (!moreOpen) return;
+    closePreviewMenus();
+    document.getElementById("preview-more-btn")?.focus();
   });
 
   document.getElementById("preview-export-pdf-btn")?.addEventListener("click", () => {

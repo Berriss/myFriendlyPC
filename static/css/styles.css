@@ -14180,3 +14180,15 @@ body:has(#wishlist-pdf-modal[open]) { overflow: hidden; }
   #deck-builder-studio .deck-dirty-badge, #deck-builder-studio .deck-history-group { display: inline-flex; }
   #deck-builder-studio #deck-mobile-undo-btn { display: none; }
 }
+/* HOCG-017 Preview compact bar & Gallery Export */
+#deck-preview-view .deck-mobile-more-wrap { display: inline-flex; position: relative; }
+#deck-preview-view .deck-mobile-more-btn { width: auto; min-height: 44px; padding: 0 .75rem; font-size: .85rem; }
+#deck-preview-view .deck-preview-actions { flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+#deck-preview-view .deck-mobile-more-menu { max-width: calc(100vw - 32px); }
+.deck-gallery-export-btn { min-height: 44px; padding: 0 .9rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; font-size: .85rem; font-weight: 600; white-space: nowrap; }
+@media (max-width: 899px) {
+  #deck-preview-view .deck-preview-actions { position: relative; width: 100%; justify-content: flex-start; gap: 6px; }
+  #deck-preview-view .deck-preview-actions > .deck-mobile-more-wrap { position: static; flex: 0 0 auto; }
+  #deck-preview-view .deck-mobile-more-menu { left: 0; right: 0; top: 100%; margin-top: 6px; min-width: 0; max-width: 100%; }
+  .deck-gallery-export-btn { flex: 1 0 100%; width: 100%; }
+}

@@ -217,10 +217,12 @@ export function renderDecksList(decks) {
             <button class="deck-mini-btn deck-gallery-primary" data-deck-action="edit" data-deck-id="${escapeHtml(String(d.id))}" type="button">Editar</button>
             <button class="deck-mini-btn" data-deck-action="simulate" data-deck-id="${escapeHtml(String(d.id))}" type="button">Simular</button>
             <button class="deck-mini-btn" data-deck-action="preview" data-deck-id="${escapeHtml(String(d.id))}" type="button">Ver</button>
+            <button class="deck-mini-btn deck-gallery-export-btn" data-deck-action="export-pdf" data-deck-id="${escapeHtml(String(d.id))}" type="button">📄 Exportar PDF</button>
           </div>
           <details class="deck-gallery-more"><summary aria-label="Más acciones para ${escapeHtml(d.name)}">Más acciones</summary><div class="deck-gallery-menu">
             <button class="deck-mini-btn" data-deck-action="duplicate" data-deck-id="${escapeHtml(String(d.id))}" type="button">Duplicar</button>
             <button class="deck-mini-btn" data-deck-action="copy" data-deck-id="${escapeHtml(String(d.id))}" type="button">Copiar</button>
+            <button class="deck-mini-btn" data-deck-action="export-json" data-deck-id="${escapeHtml(String(d.id))}" type="button">Exportar JSON</button>
             <button class="deck-mini-btn" data-deck-action="compare" data-deck-id="${escapeHtml(String(d.id))}" type="button">Comparar con…</button>
             <hr><button class="deck-mini-btn danger" data-deck-action="delete" data-deck-id="${escapeHtml(String(d.id))}" type="button">Eliminar</button>
           </div></details>
@@ -249,6 +251,22 @@ export function renderDecksList(decks) {
         await actions.openSimulatorWithDeck?.({ id: deckId }, "user");
       } else if (action === "compare") {
         await openGalleryCompare(btn.closest("details").querySelector("summary"), "user", deckId);
+      } else if (action === "export-pdf") {
+        btn.closest("details")?.removeAttribute("open");
+        try {
+          const detail = await apiFetch(`/api/decks/${encodeURIComponent(deckId)}`);
+          actions.openDeckPdfModal?.(detail);
+        } catch (err) {
+          showSnackbar(`Error al exportar PDF: ${err.message}`);
+        }
+      } else if (action === "export-json") {
+        btn.closest("details")?.removeAttribute("open");
+        try {
+          const detail = await apiFetch(`/api/decks/${encodeURIComponent(deckId)}`);
+          exportDeckAsJson(detail);
+        } catch (err) {
+          showSnackbar(`Error al exportar JSON: ${err.message}`);
+        }
       } else if (action === "duplicate") {
         await duplicateDeckById(deckId);
       } else if (action === "copy") {

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Hololive OCG Tracker — Colección &amp; Catálogo</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <link rel="stylesheet" href="/css/styles.css?v=20261223-2" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261224-4" />
 </head>
 <body>
   <div class="app-shell">
@@ -706,18 +706,24 @@
                 <span id="preview-deck-legality-pill" class="deck-legality-pill legal-wip">En construcción</span>
               </div>
             </div>
-            <div class="deck-studio-actions">
+            <div class="deck-studio-actions deck-preview-actions">
               <button id="preview-use-base-btn" class="filled-btn hidden" type="button">📋 Usar como base (Copiar y Editar)</button>
-              <button id="preview-edit-preset-btn" class="tonal-btn hidden" type="button">Editar guía/receta</button>
-              <button id="preview-delete-preset-btn" class="text-btn danger hidden" type="button">Eliminar</button>
               <button id="preview-edit-btn" class="filled-btn" type="button">Editar mazo</button>
-              <button id="preview-duplicate-btn" class="outlined-btn" type="button">Duplicar</button>
-              <button id="preview-copy-btn" class="outlined-btn" type="button">Copiar lista</button>
               <button id="preview-compare-btn" class="outlined-btn" type="button">⇄ Comparar</button>
               <button id="preview-simulate-btn" class="tonal-btn" type="button">🎲 Simular</button>
               <button id="preview-export-pdf-btn" class="tonal-btn" type="button">📄 Exportar PDF</button>
-              <button id="preview-export-btn" class="outlined-btn hide-sm" type="button">Exportar JSON</button>
-              <button id="preview-delete-btn" class="text-btn danger" type="button">Eliminar</button>
+              <button id="preview-edit-preset-btn" class="tonal-btn hidden" type="button">Editar guía/receta</button>
+              <div id="preview-more-wrap" class="deck-mobile-more-wrap">
+                <button id="preview-more-btn" class="outlined-btn deck-mobile-more-btn" type="button" aria-expanded="false" aria-controls="preview-more-menu">Más acciones</button>
+                <div id="preview-more-menu" class="deck-mobile-more-menu hidden" role="menu" aria-label="Más acciones del mazo">
+                  <button id="preview-duplicate-btn" class="deck-more-item" type="button" role="menuitem">⧉ Duplicar</button>
+                  <button id="preview-copy-btn" class="deck-more-item" type="button" role="menuitem">📋 Copiar lista</button>
+                  <button id="preview-export-btn" class="deck-more-item" type="button" role="menuitem">⬇ Exportar JSON</button>
+                  <hr id="preview-more-divider" class="deck-studio-menu-divider">
+                  <button id="preview-delete-btn" class="deck-more-item danger" type="button" role="menuitem">🗑 Eliminar</button>
+                  <button id="preview-delete-preset-btn" class="deck-more-item danger hidden" type="button" role="menuitem">🗑 Eliminar</button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -2483,6 +2489,6 @@
 
   <script src="/js/firebase-config.js?v=20261219-1"></script>
   <script src="/js/firebase-cloud.js?v=20261222-1"></script>
-  <script type="module" src="/js/main.js?v=20261223-2"></script>
+  <script type="module" src="/js/main.js?v=20261224-4"></script>
 </body>
 </html>
