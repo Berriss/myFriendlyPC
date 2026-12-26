@@ -335,7 +335,9 @@ export function openDeckCompareView(deckA, modeA, deckB, modeB, galleryTrigger =
     galleryReturn = galleryTrigger;
     state.deckCompare.showUnchanged = false;
   }
-  document.getElementById("compare-back-btn").textContent = galleryReturn ? "← Volver a Mazos" : "← Volver al mazo";
+  const back = document.getElementById("compare-back-btn");
+  back.dataset.previous = galleryReturn ? "" : "compare";
+  back.textContent = modeA === "preset" ? "Volver a la receta" : "Volver a la vista previa";
 
   state.deckCompare.deckA = deckA;
   state.deckCompare.modeA = modeA === "preset" ? "preset" : "user";
@@ -343,7 +345,7 @@ export function openDeckCompareView(deckA, modeA, deckB, modeB, galleryTrigger =
   state.deckCompare.modeB = modeB === "preset" ? "preset" : "user";
   actions.setDeckSubView?.("compare");
   renderDeckCompareView();
-  document.getElementById("compare-back-btn")?.focus();
+  if (!galleryReturn) back.focus();
 }
 
 function getComparePickerBaseDeck() {
@@ -543,9 +545,9 @@ export function bindDeckCompareEvents({ onBackToPreview } = {}) {
       (trigger.isConnected ? trigger : document.getElementById("gallery-compare-btn"))?.focus();
       return;
     }
-    const { deckA, modeA } = state.deckCompare;
-    if (deckA && backToPreviewHandler) {
-      backToPreviewHandler(deckA, modeA);
+    // Swapping A/B must not change the recipe that opened the comparison.
+    if (state.previewDeck && backToPreviewHandler) {
+      backToPreviewHandler(state.previewDeck, state.previewDeckMode);
     } else {
       actions.setDeckSubView?.("preview");
     }

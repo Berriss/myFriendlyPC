@@ -1,6 +1,7 @@
+import { showDeckReturn } from "./gallery-return.js";
 import { actions } from "../../core/actions.js";
 import { apiFetch, showSnackbar } from "../../core/api.js";
-import { state } from "../../core/state.js";
+import { state, runtime } from "../../core/state.js";
 import {
   canQuickFillMax4,
   evaluateDeckRules,
@@ -117,6 +118,7 @@ export function setDeckSubView(mode) {
   document.getElementById("deck-builder-studio")?.classList.toggle("hidden", mode !== "studio");
   document.getElementById("deck-preset-editor-view")?.classList.toggle("hidden", mode !== "preset-editor");
   syncStudioFocusMode();
+  showDeckReturn(mode);
 }
 
 export function setDeckDirty(dirty) {
@@ -268,6 +270,7 @@ export async function openDeckEditor(deckId) {
     detail = await apiFetch(`/api/decks/${encodeURIComponent(deckId)}`);
   }
 
+  runtime.studioRecipe = document.getElementById("deck-preview-view").classList.contains("hidden") ? null : state.previewDeck;
   state.previewDeck = null;
   state.editingDeck = detail;
   resetEditingDeckHistory();
@@ -310,8 +313,8 @@ export async function openDeckEditor(deckId) {
   }
 }
 
-export function closeDeckEditor() {
-  if (state.deckBuilder.isDirty) {
+export function closeDeckEditor({ discard = false, target = "gallery" } = {}) {
+  if (!discard && state.deckBuilder.isDirty) {
     const ok = window.confirm("Tienes cambios sin guardar en el mazo. ¿Volver a Mis Mazos sin guardar?");
     if (!ok) return;
   }
@@ -322,8 +325,8 @@ export function closeDeckEditor() {
   resetEditingDeckHistory();
   setDeckDirty(false);
   closeStudioPopovers();
-  setDeckSubView("gallery");
-  actions.loadDecks?.();
+  if (target === "preview") state.previewDeck = runtime.studioRecipe;
+  setDeckSubView(target);
 }
 
 export async function loadDeckBrowserCards() {

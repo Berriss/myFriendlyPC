@@ -171,6 +171,8 @@ function setDecklogStatus(msg = "", isError = false) {
   el.classList.toggle("is-error", Boolean(isError && msg));
 }
 
+export function hasPresetDraft() { return editorDirty; }
+
 export function isPresetEditorOpen() {
   const viewEl = document.getElementById("deck-preset-editor-view");
   return Boolean(viewEl && !viewEl.classList.contains("hidden"));
@@ -201,7 +203,7 @@ export function closeDeckPresetEditor({ force = false, target = null } = {}) {
         ? "preview"
         : "gallery");
     actions.setDeckSubView?.(dest);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (dest === "preview") window.scrollTo({ top: 0, behavior: "smooth" });
   }
   return true;
 }
@@ -247,8 +249,7 @@ export function openDeckPresetEditor(existingPreset = null, { returnTo = "galler
 
   const backBtn = document.getElementById("preset-editor-back-btn");
   if (backBtn) {
-    backBtn.textContent =
-      editorReturnTarget === "preview" ? "← Volver al mazo" : "← Trial & Recomendados";
+    backBtn.dataset.previous = editorReturnTarget === "preview" ? "preset-editor" : "";
   }
 
   populateMyDecksSelector();
@@ -496,9 +497,6 @@ export function bindPresetEditorEvents(callbacks = {}) {
   if (editorEventsBound) return;
   editorEventsBound = true;
 
-  document.getElementById("preset-editor-back-btn")?.addEventListener("click", () => {
-    closeDeckPresetEditor();
-  });
   document.getElementById("preset-editor-cancel-btn")?.addEventListener("click", () => {
     closeDeckPresetEditor();
   });

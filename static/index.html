@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Hololive OCG Tracker — Colección &amp; Catálogo</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <link rel="stylesheet" href="/css/styles.css?v=20261224-5" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261224-8" />
 </head>
 <body>
   <div class="app-shell">
@@ -571,6 +571,21 @@
 
       <!-- VIEW 4: DECK BUILDER STUDIO -->
       <main id="view-decks" class="view-section">
+        <nav id="deck-return-bar" class="deck-return-bar hidden" aria-label="Navegación de mazos">
+          <button id="close-deck-preview" class="filled-btn" type="button">← Volver a mazos</button>
+          <strong></strong>
+          <button id="compare-back-btn" class="outlined-btn hidden" type="button">Volver a la receta</button>
+          <button id="preset-editor-back-btn" class="outlined-btn hidden" type="button">Volver a la receta</button>
+          <button id="studio-recipe-back" class="outlined-btn hidden" type="button">Volver a la receta</button>
+        </nav>
+        <dialog id="deck-discard-dialog" aria-labelledby="discard-heading">
+          <h2 id="discard-heading">Cambios sin guardar</h2>
+          <p>Si vuelves ahora, perderás los cambios de este borrador.</p>
+          <form method="dialog">
+            <button value="stay" class="outlined-btn" autofocus>Seguir editando</button>
+            <button value="discard" class="filled-btn">Descartar y volver</button>
+          </form>
+        </dialog>
         <!-- Gallery Sub-view -->
         <div id="decks-gallery-view">
           <div class="section-header-card">
@@ -705,7 +720,6 @@
         <div id="deck-preview-view" class="hidden">
           <div class="deck-preview-topbar">
             <div class="deck-preview-title-row">
-              <button id="close-deck-preview" class="outlined-btn" type="button">← Mis Mazos</button>
               <div class="deck-preview-heading">
                 <h2 id="preview-deck-title">Mazo</h2>
                 <span id="preview-deck-legality-pill" class="deck-legality-pill legal-wip">En construcción</span>
@@ -759,9 +773,6 @@
         <div id="deck-builder-studio" class="hidden">
           <div class="deck-studio-topbar">
             <div class="deck-studio-left">
-              <button id="close-deck-editor" class="outlined-btn deck-back-btn" type="button" aria-label="Volver a Mis Mazos" title="Volver a Mis Mazos">
-                <span aria-hidden="true">←</span><span class="hide-sm"> Volver</span>
-              </button>
               <input id="deck-name-input" aria-label="Nombre del mazo" class="deck-name-input" type="text" maxlength="120" placeholder="Nombre del mazo (ej. Kanata White Aggro)..." />
               <span id="deck-dirty-badge" role="status" class="deck-dirty-badge">Sin guardar</span>
             </div>
@@ -1117,7 +1128,6 @@
         <div id="deck-compare-view" class="hidden">
           <div class="deck-studio-topbar dcmp-topbar">
             <div class="deck-studio-left">
-              <button id="compare-back-btn" class="outlined-btn" type="button">← Volver</button>
               <div class="preset-editor-heading">
                 <span class="modal-kicker">Comparador de Mazos</span>
                 <h2>Comparar Mazos</h2>
@@ -1136,7 +1146,6 @@
         <div id="deck-preset-editor-view" class="hidden">
           <div class="deck-studio-topbar preset-editor-topbar">
             <div class="deck-studio-left">
-              <button id="preset-editor-back-btn" class="outlined-btn" type="button">← Trial &amp; Recomendados</button>
               <div class="preset-editor-heading">
                 <span class="modal-kicker">Administrador · Mazos Trial &amp; Recomendados</span>
                 <h2 id="preset-editor-title">Publicar Mazo Trial / Recomendado</h2>
@@ -1331,6 +1340,10 @@
 
       <!-- VIEW: SIMULATOR (OPENING HAND, MULLIGAN & 3-TURN CURVE) -->
       <main id="view-simulator" class="view-section">
+        <nav class="deck-return-bar" aria-label="Navegación del simulador">
+          <button id="sim-gallery-back" class="filled-btn" type="button">← Volver a mazos</button>
+          <button id="sim-recipe-back" class="outlined-btn hidden" type="button">Volver a la receta</button>
+        </nav>
         <div id="simulator-root" class="sim-root"></div>
       </main>
 
@@ -2494,6 +2507,6 @@
 
   <script src="/js/firebase-config.js?v=20261219-1"></script>
   <script src="/js/firebase-cloud.js?v=20261224-5"></script>
-  <script type="module" src="/js/main.js?v=20261224-7"></script>
+  <script type="module" src="/js/main.js?v=20261224-8"></script>
 </body>
 </html>

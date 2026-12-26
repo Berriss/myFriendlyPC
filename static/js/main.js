@@ -74,13 +74,19 @@ import { bindTradingEvents, loadTrades, openTradeEditor, renderTradeEditorLiveVe
 import { bindWishlistEvents, loadWishlist, renderWishlistView } from "./views/wishlist/index.js";
 import { bindWishlistPdfEvents, openWishlistPdfModal } from "./views/wishlist-pdf.js";
 
-function switchView(viewName) {
+function switchView(viewName, { resumeGallery = false } = {}) {
   if (!canAccessView(viewName)) {
     showSnackbar("Acceso restringido: solo el administrador puede acceder a Auditoría.");
     if (state.activeView !== "catalog") {
       switchView("catalog");
     }
     return;
+  }
+  if (viewName === "simulator") {
+    const fromPreview = state.activeView === "decks" && !document.getElementById("deck-preview-view").classList.contains("hidden");
+    document.getElementById("sim-recipe-back").classList.toggle("hidden", !fromPreview);
+    if (state.activeView !== "decks") runtime.galleryOrigin = null;
+    window.scrollTo({ top: 0, behavior: "instant" });
   }
   state.activeView = viewName;
   document.querySelectorAll(".view-section").forEach((sec) => {
@@ -96,7 +102,7 @@ function switchView(viewName) {
     loadEditionsAndCollection();
   } else if (viewName === "wishlist") {
     loadWishlist();
-  } else if (viewName === "decks") {
+  } else if (viewName === "decks" && !resumeGallery) {
     loadDecks();
     loadDeckPresets();
   } else if (viewName === "simulator") {

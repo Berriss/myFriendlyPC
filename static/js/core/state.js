@@ -199,6 +199,8 @@ export const state = {
 };
 
 export const runtime = {
+  galleryOrigin: null,
+  studioRecipe: null,
   pendingAdjustments: new Set(),
   suppressCloudCardsReloadUntil: 0,
 };

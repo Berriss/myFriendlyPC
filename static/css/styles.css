@@ -14205,3 +14205,35 @@ body:has(#wishlist-pdf-modal[open]) { overflow: hidden; }
 .preset-coverage dt { font-weight: 700; }
 .preset-coverage.is-ready { border-color: var(--md-sys-color-primary); }
 .preset-coverage.is-ready strong { color: var(--md-sys-color-primary); }
+
+/* HOCG-019: regreso persistente en las vistas de mazos */
+.deck-return-bar {
+  position: sticky;
+  top: 0;
+  z-index: 32;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  background: var(--md-sys-color-surface);
+  padding: 4px 0;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+.deck-return-bar button { min-height: 44px; padding-inline: 14px; }
+.deck-return-bar button:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: -3px; }
+#deck-discard-dialog {
+  width: min(400px, 92vw);
+  padding: 20px;
+  color: var(--md-sys-color-on-surface);
+  background: var(--md-sys-color-surface);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 18px;
+}
+#deck-discard-dialog::backdrop { background: #0008; }
+#deck-discard-dialog form { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+@media (max-width: 899px) {
+  .deck-mobile-status-bar { top: 56px; }
+  .deck-return-bar strong { display: none; }
+  .deck-return-bar button { font-size: 12px; padding-inline: 8px; flex: 1; line-height: 1.2; }
+}

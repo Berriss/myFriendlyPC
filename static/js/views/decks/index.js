@@ -12,7 +12,8 @@ import {
 import { HIGH_RARITIES } from "../../core/constants.js";
 import { downloadJsonFile, escapeHtml, fmtMoney } from "../../core/formatters.js";
 import { hasPermission } from "../../core/roles.js";
-import { state } from "../../core/state.js";
+import { bindGalleryOrigin } from "./gallery-return.js";
+import { state, runtime } from "../../core/state.js";
 import {
   bindDeckPdfEvents,
 } from "./deck-pdf.js";
@@ -28,6 +29,7 @@ import {
 import {
   bindPresetEditorEvents,
   closeDeckPresetEditor,
+  hasPresetDraft,
   openDeckPresetEditor,
   rerenderPresetEditorCurrency,
 } from "./preset-editor.js";
@@ -640,8 +642,9 @@ export async function cloneDeckPresetToStudio(presetOrId) {
     const cloned = buildPresetClonePayload(detail);
     if (!cloned) return;
 
+    runtime.studioRecipe = document.getElementById("deck-preview-view").classList.contains("hidden") ? null : state.previewDeck;
     state.previewDeck = null;
-    state.previewDeckMode = "user";
+    state.previewDeckMode = runtime.studioRecipe ? "preset" : "user";
     state.editingDeck = cloned;
     resetEditingDeckHistory();
     setDeckDirty(true);
@@ -776,8 +779,43 @@ export function bindDecksEvents() {
   document.getElementById("deck-panel-signin-btn")?.addEventListener("click", triggerGoogleSignIn);
 
   document.getElementById("new-deck-btn")?.addEventListener("click", () => openDeckEditor(null));
-  document.getElementById("close-deck-editor")?.addEventListener("click", closeDeckEditor);
-  document.getElementById("close-deck-preview")?.addEventListener("click", closeDeckPreview);
+  bindGalleryOrigin();
+  const discard = document.getElementById("deck-discard-dialog");
+  function leaveEditor(target) {
+    const studio = !document.getElementById("deck-builder-studio").classList.contains("hidden");
+    const leave = () => {
+      if (studio) closeDeckEditor({ discard: true, target });
+      else closeDeckPresetEditor({ force: true, target });
+      if (target === "preview") {
+        document.getElementById("close-deck-preview").focus();
+      }
+    };
+    if (studio ? state.deckBuilder.isDirty : hasPresetDraft()) {
+      discard.returnValue = "stay";
+      discard.onclose = () => {
+        if (discard.returnValue === "discard") leave();
+      };
+      discard.showModal();
+    } else leave();
+  }
+  document.getElementById("close-deck-preview").addEventListener("click", () => {
+    if (!document.getElementById("deck-preview-view").classList.contains("hidden")) closeDeckPreview();
+    else if (!document.getElementById("deck-compare-view").classList.contains("hidden")) setDeckSubView("gallery");
+    else leaveEditor("gallery");
+  });
+  document.getElementById("preset-editor-back-btn").addEventListener("click", () => leaveEditor("preview"));
+  document.getElementById("studio-recipe-back").addEventListener("click", () => leaveEditor("preview"));
+  document.getElementById("sim-gallery-back").addEventListener("click", () => {
+    actions.switchView?.("decks", { resumeGallery: true });
+    if (!document.getElementById("deck-preview-view").classList.contains("hidden")) closeDeckPreview();
+    else if (!document.getElementById("deck-builder-studio").classList.contains("hidden") ||
+             !document.getElementById("deck-preset-editor-view").classList.contains("hidden")) leaveEditor("gallery");
+    else setDeckSubView("gallery");
+  });
+  document.getElementById("sim-recipe-back").addEventListener("click", () => {
+    actions.switchView?.("decks", { resumeGallery: true });
+    setDeckSubView("preview");
+  });
   document.getElementById("preview-edit-btn")?.addEventListener("click", () => {
     if (state.previewDeck?.id && state.previewDeckMode === "user") openDeckEditor(state.previewDeck.id);
   });

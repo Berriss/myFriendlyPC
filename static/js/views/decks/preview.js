@@ -25,17 +25,13 @@ export async function openDeckPreview(deckId) {
   }
 }
 
-let presetOrigin = null;
-
-export async function openDeckPresetPreview(presetId, trigger = document.activeElement) {
-  presetOrigin = trigger;
+export async function openDeckPresetPreview(presetId) {
   try {
     const detail = await apiFetch(`/api/deck-presets/${encodeURIComponent(presetId)}`);
     state.previewDeck = detail;
     state.previewDeckMode = "preset";
     actions.setDeckSubView?.("preview");
     renderDeckPreview(detail);
-    document.getElementById("close-deck-preview")?.focus({preventScroll:true});
     window.scrollTo({ top: 0, behavior: "smooth" });
   } catch (err) {
     showSnackbar(`Error cargando mazo recomendado: ${err.message}`);
@@ -44,15 +40,9 @@ export async function openDeckPresetPreview(presetId, trigger = document.activeE
 
 export function closeDeckPreview() {
   document.getElementById("preset-mulligan-modal")?.classList.add("hidden");
-  const id = state.previewDeckMode === "preset" ? state.previewDeck?.id : null;
   state.previewDeck = null;
   state.previewDeckMode = "user";
   actions.setDeckSubView?.("gallery");
-  if (id != null) {
-    const button = [...document.querySelectorAll('[data-preset-action="preview"]')].find(btn => btn.dataset.presetId === String(id));
-    (presetOrigin?.isConnected && presetOrigin.closest?.("[data-open-preset]") ? presetOrigin : button || document.getElementById("decks-tab-presets"))?.focus();
-    presetOrigin = null;
-  }
 }
 
 function renderMulliganModalColumnHtml(kind, title, badgeText, cards) {
@@ -327,10 +317,6 @@ export function renderDeckPreview(deck) {
   const missingUnique = rules.missingCards.length;
   const missingCopies = rules.missingCards.reduce((sum, m) => sum + Number(m.missingQty || 0), 0);
 
-  const backBtn = document.getElementById("close-deck-preview");
-  if (backBtn) {
-    backBtn.textContent = isPreset ? "← Trial & Recomendados" : "← Mis Mazos";
-  }
 
   document.getElementById("preview-edit-btn")?.classList.toggle("hidden", isPreset);
   document.getElementById("preview-duplicate-btn")?.classList.toggle("hidden", isPreset);
@@ -577,8 +563,8 @@ export function renderDeckPreview(deck) {
 export function bindDeckPreviewEvents() {
   if (previewEventsBound) return;
   previewEventsBound = true;
-  document.getElementById("deck-preview-view")?.addEventListener("keydown", event => {
-    if (event.key !== "Escape" || state.previewDeckMode !== "preset" ||
+  document.getElementById("view-decks")?.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || document.getElementById("deck-preview-view").classList.contains("hidden") ||
         document.querySelector('dialog[open], .modal-backdrop:not(.hidden), #preview-more-menu:not(.hidden)')) return;
     event.preventDefault();
     event.stopPropagation();
