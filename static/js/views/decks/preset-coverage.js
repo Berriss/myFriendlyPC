@@ -70,6 +70,16 @@ export function coverageForPreset(preset, context) {
   return presetCoverage(preset, stale && context.status !== "guest" ? "unavailable" : context.status);
 }
 
+// Keep the default tie order and put unknown impressions last in either direction.
+export function sortByPresetCoverage(presets, context, direction) {
+  presets.sort((a, b) => {
+    const first = coverageForPreset(a, context).percent;
+    const second = coverageForPreset(b, context).percent;
+    if (first == null || second == null) return Number(first == null) - Number(second == null);
+    return direction === "coverage_asc" ? first - second : second - first;
+  });
+}
+
 export function renderPresetZoneCoverage(deck, context) {
   const coverage = coverageForPreset(deck, context);
   if (!coverage.required) return renderPresetCoverage(coverage);

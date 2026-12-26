@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 globalThis.localStorage ??= { getItem: () => null };
-const { presetCoverage, presetCoverageZones, coverageForPreset, renderPresetZoneCoverage, renderPresetCoverage } = await import("../static/js/views/decks/preset-coverage.js");
+const { sortByPresetCoverage, presetCoverage, presetCoverageZones, coverageForPreset, renderPresetZoneCoverage, renderPresetCoverage } = await import("../static/js/views/decks/preset-coverage.js");
 
 const recipe = { totalRequiredCopies: 71, ownedCopies: 47, oshiProductId: 1, oshiCard: { productId: 1, ownedQuantity: 4 },
   cards: [{ productId: 2, quantity: 50, zone: "main", ownedQuantity: 32 },
@@ -113,4 +113,17 @@ test("cloud adapter counts exact prints once, isolates session and avoids detail
   await login(null);
   assert.equal(cloud.getPresetCoverageState().status,"guest");
   assert.deepEqual(calls,[]);
+});
+
+test("coverage uses visible percentages, stable ties and unknowns last in both directions", () => {
+  const rows = [[0, 71], [2, 3], [47, 71], [71, 71], [null, 71], [0, 0]]
+    .map(([ownedCopies, totalRequiredCopies], id) => ({ id, ownedCopies, totalRequiredCopies }));
+  for (const [direction, expected] of [
+    ["coverage_asc", [0, 1, 2, 3, 4, 5]],
+    ["coverage_desc", [3, 1, 2, 0, 4, 5]],
+  ]) {
+    const sorted = rows.slice();
+    sortByPresetCoverage(sorted, { status: "ready" }, direction);
+    assert.deepEqual(sorted.map(row => row.id), expected);
+  }
 });

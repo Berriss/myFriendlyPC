@@ -1,4 +1,4 @@
-import { coverageContext, coverageForPreset, renderPresetCoverage } from "./preset-coverage.js";
+import { sortByPresetCoverage, coverageContext, coverageForPreset, renderPresetCoverage } from "./preset-coverage.js";
 import { bindGalleryMenus } from "./gallery-menu.js";
 import { renderEnBadge } from "./en-restrictions-ui.js";
 import { escapeHtml, fmtMoney } from "../../core/formatters.js";
@@ -123,20 +123,20 @@ export function renderDeckPresetsView() {
   const canManage = hasPermission("decks:manage_presets");
   const allPresets = state.deckPresets || [];
   const context = coverageContext(state.kpis);
-  const coverageOption = document.querySelector('#presets-filter-sort option[value="coverage_desc"]');
-  const enabled = ["ready", "empty"].includes(context.status);
-  if (coverageOption) coverageOption.disabled = !enabled;
   const filtered = filterAndSortDeckPresets(allPresets, state.deckPresetsView);
-  if (!enabled && state.deckPresetsView.sort === "coverage_desc") {
-    state.deckPresetsView.sort = "tier_asc";
-    syncPresetFilterControls();
+  const coverageSorts = ["coverage_desc", "coverage_asc"];
+  const enabled = filtered.some(preset => coverageForPreset(preset, context).percent != null);
+  for (const sort of coverageSorts) {
+    const option = document.querySelector(`#presets-filter-sort option[value="${sort}"]`);
+    if (option) option.disabled = !enabled;
   }
-  if (enabled && state.deckPresetsView.sort === "coverage_desc") {
-    filtered.sort((a, b) => {
-      const first = coverageForPreset(a, context), second = coverageForPreset(b, context);
-      return (second.required ? second.owned / second.required : -1) -
-        (first.required ? first.owned / first.required : -1);
-    });
+  if (coverageSorts.includes(state.deckPresetsView.sort)) {
+    if (enabled) {
+      sortByPresetCoverage(filtered, context, state.deckPresetsView.sort);
+    } else {
+      state.deckPresetsView.sort = "tier_asc";
+      syncPresetFilterControls();
+    }
   }
 
   if (metaEl) {
