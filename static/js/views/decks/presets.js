@@ -179,6 +179,10 @@ export function renderDeckPresetsView() {
     return;
   }
 
+  // Una actualización de inventario puede reemplazar el botón recién enfocado tras Escape.
+  const active = document.activeElement;
+  const focusedRecipe = host.contains(active) && active.matches('[data-preset-action="preview"]')
+    ? active.dataset.presetId : null;
   host.innerHTML = filtered
     .map((p) => {
       const idStr = escapeHtml(String(p.id));
@@ -253,6 +257,11 @@ export function renderDeckPresetsView() {
   });
 
   bindGalleryMenus(host);
+  if (focusedRecipe) {
+    const recipe = [...host.querySelectorAll('[data-preset-action="preview"]')]
+      .find(button => button.dataset.presetId === focusedRecipe);
+    (recipe || document.getElementById("decks-tab-presets"))?.focus({ preventScroll: true });
+  }
   host.querySelectorAll("[data-preset-action]").forEach((btn) => {
     btn.addEventListener("click", async (e) => {
       e.stopPropagation();
