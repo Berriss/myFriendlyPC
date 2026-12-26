@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Hololive OCG Tracker — Colección &amp; Catálogo</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <link rel="stylesheet" href="/css/styles.css?v=20261224-4" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261224-5" />
 </head>
 <body>
   <div class="app-shell">
@@ -676,6 +676,7 @@
                   <label for="presets-filter-sort">Ordenar por</label>
                   <select id="presets-filter-sort">
                     <option value="tier_asc">Tier (S → Trial)</option>
+                    <option value="coverage_desc">Mayor cobertura</option>
                     <option value="price_asc">Precio armado: Menor a Mayor</option>
                     <option value="price_desc">Precio armado: Mayor a Menor</option>
                     <option value="name_asc">Nombre (A-Z)</option>
@@ -692,6 +693,9 @@
               <span id="presets-results-meta" role="status">0 mazos recomendados</span>
             </div>
 
+            <details class="preset-coverage-help"><summary>¿Cómo se calcula la cobertura?</summary>
+              <p>Se cuentan las copias poseídas de la impresión exacta (productId) de cada receta: Oshi, Main y Cheer. Una variante con el mismo código y otro productId no suma. Cada copia se cuenta una vez por mazo. No se reservan cartas ni se incluyen sustituciones, Wishlist o figuras de la guía.</p>
+            </details>
             <div id="deck-presets-grid" class="decks-gallery-grid"></div>
           </div>
         </div>
@@ -2488,7 +2492,7 @@
   <div id="wishlist-pdf-print-root" class="wpdf-print-root" aria-hidden="true"></div>
 
   <script src="/js/firebase-config.js?v=20261219-1"></script>
-  <script src="/js/firebase-cloud.js?v=20261222-1"></script>
-  <script type="module" src="/js/main.js?v=20261224-4"></script>
+  <script src="/js/firebase-cloud.js?v=20261224-5"></script>
+  <script type="module" src="/js/main.js?v=20261224-5"></script>
 </body>
 </html>

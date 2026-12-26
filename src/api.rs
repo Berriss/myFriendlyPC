@@ -1654,11 +1654,13 @@ fn compute_preset_metrics(
     let mut owned_copies = 0_i64;
     let mut missing_unique_count = 0_i64;
 
+    let mut used = HashMap::new();
     if let Some(oshi) = oshi_card {
         total_required_copies += 1;
         estimated_cost += oshi.market_price.unwrap_or(0.0);
         if oshi.owned_quantity > 0 {
             owned_copies += 1;
+            used.insert(oshi.product_id, 1_i64);
         } else {
             missing_unique_count += 1;
         }
@@ -1675,8 +1677,11 @@ fn compute_preset_metrics(
             main_count += qty;
         }
         total_required_copies += qty;
-        owned_copies += qty.min(item.owned_quantity.max(0));
-        if item.owned_quantity.max(0) < qty {
+        let allocated = used.entry(item.product_id).or_insert(0);
+        let covered = qty.min((item.owned_quantity - *allocated).max(0));
+        *allocated += covered;
+        owned_copies += covered;
+        if covered < qty {
             missing_unique_count += 1;
         }
         estimated_cost += qty as f64 * item.market_price.unwrap_or(0.0);

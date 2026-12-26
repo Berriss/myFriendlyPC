@@ -32,6 +32,7 @@ export async function loadKpis() {
       kpis = await apiFetch(`/api/kpis?min_unit_price_usd=${getSellableCutoffUsd().toFixed(4)}`);
     }
     state.kpis = kpis;
+    if (state.activeView === "decks") actions.refreshLocalPresetCoverage?.();
     renderKpis(kpis);
     if (state.activeView === "collection") {
       actions.renderCollectionBalance?.(kpis, state.editions);

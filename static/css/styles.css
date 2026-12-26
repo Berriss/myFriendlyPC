@@ -14192,3 +14192,16 @@ body:has(#wishlist-pdf-modal[open]) { overflow: hidden; }
   #deck-preview-view .deck-mobile-more-menu { left: 0; right: 0; top: 100%; margin-top: 6px; min-width: 0; max-width: 100%; }
   .deck-gallery-export-btn { flex: 1 0 100%; width: 100%; }
 }
+
+/* Trial recipe coverage */
+.preset-coverage-help { margin: 0 0 14px; color: var(--md-sys-color-on-surface-variant); }
+.preset-coverage-help summary { padding: 10px 0; cursor: pointer; font-weight: 700; }
+.preset-coverage { min-width: 0; padding: 12px; border: 1px solid var(--md-sys-color-outline-variant); background: var(--md-sys-color-surface-container-low); color: var(--md-sys-color-on-surface); border-radius: 12px; overflow-wrap: anywhere; }
+.preset-coverage > div, .preset-coverage dl div { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.preset-coverage > div strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.preset-coverage progress { display: block; width: 100%; margin: 8px 0; height: 10px; accent-color: var(--md-sys-color-primary); }
+.preset-coverage p, .preset-coverage dd { margin: 0; }
+.preset-coverage dl { display: grid; gap: 6px; margin: 10px 0 0; }
+.preset-coverage dt { font-weight: 700; }
+.preset-coverage.is-ready { border-color: var(--md-sys-color-primary); }
+.preset-coverage.is-ready strong { color: var(--md-sys-color-primary); }

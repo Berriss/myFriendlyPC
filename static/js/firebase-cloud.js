@@ -49,6 +49,8 @@
   let cloudAutoRate = null;
   let personalRate = null;
 
+  let coverageSession = 0;
+  let coverageReady = false;
   let collectionMap = new Map(); // productId -> CollectionEntry
   let decksList = [];
   let deckPresetsList = [];
@@ -1538,10 +1540,12 @@
     if (!db || !fbFsMod) return;
     const { collection, doc, onSnapshot } = fbFsMod;
 
+    const coverageToken = coverageSession;
     const colRef = collection(db, "users", uid, "collection");
     const unsubCol = onSnapshot(
       colRef,
       (snap) => {
+        if (coverageToken !== coverageSession || currentUser?.uid !== uid) return;
         const nextMap = new Map();
         snap.forEach((d) => {
           const data = d.data();
@@ -1563,9 +1567,15 @@
           });
         });
         collectionMap = nextMap;
+        coverageReady = !snap.metadata?.fromCache || nextMap.size > 0;
         window.onCloudDataChanged?.();
       },
-      (err) => console.error("Firestore collection listener error:", err)
+      (err) => {
+        if (coverageToken !== coverageSession) return;
+        coverageReady = false;
+        window.onCloudDataChanged?.();
+        console.error("Firestore collection listener error:", err);
+      }
     );
 
     const decksRef = collection(db, "users", uid, "decks");
@@ -1737,6 +1747,8 @@
       await new Promise((resolve) => {
         let settled = false;
         mods.fbAuthMod.onAuthStateChanged(mods.auth, async (user) => {
+          coverageSession++;
+          coverageReady = false;
           currentUser = user;
           deckLogSession = new Map();
           if (useCloudBackend) window.dispatchEvent(new Event("hocg-decklog-session"));
@@ -2895,11 +2907,15 @@
     let totalRequiredCopies = 0;
     let ownedCopies = 0;
     let missingUniqueCount = 0;
+    const used = new Map();
 
     if (oshiCard) {
       totalRequiredCopies += 1;
       estimatedCost += Number(oshiCard.marketPrice || 0);
-      if (Number(oshiCard.ownedQuantity || 0) > 0) ownedCopies += 1;
+      if (Number(oshiCard.ownedQuantity || 0) > 0) {
+        ownedCopies += 1;
+        used.set(Number(oshiCard.productId), 1);
+      }
       else missingUniqueCount += 1;
     }
 
@@ -2908,7 +2924,10 @@
       if (qty === 0) continue;
       if (item.zone === "cheer") cheerCount += qty;
       else mainCount += qty;
-      const have = Math.max(0, Number(item.ownedQuantity || 0));
+      const id = Number(item.productId);
+      const allocated = used.get(id) || 0;
+      const have = Math.max(0, Number(item.ownedQuantity || 0) - allocated);
+      used.set(id, allocated + Math.min(qty, have));
       totalRequiredCopies += qty;
       ownedCopies += Math.min(qty, have);
       if (have < qty) missingUniqueCount += 1;
@@ -3122,6 +3141,8 @@
       .map(formatPresetRefCardMeta)
       .filter(Boolean);
     const metrics = computePresetMetrics(oshiCard, cards);
+    const coverageExact = (!preset.oshiCardNumber && !oshiPid || Boolean(oshiPid && cardsById.has(oshiPid))) &&
+      (preset.cards || []).every(item => Number(item.productId) > 0 && cardsById.has(Number(item.productId)));
     return {
       id: preset.id ?? preset.rawId,
       name: preset.name || "Mazo",
@@ -3144,6 +3165,8 @@
       mainCount: metrics.mainCount,
       cheerCount: metrics.cheerCount,
       estimatedCostUsd: metrics.estimatedCostUsd,
+      coverageExact,
+      coverageSession,
       ownedCopies: metrics.ownedCopies,
       totalRequiredCopies: metrics.totalRequiredCopies,
       missingCopiesCount: metrics.missingCopiesCount,
@@ -3396,6 +3419,11 @@
     initPromise,
     isCloudMode: () => useCloudBackend,
     getCurrentUser: () => currentUser,
+    getPresetCoverageState: () => ({
+      session: coverageSession,
+      status: !currentUser || currentUser.isAnonymous ? "guest" : !coverageReady ? "unavailable"
+        : [...collectionMap.values()].some(entry => Number(entry.quantity ?? (entry.quantityNormal || 0) + (entry.quantityFoil || 0)) > 0) ? "ready" : "empty",
+    }),
     getUserRole,
     isAdmin: isCurrentUserAdmin,
     getCatalogSyncInfo: () => ({ ...catalogSyncInfo }),

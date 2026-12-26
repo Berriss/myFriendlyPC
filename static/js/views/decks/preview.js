@@ -1,3 +1,4 @@
+import { coverageContext, coverageForPreset, renderPresetZoneCoverage } from "./preset-coverage.js";
 import { renderEnWarnings } from "./en-restrictions-ui.js";
 import { actions } from "../../core/actions.js";
 import { apiFetch, showSnackbar } from "../../core/api.js";
@@ -24,13 +25,17 @@ export async function openDeckPreview(deckId) {
   }
 }
 
-export async function openDeckPresetPreview(presetId) {
+let presetOrigin = null;
+
+export async function openDeckPresetPreview(presetId, trigger = document.activeElement) {
+  presetOrigin = trigger;
   try {
     const detail = await apiFetch(`/api/deck-presets/${encodeURIComponent(presetId)}`);
     state.previewDeck = detail;
     state.previewDeckMode = "preset";
     actions.setDeckSubView?.("preview");
     renderDeckPreview(detail);
+    document.getElementById("close-deck-preview")?.focus({preventScroll:true});
     window.scrollTo({ top: 0, behavior: "smooth" });
   } catch (err) {
     showSnackbar(`Error cargando mazo recomendado: ${err.message}`);
@@ -39,9 +44,15 @@ export async function openDeckPresetPreview(presetId) {
 
 export function closeDeckPreview() {
   document.getElementById("preset-mulligan-modal")?.classList.add("hidden");
+  const id = state.previewDeckMode === "preset" ? state.previewDeck?.id : null;
   state.previewDeck = null;
   state.previewDeckMode = "user";
   actions.setDeckSubView?.("gallery");
+  if (id != null) {
+    const button = [...document.querySelectorAll('[data-preset-action="preview"]')].find(btn => btn.dataset.presetId === String(id));
+    (presetOrigin?.isConnected && presetOrigin.closest?.("[data-open-preset]") ? presetOrigin : button || document.getElementById("decks-tab-presets"))?.focus();
+    presetOrigin = null;
+  }
 }
 
 function renderMulliganModalColumnHtml(kind, title, badgeText, cards) {
@@ -310,6 +321,8 @@ export function renderDeckPreview(deck) {
   closePreviewMenus();
   const rules = evaluateDeckRules(deck);
   const isPreset = state.previewDeckMode === "preset";
+  const context = isPreset ? coverageContext(state.kpis) : null;
+  const coverage = isPreset ? coverageForPreset(deck, context) : null;
   const canManagePresets = hasPermission("decks:manage_presets");
   const missingUnique = rules.missingCards.length;
   const missingCopies = rules.missingCards.reduce((sum, m) => sum + Number(m.missingQty || 0), 0);
@@ -348,7 +361,7 @@ export function renderDeckPreview(deck) {
   const ruleMeta = document.getElementById("preview-rule-meta");
   if (ruleMeta) {
     if (isPreset) {
-      ruleMeta.textContent = `Tienes: ${rules.ownedCopies}/${rules.totalRequiredCopies} cartas (te faltan ${missingCopies}) · Precio de armado: ${fmtMoney(rules.totalCostUsd)}`;
+      ruleMeta.textContent = `Precio de armado: ${fmtMoney(rules.totalCostUsd)}`;
     } else {
       ruleMeta.textContent = `Cobertura: ${rules.coveragePct.toFixed(0)}% · Valor: ${fmtMoney(rules.totalCostUsd)} · Faltan: ${fmtMoney(rules.missingCostUsd)}`;
     }
@@ -359,7 +372,7 @@ export function renderDeckPreview(deck) {
   if (isPreset) {
     if (notesEl) notesEl.classList.add("hidden");
     if (guideEl) {
-      guideEl.innerHTML = renderPresetGuideHtml(deck, rules);
+      guideEl.innerHTML = renderPresetZoneCoverage(deck, context) + renderPresetGuideHtml(deck, rules);
       guideEl.classList.remove("hidden");
 
       document
@@ -454,7 +467,7 @@ export function renderDeckPreview(deck) {
           </div>
           <div class="preview-type-big">${rules.cheerCount} / 20</div>
         </div>
-        <div class="preview-collector-row">
+        <div class="preview-collector-row ${isPreset ? "hidden" : ""}">
           <span>Tienes <strong>${rules.ownedCopies}/${rules.totalRequiredCopies}</strong> copias (${rules.coveragePct.toFixed(0)}%)</span>
         </div>
       </section>`;
@@ -462,11 +475,12 @@ export function renderDeckPreview(deck) {
 
   const wishlistCtaHost = document.getElementById("preview-wishlist-cta");
   if (wishlistCtaHost) {
+    const verified = !isPreset || (coverage.required && coverage.owned === rules.ownedCopies && coverage.required === rules.totalRequiredCopies);
     wishlistCtaHost.innerHTML = `
       <div class="deck-wishlist-cta-banner ${missingUnique === 0 ? "is-complete" : ""}">
         <div class="deck-wishlist-cta-copy">
           ${
-            missingUnique > 0
+            !verified ? "<strong>Consulta la receta por impresión exacta.</strong>" : missingUnique > 0
               ? `<strong>Tienes ${rules.ownedCopies} / ${rules.totalRequiredCopies} cartas</strong>
                  <span class="muted-text">Te faltan <strong>${missingCopies}</strong> ${missingCopies === 1 ? "copia" : "copias"} (${missingUnique} ${missingUnique === 1 ? "carta distinta" : "cartas distintas"}) para completar este mazo.</span>`
               : `<strong>✓ ¡Ya tienes todas las cartas de este mazo!</strong>
@@ -475,7 +489,7 @@ export function renderDeckPreview(deck) {
         </div>
         <button id="preview-add-missing-wishlist-btn" class="deck-wishlist-cta-btn ${missingUnique === 0 ? "is-complete" : ""}" type="button" ${missingUnique === 0 ? "disabled" : ""}>
           ${
-            missingUnique > 0
+            !verified ? "Agregar faltantes a mi Wishlist" : missingUnique > 0
               ? `${wishHeartSvg(true)}<span>Agregar ${missingUnique} ${missingUnique === 1 ? "carta faltante" : "cartas faltantes"} a mi Wishlist</span>`
               : `<span>✓ Mazo completo en colección</span>`
           }
@@ -490,9 +504,9 @@ export function renderDeckPreview(deck) {
   // Visual Card Sheet (Oshi, Main Deck, Cheer Deck)
   const sheetHost = document.getElementById("preview-deck-sheet");
   if (!sheetHost) return;
-  const showOwnership = Boolean(state.deckBuilder.previewShowOwnership);
+  const showOwnership = Boolean(state.deckBuilder.previewShowOwnership) && (!isPreset || Boolean(coverage.required));
   const toggleEl = document.getElementById("preview-ownership-toggle");
-  if (toggleEl) toggleEl.checked = showOwnership;
+  if (toggleEl) { toggleEl.checked = showOwnership; toggleEl.disabled = isPreset && !coverage.required; }
 
   const mainCardsOrdered = [];
   for (const c of (deck.cards || []).filter((x) => (x.zone || "main") !== "cheer")) {
@@ -563,6 +577,13 @@ export function renderDeckPreview(deck) {
 export function bindDeckPreviewEvents() {
   if (previewEventsBound) return;
   previewEventsBound = true;
+  document.getElementById("deck-preview-view")?.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || state.previewDeckMode !== "preset" ||
+        document.querySelector('dialog[open], .modal-backdrop:not(.hidden), #preview-more-menu:not(.hidden)')) return;
+    event.preventDefault();
+    event.stopPropagation();
+    closeDeckPreview();
+  });
 
   const closeMulliganModal = () => {
     document.getElementById("preset-mulligan-modal")?.classList.add("hidden");

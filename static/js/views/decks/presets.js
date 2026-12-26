@@ -1,3 +1,4 @@
+import { coverageContext, coverageForPreset, renderPresetCoverage } from "./preset-coverage.js";
 import { bindGalleryMenus } from "./gallery-menu.js";
 import { renderEnBadge } from "./en-restrictions-ui.js";
 import { escapeHtml, fmtMoney } from "../../core/formatters.js";
@@ -121,7 +122,22 @@ export function renderDeckPresetsView() {
 
   const canManage = hasPermission("decks:manage_presets");
   const allPresets = state.deckPresets || [];
+  const context = coverageContext(state.kpis);
+  const coverageOption = document.querySelector('#presets-filter-sort option[value="coverage_desc"]');
+  const enabled = ["ready", "empty"].includes(context.status);
+  if (coverageOption) coverageOption.disabled = !enabled;
   const filtered = filterAndSortDeckPresets(allPresets, state.deckPresetsView);
+  if (!enabled && state.deckPresetsView.sort === "coverage_desc") {
+    state.deckPresetsView.sort = "tier_asc";
+    syncPresetFilterControls();
+  }
+  if (enabled && state.deckPresetsView.sort === "coverage_desc") {
+    filtered.sort((a, b) => {
+      const first = coverageForPreset(a, context), second = coverageForPreset(b, context);
+      return (second.required ? second.owned / second.required : -1) -
+        (first.required ? first.owned / first.required : -1);
+    });
+  }
 
   if (metaEl) {
     metaEl.textContent = allPresets.length
@@ -204,6 +220,7 @@ export function renderDeckPresetsView() {
             <span class="attr-chip">${p.oshiProductId ? 1 : 0}·${Number(p.mainCount || 0)}·${Number(p.cheerCount || 0)}</span>
           </div>
 
+          ${renderPresetCoverage(coverageForPreset(p, context))}
           <div class="preset-build-price-row">
             <span class="muted-text">Precio estimado de armado</span>
             <strong class="preset-build-price">${fmtMoney(p.estimatedCostUsd)}</strong>
@@ -242,7 +259,7 @@ export function renderDeckPresetsView() {
       const presetId = btn.getAttribute("data-preset-id");
       const action = btn.getAttribute("data-preset-action");
       if ((action === "edit" || action === "delete") && !hasPermission("decks:manage_presets")) return;
-      if (action === "preview") handlers.onOpenPreview?.(presetId);
+      if (action === "preview") handlers.onOpenPreview?.(presetId, btn);
       else if (action === "compare") handlers.onCompare?.(presetId, btn);
       else if (action === "clone") handlers.onClonePreset?.(presetId);
       else if (action === "edit") handlers.onEditPreset?.(presetId);

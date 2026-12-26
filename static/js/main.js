@@ -40,6 +40,7 @@ import {
   bindDecksEvents,
   handleDecksAuthRoleChanged,
   loadDeckPresets,
+  refreshLocalPresetCoverage,
   loadDecks,
   renderDeckPresetsView,
   renderDecksList,
@@ -207,6 +208,7 @@ registerActions({
   syncEditingDeckOwnedCount,
   loadDecks,
   loadDeckPresets,
+  refreshLocalPresetCoverage,
   onAuthRoleChanged: handleDecksAuthRoleChanged,
   setDeckSubView,
   syncStudioFocusMode,
@@ -295,6 +297,12 @@ async function init() {
   configureRuntimeEnvironmentUI();
   window.onFirebaseAuthChanged = (user) => {
     updateFirebaseAuthUI(user);
+    if (state.activeView === "decks") {
+      renderDeckPresetsView();
+      if (state.previewDeckMode === "preset" && state.previewDeck && !document.getElementById("deck-preview-view")?.classList.contains("hidden")) {
+        renderDeckPreview(state.previewDeck);
+      }
+    }
   };
   window.onCloudDataChanged = () => {
     if (!window.HololiveCloudBackend?.isCloudMode()) return;
@@ -317,12 +325,18 @@ async function init() {
             state.previewDeckMode === "preset"
               ? `/api/deck-presets/${encodeURIComponent(state.previewDeck.id)}`
               : `/api/decks/${encodeURIComponent(state.previewDeck.id)}`;
+          const previous = state.previewDeck;
           apiFetch(endpoint)
             .then((fresh) => {
+              if (state.previewDeck !== previous) return;
               state.previewDeck = fresh;
               renderDeckPreview(fresh);
             })
-            .catch(() => {});
+            .catch(() => {
+              if (state.previewDeck === previous && state.previewDeckMode === "preset") {
+                renderDeckPreview({ ...previous, coverageExact: false });
+              }
+            });
         }
         if (state.editingDeck && !document.getElementById("deck-builder-studio")?.classList.contains("hidden")) {
           renderDeckPanel();

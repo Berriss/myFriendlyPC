@@ -135,15 +135,37 @@ export async function loadDecks() {
   }
 }
 
+let presetRequest = 0;
 export async function loadDeckPresets() {
+  const request = ++presetRequest;
   try {
     const presets = await apiFetch("/api/deck-presets");
+    if (request !== presetRequest) return;
     state.deckPresets = Array.isArray(presets) ? presets : [];
     renderDeckPresetsView();
   } catch (err) {
+    if (request !== presetRequest) return;
+    state.deckPresets = state.deckPresets.map(p => ({ ...p, coverageExact: false }));
+    renderDeckPresetsView();
     showSnackbar(`Error cargando mazos recomendados: ${err.message}`);
   }
 }
+
+export async function refreshLocalPresetCoverage() {
+  if (state.activeView !== "decks" || window.HololiveCloudBackend?.isCloudMode()) return;
+  await loadDeckPresets();
+  const previous = state.previewDeck;
+  if (!previous || state.previewDeckMode !== "preset" || document.getElementById("deck-preview-view")?.classList.contains("hidden")) return;
+  try {
+    const fresh = await apiFetch(`/api/deck-presets/${encodeURIComponent(previous.id)}`);
+    if (state.previewDeck !== previous) return;
+    state.previewDeck = fresh;
+    renderDeckPreview(fresh);
+  } catch {
+    if (state.previewDeck === previous) renderDeckPreview({ ...previous, coverageExact: false });
+  }
+}
+
 
 export function handleDecksAuthRoleChanged() {
   if (!hasPermission("decks:manage_presets")) {
