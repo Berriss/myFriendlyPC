@@ -14238,9 +14238,16 @@ body:has(#wishlist-pdf-modal[open]) { overflow: hidden; }
   .deck-return-bar button { font-size: 12px; padding-inline: 8px; flex: 1; line-height: 1.2; }
 }
 
+#deck-builder-studio #deck-add-missing-wishlist-btn:not(:disabled):not(.is-complete) {
+  background: #fff0f5;
+  color: #87234d;
+}
+[data-theme="dark"] #deck-builder-studio #deck-add-missing-wishlist-btn:not(:disabled):not(.is-complete) {
+  background: #602143;
+  color: #ffe0ed;
+}
+#deck-builder-studio #deck-add-missing-wishlist-btn span { color: inherit; }
 #deck-builder-studio #deck-add-missing-wishlist-btn {
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
   min-height: 44px;
   white-space: normal;
   opacity: 1;
