@@ -1,9 +1,10 @@
+import { renderInventoryActions } from "./register-collection.js";
 import { coverageContext, coverageForPreset, renderPresetZoneCoverage } from "./preset-coverage.js";
 import { renderEnWarnings } from "./en-restrictions-ui.js";
 import { actions } from "../../core/actions.js";
 import { apiFetch, showSnackbar } from "../../core/api.js";
 import { MAIN_GROUP_ORDER_RANK } from "../../core/constants.js";
-import { escapeHtml, fmtMoney, getDeckGroupCategory, wishHeartSvg } from "../../core/formatters.js";
+import { escapeHtml, fmtMoney, getDeckGroupCategory } from "../../core/formatters.js";
 import { hasPermission } from "../../core/roles.js";
 import { state } from "../../core/state.js";
 import { renderCheerRatioChartHtml, renderMainColorVerticalChartHtml } from "./charts.js";
@@ -314,8 +315,6 @@ export function renderDeckPreview(deck) {
   const context = isPreset ? coverageContext(state.kpis) : null;
   const coverage = isPreset ? coverageForPreset(deck, context) : null;
   const canManagePresets = hasPermission("decks:manage_presets");
-  const missingUnique = rules.missingCards.length;
-  const missingCopies = rules.missingCards.reduce((sum, m) => sum + Number(m.missingQty || 0), 0);
 
 
   document.getElementById("preview-edit-btn")?.classList.toggle("hidden", isPreset);
@@ -462,26 +461,7 @@ export function renderDeckPreview(deck) {
   const wishlistCtaHost = document.getElementById("preview-wishlist-cta");
   if (wishlistCtaHost) {
     const verified = !isPreset || (coverage.required && coverage.owned === rules.ownedCopies && coverage.required === rules.totalRequiredCopies);
-    wishlistCtaHost.innerHTML = `
-      <div class="deck-wishlist-cta-banner ${missingUnique === 0 ? "is-complete" : ""}">
-        <div class="deck-wishlist-cta-copy">
-          ${
-            !verified ? "<strong>Consulta la receta por impresión exacta.</strong>" : missingUnique > 0
-              ? `<strong>Tienes ${rules.ownedCopies} / ${rules.totalRequiredCopies} cartas</strong>
-                 <span class="muted-text">Te faltan <strong>${missingCopies}</strong> ${missingCopies === 1 ? "copia" : "copias"} (${missingUnique} ${missingUnique === 1 ? "carta distinta" : "cartas distintas"}) para completar este mazo.</span>`
-              : `<strong>✓ ¡Ya tienes todas las cartas de este mazo!</strong>
-                 <span class="muted-text">Cobertura al 100% (${rules.ownedCopies}/${rules.totalRequiredCopies} copias en tu colección).</span>`
-          }
-        </div>
-        <button id="preview-add-missing-wishlist-btn" class="deck-wishlist-cta-btn ${missingUnique === 0 ? "is-complete" : ""}" type="button" ${missingUnique === 0 ? "disabled" : ""}>
-          ${
-            !verified ? "Agregar faltantes a mi Wishlist" : missingUnique > 0
-              ? `${wishHeartSvg(true)}<span>Agregar ${missingUnique} ${missingUnique === 1 ? "carta faltante" : "cartas faltantes"} a mi Wishlist</span>`
-              : `<span>✓ Mazo completo en colección</span>`
-          }
-        </button>
-      </div>`;
-
+    wishlistCtaHost.innerHTML = renderInventoryActions(deck, true, verified);
     document.getElementById("preview-add-missing-wishlist-btn")?.addEventListener("click", () => {
       actions.addMissingCardsToWishlistForDeck?.(state.previewDeck, "preview-add-missing-wishlist-btn");
     });

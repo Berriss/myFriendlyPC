@@ -730,7 +730,12 @@ function clearMineSearch() {
 }
 
 export function bindDecksEvents() {
-  bindRegistration(syncEditingDeckOwnedCount);
+  bindRegistration(syncEditingDeckOwnedCount, async previous => {
+    const detail = await apiFetch(`/api/deck-presets/${encodeURIComponent(previous.id)}`);
+    if (state.previewDeck !== previous || state.previewDeckMode !== "preset") return;
+    state.previewDeck = detail;
+    renderDeckPreview(detail);
+  });
   bindGalleryCompareEvents();
   document.getElementById("decks-mine-search").addEventListener("input", event => {
     state.decksMineSearch = event.target.value;
@@ -863,7 +868,8 @@ export function bindDecksEvents() {
     if (state.editingDeck?.id) duplicateDeckById(state.editingDeck.id);
   });
 
-  document.getElementById("deck-add-missing-wishlist-btn")?.addEventListener("click", () => {
+  document.getElementById("studio-inventory").addEventListener("click", event => {
+    if (!event.target.closest("#deck-add-missing-wishlist-btn")) return;
     addMissingCardsToWishlistForDeck(state.editingDeck, "deck-add-missing-wishlist-btn");
   });
   document.getElementById("copy-deck-text-btn")?.addEventListener("click", () => {

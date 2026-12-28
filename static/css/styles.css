@@ -14261,3 +14261,30 @@ body:has(#wishlist-pdf-modal[open]) { overflow: hidden; }
 #studio-register-dialog { color: var(--md-sys-color-on-surface); background: var(--md-sys-color-surface); max-width: min(420px, 94vw); border-radius: 16px; padding: 16px; }
 #studio-register-dialog select { width: 100%; margin: 12px 0; }
 #studio-register-dialog button { margin-block: 6px; }
+
+#studio-inventory, #preview-wishlist-cta { grid-column: 1 / -1; width: 100%; min-width: 0; }
+.inventory-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px 12px; margin: 8px 0; }
+.inventory-actions > div { min-width: 0; }
+.inventory-actions button { width: 100%; min-height: 46px; white-space: normal; height: auto; font-weight: 700; text-align: left; justify-content: flex-start; }
+.inventory-actions p { font-size: .85rem; line-height: 1.4; margin: 5px 0 0; text-align: left; color: var(--md-sys-color-on-surface); }
+.inventory-actions button:focus-visible, #studio-register-dialog :focus-visible { outline: 3px solid currentColor; outline-offset: -4px; }
+.inventory-actions .is-preview:not(:disabled) { background: #fff0f5; color: #87234d; }
+[data-theme="dark"] .inventory-actions .is-preview:not(:disabled) { background: #602143; color: #ffe0ed; }
+.inventory-actions .is-preview span { color: inherit; }
+#studio-register-dialog { width: min(630px, 96vw); max-width: 96vw; max-height: 92dvh; margin: auto; overflow: auto; }
+#studio-register-dialog::backdrop { background: #0009; }
+#studio-register-dialog fieldset { border: 0; min-width: 0; padding: 0; margin: 14px 0; }
+#studio-register-dialog legend { font-weight: 700; }
+#studio-register-dialog .option { display: flex; gap: 10px; align-items: start; border: 1px solid var(--md-sys-color-outline); border-radius: 12px; padding: 12px; margin-top: 8px; cursor: pointer; line-height: 1.45; }
+#studio-register-dialog .option:has(:checked) { background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }
+#studio-register-dialog input { width: 20px; height: 20px; flex: none; accent-color: var(--md-sys-color-primary); }
+#studio-register-dialog .option:focus-within { outline: 2px solid currentColor; }
+#studio-register-dialog summary { cursor: pointer; padding: 10px 0; }
+#studio-register-dialog table { width: 100%; font-size: .8rem; table-layout: fixed; }
+#studio-register-dialog :is(td,th) { padding: 6px 2px; text-align: right; overflow-wrap: anywhere; }
+#studio-register-dialog :is(td,th):first-child { width: 36%; text-align: left; }
+#studio-register-dialog button { min-height: 44px; white-space: normal; height: auto; }
+@media(max-width:650px) {
+  .inventory-actions { grid-template-columns: 1fr; }
+  #studio-register-dialog button { width: 100%; }
+}

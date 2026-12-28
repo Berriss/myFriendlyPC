@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Hololive OCG Tracker — Colección &amp; Catálogo</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <link rel="stylesheet" href="/css/styles.css?v=20261224-11" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261224-12" />
 </head>
 <body>
   <div class="app-shell">
@@ -887,15 +887,7 @@
                     </div>
                   </div>
 
-                  <button id="deck-add-missing-wishlist-btn" class="deck-wishlist-cta-btn is-studio" type="button" title="Agregar cartas faltantes de este mazo a tu Wishlist">♥ Añadir faltantes a Wishlist</button>
-                  <small class="studio-wish-help">Solo se actualizan las metas de Wishlist. Tu colección se conserva.</small>
-                  <button type="button" class="outlined-btn" id="studio-register">Registrar en Colección</button>
-                  <dialog id="studio-register-dialog" aria-label="Registrar en Colección">
-                    <label>Copias a registrar <select><option value="missing">Solo faltantes por impresión</option><option value="all">Todas, incluso las que ya tienes</option></select></label>
-                    <p><output aria-live="polite"></output></p>
-                    <button type="button" class="outlined-btn" value="cancel" autofocus>Cerrar</button>
-                    <button type="button" class="filled-btn" value="apply">Confirmar registro</button>
-                  </dialog>
+                  <div id="studio-inventory"></div>
                 </div>
 
                 <div class="deck-summary-sub-row">
@@ -2514,7 +2506,22 @@
   <div id="wishlist-pdf-print-root" class="wpdf-print-root" aria-hidden="true"></div>
 
   <script src="/js/firebase-config.js?v=20261219-1"></script>
-  <script src="/js/firebase-cloud.js?v=20261224-10"></script>
-  <script type="module" src="/js/main.js?v=20261224-10"></script>
+  <script src="/js/firebase-cloud.js?v=20261224-12"></script>
+  <script type="module" src="/js/main.js?v=20261224-12"></script>
+  <dialog id="studio-register-dialog" aria-labelledby="register-title">
+    <h2 id="register-title">Registrar mazo en mi colección</h2>
+    <p>Revisa las impresiones exactas y las cantidades. El mazo queda abierto.</p>
+    <fieldset>
+      <legend>¿Qué quieres registrar?</legend>
+      <label class="option"><input type="radio" name="mode" value="all" checked><span><b>Todas las copias del mazo</b><br><span id="all-desc"></span></span></label>
+      <label class="option"><input type="radio" name="mode" value="missing"><span><b>Solo las copias faltantes</b><br><span id="missing-desc"></span></span></label>
+    </fieldset>
+    <p><output aria-live="polite"></output></p>
+    <details><summary>Ver impresiones exactas</summary>
+      <table><thead><tr><th>Impresión</th><th>Mazo</th><th>Tienes</th><th>Sumar</th><th>Quedan</th></tr></thead><tbody></tbody></table>
+    </details>
+    <button type="button" class="outlined-btn" value="cancel" autofocus>Cancelar</button>
+    <button type="button" class="filled-btn" value="apply">Confirmar registro</button>
+  </dialog>
 </body>
 </html>

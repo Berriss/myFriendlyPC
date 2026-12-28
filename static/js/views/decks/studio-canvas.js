@@ -1,6 +1,7 @@
+import { renderInventoryActions } from "./register-collection.js";
 import { renderEnWarnings } from "./en-restrictions-ui.js";
 import { actions } from "../../core/actions.js";
-import { escapeHtml, fmtMoney, formatEffectTextHtml, wishHeartSvg } from "../../core/formatters.js";
+import { escapeHtml, fmtMoney, formatEffectTextHtml } from "../../core/formatters.js";
 import { state } from "../../core/state.js";
 import {
   renderCheerRatioChartHtml,
@@ -366,20 +367,11 @@ export function renderDeckCanvas(deck, callbacks = {}) {
   const covEl = document.getElementById("deck-coverage-val");
   const totEl = document.getElementById("deck-cost-total");
   const misEl = document.getElementById("deck-cost-missing");
-  const wishBtn = document.getElementById("deck-add-missing-wishlist-btn");
+
   if (covEl) covEl.textContent = `${rules.coveragePct.toFixed(0)}%`;
   if (totEl) totEl.textContent = fmtMoney(rules.totalCostUsd);
   if (misEl) misEl.textContent = fmtMoney(rules.missingCostUsd);
-  if (wishBtn) {
-    const missingUnique = rules.missingCards.length;
-    const missingCopies = rules.missingCards.reduce((sum, m) => sum + Number(m.missingQty || 0), 0);
-    wishBtn.disabled = missingUnique === 0;
-    wishBtn.classList.toggle("is-complete", missingUnique === 0);
-    wishBtn.innerHTML =
-      missingUnique > 0
-        ? `${wishHeartSvg(true)}<span>Añadir faltantes a Wishlist · ${missingCopies} ${missingCopies === 1 ? "copia" : "copias"}</span>`
-        : `<span>Sin cartas faltantes</span>`;
-  }
+  document.getElementById("studio-inventory").innerHTML = renderInventoryActions(deck);
 
   // Oshi Holomem Zone
   const oshiSlot = document.getElementById("deck-oshi-slot");
