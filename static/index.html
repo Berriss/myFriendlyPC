@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Hololive OCG Tracker — Colección &amp; Catálogo</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <link rel="stylesheet" href="/css/styles.css?v=20261224-12" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261228-1" />
 </head>
 <body>
   <div class="app-shell">
@@ -588,33 +588,52 @@
         </dialog>
         <!-- Gallery Sub-view -->
         <div id="decks-gallery-view">
-          <div class="section-header-card">
-            <div>
-              <h2>Mazos (hOCG)</h2>
-              <p class="muted-text" id="decks-gallery-subtitle">Arma mazos oficiales (1 Oshi · 50 Main · 20 Cheer) o explora recetas Trial &amp; Recomendadas por Oshi.</p>
+          <div class="section-header-card decks-gallery-hero-card">
+            <div class="decks-gallery-hero-top">
+              <div class="decks-gallery-hero-copy">
+                <h2>Mazos (hOCG)</h2>
+                <p class="muted-text" id="decks-gallery-subtitle">Arma mazos oficiales (1 Oshi · 50 Main · 20 Cheer) o explora recetas Trial &amp; Recomendadas por Oshi.</p>
+              </div>
+              <div class="deck-start">
+                <button id="open-deck-import-btn" class="filled-btn" type="button">
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v13m-6-6 6 6 6-6M3 15v6h18v-6"/></svg>
+                  <span>Importar mazo<small>Deck Log, lista o JSON</small></span>
+                </button>
+                <button id="new-deck-btn" class="tonal-btn" type="button">
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M6 12h12M12 6v12"/></svg>
+                  <span>Crear mazo desde cero<small>Empezar en el editor</small></span>
+                </button>
+                <button id="gallery-compare-btn" class="outlined-btn" type="button">
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 10l-4 4 4 4M3 14h14M17 14l4-4-4-4M21 10H7"/></svg>
+                  <span>Comparar mazos<small>Lado a lado</small></span>
+                </button>
+              </div>
             </div>
-            <div class="deck-start">
-              <button id="open-deck-import-btn" class="filled-btn" type="button">
-                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v13m-6-6 6 6 6-6M3 15v6h18v-6"/></svg>
-                <span>Importar mazo<small>Deck Log, lista o JSON</small></span>
-              </button>
-              <button id="new-deck-btn" class="tonal-btn" type="button">
-                <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M6 12h12M12 6v12"/></svg>
-                <span>Crear mazo desde cero<small>Empezar en el editor</small></span>
-              </button>
-            </div>
-          </div>
 
-          <div class="decks-gallery-tabs-bar">
-            <button id="gallery-compare-btn" class="filled-btn" type="button">Comparar mazos</button>
-            <div class="segmented-view mode-switch" id="decks-gallery-tabs" role="tablist" aria-label="Categoría de Mazos">
-              <button id="decks-tab-mine" class="seg-btn active" data-decks-tab="mine" role="tab" aria-selected="true" type="button">
-                <span>Mis Mazos</span>
-                <span id="decks-tab-mine-count" class="chip-count">0</span>
+            <div class="decks-primary-tabs" id="decks-gallery-tabs" role="tablist" aria-label="Categoría de Mazos">
+              <button id="decks-tab-mine" class="decks-primary-tab active" data-decks-tab="mine" role="tab" aria-selected="true" type="button">
+                <span class="decks-primary-tab-head">
+                  <span class="decks-primary-tab-title-group">
+                    <span class="decks-primary-tab-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5ZM3 12.5l9 5 9-5M3 17l9 5 9-5"/></svg>
+                    </span>
+                    <span class="decks-primary-tab-title">Mis Mazos</span>
+                  </span>
+                  <span id="decks-tab-mine-count" class="decks-primary-tab-count">0</span>
+                </span>
+                <span class="decks-primary-tab-desc">Tus listas personales, borradores y cobertura de colección.</span>
               </button>
-              <button id="decks-tab-presets" class="seg-btn" data-decks-tab="presets" role="tab" aria-selected="false" type="button">
-                <span>Trial &amp; Recomendados</span>
-                <span id="decks-tab-presets-count" class="chip-count">0</span>
+              <button id="decks-tab-presets" class="decks-primary-tab" data-decks-tab="presets" role="tab" aria-selected="false" type="button">
+                <span class="decks-primary-tab-head">
+                  <span class="decks-primary-tab-title-group">
+                    <span class="decks-primary-tab-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24"><path d="m12 3 2.6 5.3L20 9.1l-4 3.9.9 5.5L12 15.9 7.1 18.5 8 13l-4-3.9 5.4-.8L12 3Z"/></svg>
+                    </span>
+                    <span class="decks-primary-tab-title">Trial &amp; Recomendados</span>
+                  </span>
+                  <span id="decks-tab-presets-count" class="decks-primary-tab-count">0</span>
+                </span>
+                <span class="decks-primary-tab-desc">Recetas listas por Oshi, Tier, precio estimado y guía de juego.</span>
               </button>
             </div>
           </div>
@@ -2507,7 +2526,7 @@
 
   <script src="/js/firebase-config.js?v=20261219-1"></script>
   <script src="/js/firebase-cloud.js?v=20261224-12"></script>
-  <script type="module" src="/js/main.js?v=20261224-12"></script>
+  <script type="module" src="/js/main.js?v=20261228-1"></script>
   <dialog id="studio-register-dialog" aria-labelledby="register-title">
     <h2 id="register-title">Registrar mazo en mi colección</h2>
     <p>Revisa las impresiones exactas y las cantidades. El mazo queda abierto.</p>

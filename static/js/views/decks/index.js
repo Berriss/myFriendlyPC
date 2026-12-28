@@ -190,9 +190,15 @@ export function renderDecksList(decks) {
   document.getElementById("decks-mine-results").textContent = `${filtered.length} de ${decks.length} mazos`;
   if (!decks.length) {
     host.innerHTML = `
-      <div class="panel-card" style="grid-column:1/-1;">
+      <div class="panel-card deck-gallery-empty" style="grid-column:1/-1;">
         <p class="muted-text" style="margin:0;">Aún no tienes mazos creados. Pulsa <strong>Crear mazo desde cero</strong> o <strong>Importar mazo</strong> para comenzar a armar tu primer deck.</p>
+        <div class="deck-gallery-empty-actions">
+          <button id="decks-empty-browse-presets-btn" class="filled-btn" type="button">Explorar Trial &amp; Recomendados</button>
+        </div>
       </div>`;
+    document.getElementById("decks-empty-browse-presets-btn")?.addEventListener("click", () => {
+      setDecksGalleryTab("presets");
+    });
     return;
   }
 
