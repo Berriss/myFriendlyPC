@@ -377,8 +377,8 @@ export function renderDeckCanvas(deck, callbacks = {}) {
     wishBtn.classList.toggle("is-complete", missingUnique === 0);
     wishBtn.innerHTML =
       missingUnique > 0
-        ? `${wishHeartSvg(true)}<span>Agregar ${missingUnique} ${missingUnique === 1 ? "carta faltante" : "cartas faltantes"} (${missingCopies} ${missingCopies === 1 ? "copia" : "copias"}) a mi Wishlist</span>`
-        : `<span>✓ Ya tienes todas las cartas del mazo</span>`;
+        ? `${wishHeartSvg(true)}<span>Añadir faltantes a Wishlist · ${missingCopies} ${missingCopies === 1 ? "copia" : "copias"}</span>`
+        : `<span>Sin cartas faltantes</span>`;
   }
 
   // Oshi Holomem Zone

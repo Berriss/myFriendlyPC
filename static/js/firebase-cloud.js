@@ -2321,6 +2321,55 @@
     return result;
   }
 
+  async function registerDeckBatch({ operationId, onlyMissing, copies, owner }) {
+    const user = currentUser;
+    if (!user || user.isAnonymous || user.uid !== owner) throw new Error("Sesión registrada requerida.");
+    if (!/^[a-zA-Z0-9-]{16,80}$/.test(operationId) || typeof onlyMissing !== "boolean" ||
+        !Array.isArray(copies) || !copies.length || copies.length > 71 ||
+        copies.some(([id, n], i) => !Number.isSafeInteger(id) || id <= 0 || !cardsById.has(id) ||
+          !Number.isInteger(n) || n <= 0 || (i && id <= copies[i-1][0])) ||
+        copies.reduce((sum, [,n]) => sum + n, 0) > 71) throw new Error("Lote inválido.");
+    const mods = await ensureFirebaseModules();
+    const { doc, runTransaction, serverTimestamp } = mods.fbFsMod;
+    const receipt = doc(mods.db, "users", user.uid, "collectionBatches", operationId);
+    const payload = JSON.stringify([onlyMissing, copies]);
+    const checkSession = () => {
+      if (currentUser !== user || auth?.currentUser !== user) throw new Error("La sesión cambió.");
+    };
+    return runTransaction(mods.db, async tx => {
+      checkSession();
+      const previous = await tx.get(receipt);
+      if (previous.exists()) {
+        if (previous.data().payload !== payload) throw new Error("Identificador en conflicto.");
+        return previous.data().added;
+      }
+      const refs = copies.map(([id]) => doc(mods.db, "users", user.uid, "collection", String(id)));
+      const stock = await Promise.all(refs.map(ref => tx.get(ref)));
+      checkSession();
+      let added = 0;
+      copies.forEach(([productId, qty], i) => {
+        const old = stock[i].data() || {};
+        const foil = old.quantityFoil ?? 0;
+        const have = old.quantity ?? ((old.quantityNormal ?? 0) + foil);
+        const delta = onlyMissing ? Math.max(0, qty - have) : qty;
+        if (![foil, have].every(Number.isSafeInteger) || foil < 0 || have < foil || have + delta > 9999 ||
+            (old.quantityNormal != null && old.quantityNormal + foil !== have)) {
+          throw new Error("Stock incompatible con el registro.");
+        }
+        if (!delta) return;
+        const quantity = have + delta;
+        if (stock[i].exists()) {
+          tx.update(refs[i], { quantity, quantityNormal: quantity - foil, updatedAt: new Date().toISOString() });
+        } else {
+          tx.set(refs[i], toFirestoreCollectionDoc({ productId, quantity }));
+        }
+        added += delta;
+      });
+      tx.set(receipt, { payload, added, createdAt: serverTimestamp() });
+      return added;
+    });
+  }
+
   async function handleRequest(url, options = {}) {
     await ensureCatalogLoaded();
     const method = (options.method || "GET").toUpperCase();
@@ -2328,6 +2377,7 @@
     const path = parsedUrl.pathname;
     const body = options.body ? JSON.parse(options.body) : {};
 
+    if (path === "/api/collection/register-deck" && method === "POST") return registerDeckBatch(body);
     if (path === "/api/wishlist/clear" && method === "GET") return wishlistClearSnapshot();
     if (path === "/api/wishlist/clear" && method === "POST") return clearWishlistGoals(body.goals, body.owner);
 

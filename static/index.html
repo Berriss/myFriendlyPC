@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Hololive OCG Tracker — Colección &amp; Catálogo</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <link rel="stylesheet" href="/css/styles.css?v=20261224-8" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261224-10" />
 </head>
 <body>
   <div class="app-shell">
@@ -887,7 +887,15 @@
                     </div>
                   </div>
 
-                  <button id="deck-add-missing-wishlist-btn" class="deck-wishlist-cta-btn is-studio" type="button" title="Agregar cartas faltantes de este mazo a tu Wishlist">♥ Agregar cartas faltantes a mi Wishlist</button>
+                  <button id="deck-add-missing-wishlist-btn" class="deck-wishlist-cta-btn is-studio" type="button" title="Agregar cartas faltantes de este mazo a tu Wishlist">♥ Añadir faltantes a Wishlist</button>
+                  <small class="studio-wish-help">Solo se actualizan las metas de Wishlist. Tu colección se conserva.</small>
+                  <button type="button" class="outlined-btn" id="studio-register">Registrar en Colección</button>
+                  <dialog id="studio-register-dialog" aria-label="Registrar en Colección">
+                    <label>Copias a registrar <select><option value="missing">Solo faltantes por impresión</option><option value="all">Todas, incluso las que ya tienes</option></select></label>
+                    <p><output aria-live="polite"></output></p>
+                    <button type="button" class="outlined-btn" value="cancel" autofocus>Cerrar</button>
+                    <button type="button" class="filled-btn" value="apply">Confirmar registro</button>
+                  </dialog>
                 </div>
 
                 <div class="deck-summary-sub-row">
@@ -2506,7 +2514,7 @@
   <div id="wishlist-pdf-print-root" class="wpdf-print-root" aria-hidden="true"></div>
 
   <script src="/js/firebase-config.js?v=20261219-1"></script>
-  <script src="/js/firebase-cloud.js?v=20261224-5"></script>
-  <script type="module" src="/js/main.js?v=20261224-8"></script>
+  <script src="/js/firebase-cloud.js?v=20261224-10"></script>
+  <script type="module" src="/js/main.js?v=20261224-10"></script>
 </body>
 </html>

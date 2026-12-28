@@ -251,20 +251,17 @@ function getHolomemBloomSortRank(item) {
 
 /**
  * Group Main Deck cards for the Studio Canvas without splitting Debut/1st/Buzz/2nd,
- * while keeping regular Support and LIMITED Support clearly separated.
+ * keeping LIMITED after regular cards within Soporte.
  */
 export function groupStudioMainCards(cards) {
   const defs = [
-    { id: "holomem", label: "Holomem" },
-    { id: "support", label: "Support" },
-    { id: "limited", label: "Support · LIMITED" },
+    { id: "holomem", label: "Holomems" },
+    { id: "support", label: "Soporte" },
   ];
   const buckets = new Map(defs.map((d) => [d.id, []]));
   for (const item of cards || []) {
     if ((item.zone || "main") === "cheer") continue;
-    if (isLimitedSupportCard(item)) {
-      buckets.get("limited").push(item);
-    } else if (item.cardType === "Support") {
+    if (item.cardType === "Support") {
       buckets.get("support").push(item);
     } else {
       buckets.get("holomem").push(item);
@@ -276,6 +273,10 @@ export function groupStudioMainCards(cards) {
         if (d.id === "holomem") {
           const rankDiff = getHolomemBloomSortRank(a) - getHolomemBloomSortRank(b);
           if (rankDiff !== 0) return rankDiff;
+        }
+        if (d.id === "support") {
+          const limited = Number(isLimitedSupportCard(a)) - Number(isLimitedSupportCard(b));
+          if (limited) return limited;
         }
         return String(a.cardNumber || "").localeCompare(String(b.cardNumber || "")) ||
           String(a.name || "").localeCompare(String(b.name || ""));

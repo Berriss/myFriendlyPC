@@ -488,6 +488,18 @@ service cloud.firestore {
 
     // Per-user private data
     match /users/{userId} {
+      match /collectionBatches/{op} {
+        allow get: if isRegisteredUser() && isOwner(userId);
+        allow create: if isRegisteredUser() && isOwner(userId) &&
+          op.matches('^[a-zA-Z0-9-]{16,80}$') &&
+          request.resource.data.keys().hasOnly(['payload', 'added', 'createdAt']) &&
+          isBoundedString(request.resource.data.payload, 1, 2048) &&
+          request.resource.data.added is int &&
+          request.resource.data.added >= 0 && request.resource.data.added <= 71 &&
+          request.resource.data.createdAt == request.time;
+        allow list, update, delete: if false;
+      }
+
       match /collection/{productId} {
         allow read, delete: if isOwner(userId);
         allow create: if isOwner(userId) && isValidCollectionItem(request.resource.data);

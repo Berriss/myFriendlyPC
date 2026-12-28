@@ -1,3 +1,4 @@
+import { bindRegistration } from "./register-collection.js";
 import { bindGalleryCompareEvents, openGalleryCompare } from "./gallery-compare.js";
 import { bindGalleryMenus } from "./gallery-menu.js";
 import { filterMyDecks } from "./gallery-rules.js";
@@ -729,6 +730,7 @@ function clearMineSearch() {
 }
 
 export function bindDecksEvents() {
+  bindRegistration(syncEditingDeckOwnedCount);
   bindGalleryCompareEvents();
   document.getElementById("decks-mine-search").addEventListener("input", event => {
     state.decksMineSearch = event.target.value;
