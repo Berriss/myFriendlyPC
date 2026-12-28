@@ -7,7 +7,7 @@ Este archivo sirve para pasar contexto entre sesiones de Codex y agentes de Gemi
 | OpenAI Codex | GPT-6 | Reconocimiento inicial del 16 de diciembre de 2026 |
 | OpenAI Codex · Planificador | GPT-6 | HOCG-006B · Piloto de Workers verificado · 18 de diciembre de 2026 |
 | OpenAI Codex · Desarrollador Hololive | GPT-6 | HOCG-006B · Piloto publicado en Git y Worker temporal probado y retirado · 18 de diciembre de 2026 |
-| Gemini en Antigravity | Gemini 4 (planificación y ejecución en Antigravity) | HOCG-006B · DEC-014 y brief G4 enviados a ejecución · 18 de diciembre de 2026 |
+| Gemini en Antigravity | Gemini 4 (planificación y ejecución en Antigravity) | HOCG-013 · Importador por captura (`57ba382`, `905c55f`) publicado y verificado · 20 de diciembre de 2026 |
 
 ## Planificación compartida
 
@@ -141,6 +141,184 @@ Por agotamiento de tokens de Codex Planificador tras la entrega de G1, **Gemini 
 
 El propietario definió el camino de integración ([DEC-014](docs/DECISIONES.md#dec-014)): índice compacto `static/data/decklog_en_index.json` bajo términos MIT sin notificar al autor (`2A`), proxy web futuro en cuenta propia gratuita de Cloudflare Workers (`1A`, etapa G5) y commit documental limpio previo (`3`). Se redactó el [Brief G4](docs/briefs/HOCG-006B-G4-integracion-mis-mazos.md) y se envió directamente a «Desarrollador Hololive» (`79b9842a-4aa6-4464-aee8-94fbc3b8d782`) para ejecutar primero el commit documental y luego implementar, verificar y publicar G4 con prueba de humo.
 
+## 2026-12-19 · 02:45 (America/Santiago) · Gemini Planificador · Cierre de G4 y relevo a Codex Planificador
+
+- **Rama y commit de partida:** `main` y `origin/main` sincronizados en `702c323` (tras commit documental previo `212fbb8`).
+- **Cierre verificado de G4 (`702c323`, `6/6` criterios `G4-1`..`G4-6`):**
+  - Entregados [decklog_en_index.json](static/data/decklog_en_index.json) (`2.282` claves EN, ~`108 KiB` gzip, sin campos prohibidos), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) (MIT íntegra + atribución Qrimpuff), contrato retrocompatible `POST /api/import/decklog` ([fetch_decklog.py](scripts/fetch_decklog.py), [models.rs](src/models.rs), [api.rs](src/api.rs), [firebase-cloud.js](static/js/firebase-cloud.js)), UI modular [decklog-import-ui.js](static/js/views/decks/decklog-import-ui.js) en `#deck-import-modal` con toggle «Simplificar rarezas», normalización `.png`/`.webp` en [decklog-resolver.js](static/js/views/decks/decklog-resolver.js) y publicación en Firebase Hosting (`https://hololive-ocg-tracker-sb.web.app`).
+  - Suites re-ejecutadas y aprobadas sobre `702c323`: `7/7` Python (`test_decklog_en_index.py` + `test_fetch_decklog.py`), `30/30` JS (`tests/*.test.mjs`), `8/8` Worker piloto (`pilots/decklog-worker/worker.test.mjs`), `16/16` Rust (`cargo test --offline`: `10` unitarias + `6` integración), `54` ES Modules activos y `39` acciones registradas.
+  - Smoke en producción reportado por «Desarrollador Hololive» en Desktop (`1440×900`, Light/Dark) y Mobile (`393×852`) con HTTP `200` en `/data/decklog_en_index.json` y `0` errores de consola.
+- **Estado Cloudflare listo para G5:**
+  - El propietario creó su cuenta gratuita y el subdominio **`hololive-ocg-decklog-berris.workers.dev`**.
+  - Sesión local de `wrangler` verificada como autenticada con permiso de escritura en Workers (`workers (write)`).
+- **Hallazgo técnico clave para G5:** en [firebase-cloud.js](static/js/firebase-cloud.js#L2436-L2454), `POST /api/import/decklog` todavía exige `isCurrentUserAdmin()` (herencia de `preset-editor.js`) y no envía `Authorization: Bearer <firebaseIdToken>`. G5 debe abrir la consulta a cualquier usuario autenticado de Firebase enviando su ID Token al Worker (manteniendo `deckPresets` restringido a Admin + `firestore.rules`).
+- **Archivos dejados en local para este relevo (sin commit/push):** `COORDINACION_AGENTES.md`, `docs/BACKLOG.md`, `docs/ROADMAP.md` y el borrador [HOCG-006B-G5-worker-permanente.md](docs/briefs/HOCG-006B-G5-worker-permanente.md).
+- **Siguiente paso recomendado:** **Codex Planificador** revisa el borrador [HOCG-006B-G5-worker-permanente.md](docs/briefs/HOCG-006B-G5-worker-permanente.md) (incluyendo los 3 puntos finales de decisión), confirma con el propietario y despacha G5 a «Desarrollador Hololive» (`79b9842a-4aa6-4464-aee8-94fbc3b8d782`).
+
+## 2026-12-19 · Codex Planificador · G5 en producción
+
+[DEC-015](docs/DECISIONES.md#dec-015) y [revisión G5](docs/revisiones/HOCG-006B-G5-revision-01.md). El chat verificado «Desarrollador Hololive» (`01a281a2-c3ec-7783-9cfd-0d25b3cab90b`) publicó `06b4e51` en Git, Cloudflare y Hosting. 71 pruebas correctas. 3WACT verificado en producción con Google, 4 y 2 ms de CPU. Borrador sin guardar. Revisar mensajes y equivalencias de simplificación según la revisión G5.
+
+## 2026-12-19 · Codex Planificador · G5 validada y G6 preparado
+
+[DEC-016](docs/DECISIONES.md#dec-016) cierra la infraestructura. El [brief G6](docs/briefs/HOCG-006B-G6-simplificacion.md) aborda la selección de bases multi-edición, el uso prioritario de las copias propias equivalentes y los mensajes en español. Pendiente de aprobación para desarrollo.
+
+## 2026-12-19 · Codex Planificador · Cierre HOCG-006B
+
+[G6 aceptada](docs/revisiones/HOCG-006B-G6-revision-01.md) en `1a9693f`. Desarrollador Hololive publicó Hosting y Codex Planificador verificó en producción 3WACT con Google, ocho sustituciones y reversibilidad. Dos Normal PC S se conservan por arte ambiguo. Sin guardado real. 73 pruebas aprobadas.
+
+### 2026-12-19 · Codex Planificador · HOCG-010 cerrada
+
+Publicado b5d4a16. Validé 3WACT con sesión autenticada y abrí el borrador simplificado sin guardar. [Revisión](docs/revisiones/HOCG-010-revision-01.md).
+
+### 2026-12-19 · Codex Planificador · HOCG-011
+
+[A revisada en seco](docs/revisiones/HOCG-011A-revision-01.md) en 490d4cd. Sin autorización de publicación aún. [B en maqueta](docs/maquetas/HOCG-011B.html).
+
+### Codex Planificador · HOCG-011 publicada
+
+DEC-020 sustituye el estado pendiente anterior. Datos 457df03 y ficha 5ee4b1d publicados y verificados. [Revisión final](docs/revisiones/HOCG-011-revision-final.md).
+
+## 2026-12-19 · Dot · Cierre HOCG-012 y selector PDF
+
+- **HOCG-012 base (`256e897`):** desplegada y validada en invitado. Las metas cumplidas salen de Pendientes y no se exportan. Vaciar Wishlist conserva las copias de Colección.
+- **Selector PDF (`539890b`):** desplegado solo en [Firebase Hosting](https://hololive-ocg-tracker-sb.web.app/) por Desarrollador Hololive (DOT) en Antigravity CLI. Dot verificó en público la versión `20261219-10` y la coincidencia de los recursos CSS y JS con el commit. Pasaron las cinco pruebas automatizadas del exportador.
+- **Prueba de humo de Dot:** en navegador invitado aislado, filtrar por Sakura mostró un único botón «Seleccionar las 2 pendientes» y el aviso «Incluye pendientes fuera del filtro». La vista previa incluyó a Sakura y Kazama con una copia cada una, y excluyó la meta cumplida de AZKi. No se hicieron escrituras en Firestore ni se tocaron cuentas reales. La comprobación independiente cubrió la vista previa en escritorio, no el diálogo de impresión ni una nueva matriz móvil.
+- **Estado para retomar:** fase cerrada. No repetir commit, push ni despliegue de `539890b`. Deshacer agregados desde Mazos quedó fuera de la entrega. Dot mantiene directamente los cierres documentales de los encargos coordinados; esto no cambia los permisos de publicación.
+
+## 2026-12-20 · Dot · Piloto local de importación por captura
+
+- [Informe técnico](pilots/capture-import/README.md). Disponible en local: **Mis Mazos → Importar mazo → Captura (piloto)**. No se hizo commit, push ni despliegue.
+- En los tres originales se detectaron 60 recortes en su zona correcta. Se verificaron 54 de 57 cantidades impresas y se propuso 1 Oshi por captura por regla. Las tres lecturas dudosas de la captura EN de 616 px (filas 11, 16 y 17; valores 2, 1 y 20) quedaron vacías y se corrigieron manualmente. Abrir un borrador sin guardarlo se verificó con datos sintéticos; aún no se ha medido el tiempo de armar toda esa receta frente a Studio.
+- En esa ronda, el reconocimiento se probó con referencias sintéticas. Las coincidencias JP/EN en los originales eran visuales; la comparación automática entre capturas se evaluó en rondas posteriores, documentadas abajo.
+- Siguiente paso: comparar el flujo asistido frente a ingresar el mismo mazo a mano, sin guardar ninguno. Mantener manual la selección de impresión y no publicar el piloto en este estado.
+
+## 2026-12-20 · Dot · Corrección manual de cantidades en el piloto
+
+- [Resultado y medición](pilots/capture-import/README.md): indicador de pendientes y salto a la siguiente cantidad con Enter, sin confirmar carta ni impresión. En la captura EN pequeña, corregir 2, 1 y 20 pasó de 151 Tab a 4 Tab y 4 Enter, sin contar teclear cantidades. No se midió tiempo humano.
+- Los originales se utilizaron para revisión manual y borradores parciales sin guardar. La equivalencia JP/EN no se validó. En pruebas sintéticas se mantuvo la heurística y se dejaron las lecturas ambiguas para revisión manual.
+- Cierre de esta mejora local: 87 pruebas reportadas por el ejecutor; el planificador repitió la prueba específica y verificó el diff. No se autoriza indexar arte oficial ni publicar. Sin commit, push ni despliegue.
+
+## 2026-12-20 · Dot · Comparación visual entre capturas
+
+- [Informe del piloto](pilots/capture-import/README.md). Comparador opcional en **Mis Mazos → Importar mazo → Captura (piloto)**. Circunscrito a capturas aportadas por el usuario: recortes y huellas solo en memoria; no usa corpus oficial externo. La sugerencia es de identidad, sin confirmar impresión ni cambiar cantidad.
+- Con cuatro referencias anotadas en Shion EN y consultas de las otras dos capturas: 13 comparaciones, 4/4 coincidencias correctas de la misma ilustración, 8/8 descartes de otra carta y una abstención ante Blue Cheer con arte distinto. Esta muestra no estima precisión general ni verifica impresiones exactas.
+- Pasaron pruebas sintéticas, borrador en Studio sin guardar y 91 pruebas reportadas. El planificador repitió las dos suites específicas. Sigue local, sin servicios externos, commit, push ni despliegue.
+
+## 2026-12-20 · Dot · Ampliación de pruebas del importador
+
+- [Informe y desglose](pilots/capture-import/README.md). Se evaluaron 12 de 15 PNG. Una franja clara hacía que se omitiera el mazo de Koyori entero; el cambio recuperó 20 recortes sin recalibrar OCR ni arte.
+- Desarrollo EN: 98/118 → 118/118 recortes y 93/113 → 112/113 cantidades. Reserva EN: 80/81 recortes y 76/77 cantidades, sin cambios. El recorte ausente de Subaru se pudo recuperar manualmente y abrir en Studio sin guardar.
+- Arte: 22/22 coincidencias con referencia y 33/33 abstenciones sin ella en controles seleccionados; cero falsos candidatos observados antes y después. Esto no valida la impresión exacta ni la precisión general.
+- Siguiente cobertura sugerida: capturas JP completas nuevas y EN pequeñas de mazos independientes. Sin servicios externos, cambios a datos reales, commit, push ni despliegue.
+
+## 2026-12-20 · Dot · Tanda de capturas japonesas
+
+- [Informe del piloto](pilots/capture-import/README.md). De nueve imágenes nuevas, seis fueron exportaciones directas. En desarrollo se mantuvieron 90/90 recortes y las cantidades impresas subieron de 84/86 a 86/86 (Watame y Kronii). Se busca nuevamente el borde de la etiqueta solo si la lectura inicial se abstiene.
+- En las dos exportaciones reservadas se mantuvieron 42/42 recortes y 40/40 cantidades. Los dos pósteres WGP y una captura incrustada no se segmentaron automáticamente. Se mantuvieron los resultados de EN pequeña y JP Kobo.
+- Arte: 7 aciertos, 23 abstenciones y cero falsos candidatos en 30 controles evaluables; 10 controles no evaluados. No es validación de impresión exacta. Borrador en Studio verificado sin guardar; sin cambios en datos reales, commit, push ni despliegue.
+
+## Relevo del piloto a Gemini
+
+El [relevo del importador por captura](docs/briefs/RELEVO_PILOTO_CAPTURAS_GEMINI.md) resume el estado local, las métricas y los próximos casos de prueba.
+
+## 2026-12-20 · 15:23 (America/Santiago) · Gemini Planificador · Cierre y publicación de HOCG-013 (Importador por captura)
+
+- **Rama y commits en `origin/main`:** `57ba382` (piloto + índice visual `32×16` + UX «1 paso — Cargar y Listo») y **`905c55f`** (índice `16×8`, lector `xN`, banda alternativa `medium`-only, re-ranking contextual, aprendizaje `IndexedDB`, feedback global con snapshots diarios y rollback en Firestore).
+- **Despliegue y prueba de humo:** publicado en [hololive-ocg-tracker-sb.web.app](https://hololive-ocg-tracker-sb.web.app) (`firestore:rules` + Hosting, `75` archivos). HTTP `200` + MIME válido en `/data/capture_art_index.json` (`16×8`, `2.304` cartas, `~720 KB` gzip), `capture-*.js`, `styles.css` y `main.js`. `0` errores de consola, `0` HTTP `>= 400`, Desktop (`1440×900`) y Mobile (`393×852`) en Light/Dark Mode verificados en modo invitado (`0` escrituras en Firestore, `0px` overflow horizontal).
+- **Resultados y métricas del índice `16×8` (`2.304` cartas, cero imágenes en repo/Hosting):**
+  - `EN (185)`: `184 high (99.5%) · 1 med · 0 unk` (`Shion EN 6/6`).
+  - `JP (41)`: `41 high (100.0%) · 0 med · 0 unk` (`Kronii-JP 5/5`).
+  - `PASS2 (87)`: `77 high (88.5%) · 8 med · 2 unk` (`97.7% high+med`).
+  - Lector `xN` superior derecho: sintético OK, real `PASS2` `0/87` (*fail-closed*, contorno fino en esas capturas).
+- **Verificaciones:** `node --check` OK · `62` ES Modules y `39` acciones con DAG limpio · `67/67` JS (`tests/*.test.mjs`) · `2/2` Python (`test_capture_art_index.py`, `test_consolidate_capture_feedback.py`) · `19/19` Rust (`cargo test --offline`).
+- **Pendientes futuros (no bloqueantes):** revisar el workflow diario `.github/workflows/consolidate-capture-feedback-daily.yml` tras los primeros reportes reales, mejorar el lector `xN` para contornos finos (sin caja negra sólida) y evaluar el flujo futuro de fotos en playmat.
+
+### 2026-12-20 · HOCG-013 · Publicación de mejoras de revisión
+
+- **Publicado:** Firebase Hosting `fb0c5fc80f6a4c98` desde `235f2336105a441366561bd45ca2bafe071773b6` en `main` y `origin/main`. Solo cinco archivos del ajuste; no se cambiaron datos ni reglas de Firestore.
+- **Flujo:** `Mis Mazos → Importar mazo → Captura (piloto)`. Miniatura de la impresión exacta; aceptar la impresión deja lista la fila solo con identidad, cantidad y sección válidas. Las pendientes se ordenan primero e indican el motivo; «Revisar N pendientes» enfoca la primera. El editor abre un borrador sin guardarlo.
+- **Simplificar rarezas:** opcional y apagado por defecto. Reutiliza la regla de Deck Log solo cuando todas las alternativas EN convergen en el mismo producto; respeta decisiones manuales y exclusiones, con deshacer que no sobrescribe ediciones posteriores.
+- **Verificación:** el equipo reportó 97 pruebas aprobadas y humo de producción como invitado en escritorio/móvil, claro/oscuro. DOT repitió la prueba en un perfil invitado aislado: cinco miniaturas reales de Ouro Kronii, navegación de pendientes, simplificación y deshacer, y borrador sin guardar; sin escrituras en Firestore.
+- **Pendientes previos, sin cambios:** verificar snapshots tras los primeros aportes reales, mejorar `xN` de contorno fino y evaluar fotos de mazos sobre tapete.
+
+### 2026-12-20 · HOCG-013 · Cierre del rediseño compacto
+
+- **Publicado:** `8767848` en `main` y `origin/main`; Firebase Hosting live `987d10dbe35adcee`. El commit aísla cinco archivos de interfaz y pruebas. No se desplegaron cambios en reglas ni datos de Firestore.
+- **Flujo:** en Captura (piloto), revisión compacta con lista y detalle fijo en escritorio y una columna en móvil. El ojo «Ver recorte» abre la vista previa sin confirmar y devuelve el foco con Escape. Elegir una impresión válida confirma la fila local en un paso y no la reordena; búsqueda manual cerrada de inicio.
+- **Prueba independiente DOT:** sitio público, invitado aislado, captura real de Ollie e índice publicado, 24 recortes. En escritorio claro (1440 px) y móvil oscuro (393 px) se comprobó una miniatura real, que el ojo y las flechas no confirman, Escape devuelve el foco, y un clic/toque confirma sin mover la fila ni cambiar la cantidad. Sin guardar el mazo ni enviar feedback; no hubo escrituras ni errores de página. Los pendientes de snapshots, contorno fino y fotos físicas siguen separados.
+
+### 2026-12-20 · HOCG-013 · Cierre de avisos y navegación
+
+- **Publicado:** `93dc4ab` en `main` y `origin/main`; Firebase Hosting `0a95de3951097c05` (release `1797811360834000`). Cinco archivos del ajuste; sin cambios en Firestore, reglas ni catálogo.
+- **Flujo:** «Segura» indica confianza de reconocimiento, no que la fila esté lista. Los avisos de revisión indican el paso pendiente; la vista previa cierra también al pulsar el fondo y devuelve el foco al ojo. «Ir a la siguiente carta pendiente» omite listas y excluidas; al terminar aparece «Abrir en el editor».
+- **Verificación reportada por Codex:** 99 pruebas aprobadas y humo de producción como invitado en escritorio y móvil, claro y oscuro, con Gigi OSR ×1 e Iroha ×2. Sin guardar mazos ni escrituras en Firestore.
+
+### 2026-12-21 · HOCG-015 · Cierre de la galería de Mazos
+
+- **Publicado:** `f737af8` en `main` y `origin/main`; Firebase Hosting `1a38b321e873eac2`, release `1797823028471000`. El planificador verificó los recursos servidos y los ocho archivos aprobados.
+- **Mis Mazos:** búsqueda por nombre u Oshi; receta completa diferenciada de cobertura; Ver, Editar y Simular visibles; Duplicar, Copiar y Eliminar en Más acciones.
+- **Trial y Recomendados:** seis iconos de color accesibles y panel compacto con contador; filtros y permisos conservados.
+- **Pruebas reportadas por Codex:** 101 en local y humo de producción aprobado en escritorio y móvil, claro y oscuro. Se verificaron la búsqueda, filtros, menú, cancelación de Eliminar y carga de los 116 recomendados. Permisos simulados en sesión aislada, sin guardar mazos, tocar Firestore ni modificar el importador.
+- **Prueba independiente DOT:** producción, como invitado. El filtro Verde redujo los recomendados de 116 a 44 y Limpiar filtros restauró los 116. Buscar «Kanata» devolvió dos mazos y se abrió una receta con su guía. En Mis Mazos se confirmó el nuevo buscador; no se repitieron acciones de fichas privadas porque la sesión no tenía mazos. No se guardó ni modificó ningún mazo.
+
+
+### 2026-12-22 · HOCG-016 · Exportar colección y relevo de cantidades a Gemini
+
+- **Publicado y comprobado:** `a25926c`, Hosting `6c68901fb3917545` (PDF completo/parcial, foto/código/cantidad, cuatro órdenes, soporte normal/limitado y Cheer, JSON v1.0 separado). Codex 106 pruebas; [cierre con revisión independiente DOT](docs/revisiones/exportar-coleccion-cierre-tecnico.md).
+- **Publicado y comprobado:** `143934c`, Hosting `dcb20d6852b2980d` (rareza por impresión, identidad canónica AI Koyori/La+ Darkness, A4 compacto de seis columnas, singular/plural). Codex 108 pruebas. En 57 impresiones edición 5→4, holomem 5→3, rareza 5→3, holomem/rareza 8→7 páginas. [Cierre con revisión independiente DOT](docs/revisiones/exportar-coleccion-pdf-compacto.md).
+- **Local, no desplegado:** selección de cantidades individuales mediante clic izquierdo/derecho y `+`/`−`, independientes del inventario, validación de stock fresco y aviso en caso de conflicto, tipografía y estilo de Wishlist para vista previa e impresión. Se preserva JSON, rarezas, cuatro órdenes y cuadrícula compacta. `HEAD`/`origin/main` de partida `090547c`; seis archivos pendientes, incluido `export-selection.js` nuevo. Codex agotó cuota en ambos hilos sin informe final.
+- **Evidencia revisada por DOT:** 15 archivos JS aprobados, diff limpio, cuatro perfiles locales con 72 módulos sin errores, PDFs ×1/×3/×4 y revisión ×2; reducción de stock bloquea impresión, 57 impresiones y 145 copias conservan páginas 4/3/3/7. Restauración en DB temporal aislada y regresión Wishlist. No publicar el refinamiento hasta autorización separada.
+- **Siguiente paso:** [Relevo vigente HOCG-016 para desarrollador Gemini](docs/briefs/HOCG-016-RELEVO-EXPORTAR-COLECCION-GEMINI.md). Preparado a solicitud de Sebastián; aún no enviado a Antigravity ni reanudado Codex. Revisar trabajo existente, completar cierre/verificaciones faltantes y reportar antes de desplegar. Preservar cambios locales ajenos, catálogo, Firestore e importador por captura.
+
+### 2026-12-22 · Gemini en Antigravity · HOCG-016 · Verificación local completada
+
+- **Rama y commit de partida:** `main` (`origin/main`) en `090547c29b37341a568a471d4be0a2de0c24ea79`.
+- **Estado:** verificación local completada sin cambios en código ni archivos ajenos. Sin commit, push ni despliegue.
+- **Archivos del ajuste confirmados:** `static/index.html` (`?v=20261222-3`), `static/css/styles.css`, `static/js/views/collection/export-pdf.js`, `static/js/views/collection/export-ui.js`, `static/js/views/collection/export-selection.js` (nuevo, sin seguimiento Git) y `tests/collection-export.test.mjs`.
+- **Verificaciones ejecutadas:**
+  - `git diff --check -- static tests`: limpio (`0` errores).
+  - `node --check` sobre `export-selection.js`, `export-ui.js` y `export-pdf.js`: OK.
+  - Verificación estática del DAG ES Modules: `70` módulos (`72` recursos JS con scripts Firebase), `0` extensiones `.js` faltantes, `0` ciclos, `0` violaciones de capa y `39` acciones registradas en `main.js`.
+  - `node --test --test-isolation=none tests/collection-export.test.mjs`: `9/9` aprobadas.
+  - Logs locales `/tmp/hocg-collection-quantities.wqvrwp/after-final.log` y `long/after.log` confirmados (`72` módulos, `0` errores, `57` impresiones/`145` copias con `4/3/3/7` páginas; único `POST /api/collection/import` sobre `test.db` temporal en escritorio claro).
+  - Inspección visual de `after-selector-one-393-dark.png` y `stock-warning-393-dark.png`: stepper legibles, aviso de conflicto de stock claro sin recortar selección, y botón `Descargar respaldo JSON` separado.
+- **Pendientes / límites:** no se repitieron pruebas Rust/Worker ni suite JS completa (no se modificó backend/Worker y DOT ya ejecutó 15/15 archivos JS). Pendiente autorización explícita para commit selectivo, push y despliegue de Firebase Hosting.
+
+### 2026-12-22 · Gemini en Antigravity · HOCG-016 · Publicación en Hosting (`f78670c`)
+
+- **Commit y push selectivo:** `f78670cf0d495c537a7246c61b93bf7bd4713f8d` (`main` → `origin/main` verificado con `git ls-remote`). Solo los `6` archivos aprobados (`static/index.html`, `static/css/styles.css`, `static/js/views/collection/export-pdf.js`, `static/js/views/collection/export-ui.js`, `static/js/views/collection/export-selection.js`, `tests/collection-export.test.mjs`). Todos los demás cambios locales preservados intactos.
+- **Despliegue:** únicamente Firebase Hosting (`--only hosting --project hololive-ocg-tracker-sb`) desde `git archive` limpio de `f78670c` (`/tmp/hocg-deploy-f78670c`, borrado al terminar). `83` archivos en `static`, `release complete`. Sin cambios en Firestore, reglas, catálogo, Worker ni datos reales.
+- **Verificación en vivo (`https://hololive-ocg-tracker-sb.web.app`):**
+  - `/` (`?v=20261222-3`): `HTTP/2 200`, `etag: "03b3825f3af6710d10e0b90375da307ee1c2b53381ba61a16651c74201207dea"`, `last-modified: Tue, 22 Dec 2026 04:00:14 GMT`.
+  - `/css/styles.css?v=20261222-3`: `HTTP/2 200`, `text/css; charset=utf-8`, `last-modified: Tue, 22 Dec 2026 04:00:14 GMT`.
+  - `/js/views/collection/export-selection.js`: `HTTP/2 200`, `text/javascript; charset=utf-8`.
+  - `/js/views/collection/export-ui.js`: `HTTP/2 200`, `text/javascript; charset=utf-8`.
+  - `/js/views/collection/export-pdf.js`: `HTTP/2 200`, `text/javascript; charset=utf-8`.
+- **Límites:** `firebase-tools` no imprimió el ID numérico de release. Queda pendiente la prueba de humo visual/interactiva en navegador en modo invitado sobre producción (escritorio y móvil, PDF parcial y estilo Wishlist) para revisión independiente de DOT.
+
+### 2026-12-22 · DOT · Verificación independiente de HOCG-016 publicado
+
+- `f78670cf0d495c537a7246c61b93bf7bd4713f8d` coincide en `main` y `origin/main`; seis archivos aprobados. Hosting sirve `20261222-3`. El ejecutor verificó HTTP 200/MIME, no informó ID de release.
+- Navegador de DOT, invitado: stepper 0→1, límite de una copia y clic derecho 1→0, persistencia de selección al filtrar, estilo de Wishlist de vista previa (seis columnas, rareza, badge oscuro), stock intacto. No se guardó, alteró ni envió inventario real.
+- El PDF de varias copias y móvil fueron comprobados con fixtures locales; la revisión pública independiente utilizó una sola copia en escritorio. [Relevo y pruebas](docs/briefs/HOCG-016-RELEVO-EXPORTAR-COLECCION-GEMINI.md).
+
+### 2026-12-23 UTC · DOT · Cierre definitivo HOCG-016
+
+- Sebastián aprobó la opción A corregida y posteriormente dio por cerrada la entrega. Cantidad destacada, rareza con etiqueta y contorno, margen interior superior de 1,5 mm y separación entre filas de 1 mm; se conservan las seis columnas A4 y el estilo de Wishlist.
+- Publicación exclusivamente en Hosting: `9177aa3375afa89ad5ccb9798e1f4dbe6be5d822`, versión `7a094960865ad2da`, release `1797987852731000`, web `20261223-1`. 110 pruebas reportadas (83 JS, 19 Rust, 8 Worker); paginación sin incremento en los cuatro órdenes de la muestra.
+- DOT confirmó en producción como invitado la vista previa de una impresión, cantidad, etiqueta, espaciado y seis columnas; contrastó el PDF de prueba móvil del ejecutor. No repitió por separado humo móvil ni PDF público de varias impresiones. Sin modificar inventario, Firestore, catálogo, Wishlist o importador. [Revisión final y evidencia](docs/revisiones/exportar-coleccion-cantidad-rareza.md). Estado COMPLETADA; no quedan desarrollo ni publicación pendientes de esta entrega.
+
+### 2026-12-24 UTC · DOT y Gemini Antigravity · HOCG-017
+
+- Sebastián aprobó la maqueta, el desarrollo y luego el despliegue por Gemini para preservar cuota de Codex. Commit selectivo `1b21c16fa6f16fd541c6de5cbee14250f1a6f2f8` (siete recursos), `main` y `origin/main`; Hosting `20261223-2`, release confirmado por CLI sin ID interno.
+- 110 pruebas (83 JS, 19 Rust, 8 Worker); DOT verificó ambos accesos, A=B rechazado, inversión, diferencias y barra compacta Studio como invitado en producción. Sin datos reales, Firestore, catálogo ni importador. [Revisión y límites](docs/revisiones/HOCG-017-comparar-y-studio.md).
+- Sebastián dio por cerrado HOCG-017 tras la publicación y revisión independiente. Registrar [DEC-022](docs/DECISIONES.md#dec-022); no queda desarrollo ni despliegue pendiente de esta entrega.
+
+### 2026-12-24 UTC · DOT y Gemini Antigravity · Cierre complementario HOCG-017
+
+- PDF directo en cada tarjeta y vista previa; JSON en Más acciones. Commit selectivo `0396bdfcd2c46e1fcacab87bec563297e6831362`, Hosting `20261224-4`, 83 pruebas JS; revisión DOT en local y público sin escrituras. [Evidencia y límites](docs/revisiones/HOCG-017-comparar-y-studio.md). El propietario confirmó cierre ([DEC-023](docs/DECISIONES.md#dec-023)). Sin despliegues pendientes.
+
 ## Plantilla para el próximo relevo
 
 ~~~md
@@ -152,3 +330,20 @@ El propietario definió el camino de integración ([DEC-014](docs/DECISIONES.md#
 - Verificaciones realizadas, resultados y límites
 - Pendientes, preguntas y responsable del siguiente paso
 ~~~
+
+### 2026-12-24 UTC · DOT · Cierre HOCG-018
+
+- Sebastián dio por cerrada la cobertura de Trial y Recomendados por impresión exacta, con orden ascendente y descendente. Commit `cba61370e374fa3e2237d58e2221bcb4e71f8df9`, Firebase Hosting `b39e6fbdbb691e10`, release `1798266450942000`.
+- Pasaron 88 pruebas JS y 19 Rust. La prueba pública como invitado cubrió escritorio y móvil. DOT verificó de forma independiente a 1363 px las 116 recetas, el selector y el filtro Kanata (2/116). El inventario se probó localmente con datos ficticios. Sin cambios en Firestore ni datos reales.
+
+### 2026-12-28 UTC · DOT · HOCG-020 · Pausa y relevo
+
+- Registro y regla privada publicados en `17e3dbd`; color Wishlist corregido en `572a9ad` (Hosting `22b38aa69d66ae55`). No repetir ambas publicaciones.
+- Candidato local de seis recursos web para fidelidad v4.1: radio buttons, botones juntos con explicación y preview propio/Trial. DOT confirmó 90/90 JS, sintaxis, diff-check y capturas; no validó todavía UI actual con emulador. Revisar regresión de Wishlist invitado.
+- Codex llegó a su límite; Sebastián pidió pausar y documentar, retomar tentativamente con Gemini. Sin commit, push, Hosting, cambios de reglas o datos reales de este ajuste. [Relevo vigente](docs/briefs/HOCG-020-RELEVO-MAQUETA-V41-GEMINI.md), [bitácora](docs/revisiones/HOCG-020-studio.md).
+
+### 2026-12-28 UTC · DOT · Cierre HOCG-019 y HOCG-020
+
+- HOCG-019: `4b7ac3b`, Hosting `fa876bab2489a5cd`, web `20261224-8`. 115 pruebas; DOT confirmó regreso al listado con filtro, orden, desplazamiento y foco, y protección del borrador. [Revisión](docs/revisiones/HOCG-019-volver-a-mazos.md).
+- HOCG-020: Gemini retomó el relevo, corrigió Wishlist invitado y pasó 90/90 JS. DOT completó integración aislada en Firestore (Studio, ambas previews, reintento sin duplicar, UID aislados, inventario ficticio) y cotejó los seis recursos de la publicación `c6c4ea56932a9f05e9d4e7f866ffe08454b920dc` (`20261224-12`) contra los hashes probados. Publicación selectiva solo Hosting, sin nueva regla ni migración SQLite. DOT revisó en público las tres vistas, los CTAs, radio buttons en DOM, ambos temas y borró solo el mazo temporal de QA. [Cierre y límites](docs/revisiones/HOCG-020-studio.md).
+- Sebastián solicitó cerrar formalmente los últimos desarrollos; HOCG-018, 019 y 020 web quedan COMPLETADAS, sin despliegues pendientes. [DEC-025](docs/DECISIONES.md#dec-025). No retomar tareas anteriores ni el prototipo SQLite sin nueva instrucción.

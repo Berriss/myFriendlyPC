@@ -28,4 +28,8 @@
 - Evidencia de humo público: `/tmp/hocg-collection-final.tCf5C4/public-smoke.log`, `/tmp/hocg-collection-final.tCf5C4/public-partial-393-dark.pdf`, `/tmp/hocg-collection-final.tCf5C4/public-selector-1280-light.png`; regresión Wishlist: `/tmp/hocg-collection-final.tCf5C4/wishlist-smoke.log`.
 - Base SQLite real comprobada por SHA-256 idéntico al inicial. Sin cambios de reglas, datos, catálogo ni inventario real.
 
-**Estado técnico del ejecutor:** publicación y humo aprobados. DOT hará la revisión independiente.
+**Estado técnico del ejecutor:** publicación y humo aprobados.
+
+## Revisión independiente DOT
+
+2026-12-22, 02:56 UTC. Navegador cloud invitado, sin tocar inventario ni datos reales. Se confirmó `20261222-1` servido: acceso en Colección y acceso Respaldo al mismo diálogo. Con una impresión invitada preexistente (AZKi SEC, hBP07-006, ×1), Elegir cartas comienza sin selección y bloquea la descarga; al marcarla y filtrar por Soporte limitado queda incluida aunque no visible. Por holomem y luego rareza muestra AZKi / SEC; la imagen real 733049 de 200 px cargó y la ficha solo mostró código y cantidad. JSON descargado y leído: versión 1.0, tres entradas, una poseída. La selección PDF es independiente. No se generó un PDF descargable independiente en el navegador cloud: se inspeccionó el PDF parcial de Codex con Poppler, confirmando dos imágenes JPEG y cantidades ×4 y ×3, sin precios en el texto extraído. No se repitió de forma independiente la combinación de múltiples grupos o los cuatro tamaños/temas; cubierta por las pruebas del ejecutor. Pendiente menor, no bloqueante: concordancia singular de contadores (`1 impresiones · 1 copias`). Sin nuevo despliegue.

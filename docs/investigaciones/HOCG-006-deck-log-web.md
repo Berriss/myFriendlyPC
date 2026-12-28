@@ -43,7 +43,7 @@ Ambas opciones pueden preparar la vista previa sin lecturas o escrituras adicion
 
 ## Validación previa a la entrega
 
-No se encontró una garantía de API pública estable para terceros en la documentación consultada. Verificar condiciones de uso y disponibilidad desde el proveedor elegido antes de abrir la integración. Si la fuente no admite ese uso, conservar el flujo manual. No depender de un intermediario público de terceros que reciba URLs arbitrarias.
+No se encontró una garantía de API pública estable para terceros en la documentación consultada. Verificar estabilidad y disponibilidad del proveedor antes de abrir la integración. Si la fuente no admite la consulta, conservar el flujo manual. No depender de un intermediario público de terceros que reciba URLs arbitrarias.
 
 Probar con 3WACT, un enlace JP, un mazo de otro juego, código privado o inexistente, cartas ausentes, aviso EN, caída del proveedor y caché. Confirmar que importar no crea documentos, que solo el administrador publica recomendados y que guardar en Mis Mazos no altera recetas públicas. Validar en móvil y escritorio. Ningún proveedor adicional fue activado y no se ha encargado la implementación.
 

@@ -1,4 +1,6 @@
-# HOCG-020 · Studio v4.1 · Entrega local parcial
+# HOCG-020 · Studio v4.1 · Entrega web cerrada
+
+**Estado vigente (2026-12-28): COMPLETADA (web), publicada y verificada independientemente por DOT.** Sebastián confirmó el cierre. Las secciones anteriores al cierre final son históricas; el candidato SQLite permanece local, separado y sin migrar.
 
 Principal en dos grupos con LIMITED al final de Soporte. Se conserva el orden interno y la acción de Wishlist. Buscador de 340 px y Cheer compacto desde 1200 px. Oshi y habilidades originales.
 
@@ -35,3 +37,25 @@ Autorizaciones separadas pendientes: validar reglas en proyecto demo offline con
 ## Verificación v2 previa a publicación
 
 DOT Cloud reportó matriz aprobada en demo-hocg020 sobre paquete ad35e8b96ac99fbd95476ee762c6fe120265581d221ddca58c9a7a5b3513112c. Se cotejaron adaptador, coordinador, llamador y reglas (correo sustituido en paquete). El registro durable por usuario, modalidad e impresiones reemplaza la referencia anterior a sessionStorage. El diálogo local con respuestas ficticias en Brave verificó respuesta perdida, cierre, reapertura, recuperación del mismo ID y nueva suma explícita en claro y oscuro. Alcance remoto limitado al recibo, Hosting y pruebas. SQLite sigue en el árbol de trabajo local.
+
+## Revisión independiente de producción
+
+Brave con perfiles invitados, 390 px oscuro y 1363 px claro. Versión web `20261224-10`, con `main` y `origin/main` locales en `17e3dbd`. Recorrido desde Catálogo → Mazos → Trial y Recomendados → «Usar como base» en una receta pública. Studio mostró 25 copias en Holomems y 25 en Soporte, y Cheer debajo de Principal. «Registrar en Colección» pidió iniciar sesión. La prueba sustituyó las imágenes, bloqueó escrituras y no registró excepciones JavaScript.
+
+La escritura autenticada y la recuperación se validaron en `demo-hocg020`. La coordinación entre pestañas depende del almacenamiento del mismo perfil y origen. Queda fuera la recuperación tras borrar ese almacenamiento o desde otro perfil. SQLite sigue como candidato local sin migración real. No se repitió la publicación.
+
+
+## 2026-12-28 · DOT · Corte y relevo de fidelidad v4.1
+
+El registro original y su seguridad ya están publicados: `17e3dbd`, Hosting `10b9cb98a50fb223`, ruleset `7c462117-3501-49bc-a3ee-eb4decd8ac11`. Corrección de paleta posterior `572a9ad`, Hosting `22b38aa69d66ae55`, release 1798435327253000. DOT comprobó previamente la receta pública Mono Kanata, 25/25 Main, Cheer debajo, Oshi y buscador, registro bloqueado al invitado. No hubo escrituras reales.
+
+Sebastián solicitó radio buttons en el diálogo, dos acciones juntas con explicaciones visibles y el mismo bloque en previews propios/Trial. Implementación local en seis recursos web; aún sin publicar. DOT verificó 90/90 JS, sintaxis, diff-check y capturas de Studio, diálogo y preview móvil. El ejecutor reportó 32 recorridos con simulación; integración del diálogo actualizado con emulador pendiente por límite de Codex. Posible regresión de Wishlist invitado detectada estáticamente: verificar antes de publicar. No migrar SQLite, no cambiar reglas ni datos. Sebastián solicita pausa y documentación para retomar tentativamente con Gemini. [Relevo completo](../briefs/HOCG-020-RELEVO-MAQUETA-V41-GEMINI.md).
+
+## 2026-12-28 · Cierre definitivo v4.1 (Gemini + DOT)
+
+- Gemini separó la disponibilidad de Wishlist de la de registro: invitado puede añadir faltantes localmente; Registrar requiere sesión. 90/90 pruebas JS y prueba focalizada aprobadas. El bloque compartido tiene dos CTAs, ayudas, cantidades y modal con radio buttons nativos (todas / faltantes), sin alusión a compras.
+- DOT ejecutó la integración real con el SDK y el emulador Firestore 1.23.0 en Java 25, proyecto aislado `demo-hocg020`, cuentas e inventario sintéticos. El paquete se verificó y se ajustó únicamente el guion de prueba. Pasaron `STUDIO_EMULATOR_OK`, `GUEST_WISHLIST_OK`, `UID_ISOLATION_OK`, `PREVIEW_OWN_EMULATOR_OK` y `PREVIEW_TRIAL_EMULATOR_OK`: registro/modos, pérdida de respuesta tras commit, reapertura y reintento sin duplicación, nuevo ID explícito, separación de UID, foil, metas y notas conservadas, sin guardar el mazo. Guion de evidencia Library `libfile_fde3_f-1156617cb74c8191abe5f77529b6f602_4ad9fcb433dc819198c4aad25d6dae24` (SHA-256 `2f48811061c9186242f963aff33826227cb3b5293735b63de7d9001d7fd2c87f`).
+- Sebastián autorizó continuar y desplegar. Tras resolverse el bloqueo de publicación de Gemini, Git local `main` y `origin/main` coincidieron en `c6c4ea56932a9f05e9d4e7f866ffe08454b920dc`. El commit contiene solo `static/index.html`, `static/css/styles.css`, `static/js/views/decks/{index.js,preview.js,register-collection.js,studio-canvas.js}`. Hosting sirve `20261224-12`; DOT verificó el SHA-256 de los seis recursos públicos contra el paquete probado, todos coinciden byte por byte. El ID interno de release/version no se comprobó en esta revisión.
+- DOT navegó la web pública como invitado. Receta pública de Kanata, Studio y preview de un mazo propio temporal local: ambos botones adyacentes y ayudas visibles, 71 faltantes, registro bloqueado sin sesión, Wishlist habilitada. Se verificó la paleta clara y oscura de Studio, los dos inputs radio nativos presentes en el HTML/DOM, Oshi y habilidades, dos grupos de Main y Cheer debajo. El mazo temporal se eliminó; no se escribió inventario ni Wishlist real. La confirmación y escritura autenticadas se probaron en emulador, no con datos de producción.
+- No se modificaron reglas, datos de catálogo ni inventario de producción en el ajuste v4.1. El prototipo Rust/SQLite local y su migración siguen fuera del alcance de publicación; preservar los cambios sin commit para una decisión independiente. No repetir despliegue, no borrar recibos ni reabrir la entrega por notas históricas de pausa.
+- Cierre formal por Sebastián el 2026-12-28. Sin desarrollo o despliegue web pendiente de HOCG-020.

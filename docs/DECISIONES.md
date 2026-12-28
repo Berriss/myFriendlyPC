@@ -74,6 +74,50 @@ El piloto queda aislado del catálogo y de la aplicación. Comprobar por separad
 2. **Proxy web en cuenta propia de Cloudflare Workers (1A):** se opta por desplegar el proxy permanente de Deck Log en una cuenta gratuita propia del propietario para mantener Firebase en plan **Spark** (etapa **G5**, una vez creada la cuenta). Mientras tanto, **G4** integra la vista previa y «Simplificar rarezas» en *Mis Mazos* operando de extremo a extremo en modo local (`/api/import/decklog`) y dejando la web lista sobre `window.HOLOLIVE_DECKLOG_PROXY_URL` con respaldo manual de JSON normalizado / Lista.
 3. **Commit documental limpio (3):** antes de comenzar la implementación de **G4**, se autoriza a «Desarrollador Hololive» a commitear y subir en `origin/main` los documentos acumulados de planificación (`COORDINACION_AGENTES.md` y `docs/`).
 
+## DEC-015
+
+**2026-12-19 · [G5 v1.1](briefs/HOCG-006B-G5-worker-permanente.md) aprobada.** El propietario aprueba ambos orígenes exactos de Hosting, cinco consultas por usuario en 60 segundos con Durable Objects SQLite y el mismo servicio para el editor Admin. Autoriza el despliegue permanente en Cloudflare Free. Desarrollador Hololive publica el Worker y Hosting según DEC-007 con pruebas de humo. Codex Planificador revisa la entrega.
+
+## DEC-016
+
+**2026-12-19 · Infraestructura G5 validada y prioridad de la colección.** El propietario da por validada la infraestructura de G5 tras importar 3WACT con Google y medir 4 y 2 ms de CPU. Al elegir entre ediciones del mismo número, arte y rareza, priorizar las copias que ya posee el jugador. Se solicita preparar el [brief G6](briefs/HOCG-006B-G6-simplificacion.md). La implementación queda pendiente de aprobación.
+
+## DEC-017
+
+**2026-12-19 · [G6 v1.0](briefs/HOCG-006B-G6-simplificacion.md) aprobado.** El propietario encarga la implementación a «Desarrollador Hololive» y la revisión a Codex Planificador. Rige DEC-007 con publicación limitada a Hosting.
+
+## DEC-018
+
+**2026-12-19 · [HOCG-010 v1.1](briefs/HOCG-010-importador-ux.md) aprobado.** El propietario aprueba el rediseño con un texto más descriptivo para el botón de apertura. Codex Planificador elige «Abrir en el editor de mazos». Aplicar DEC-007 para Hosting.
+
+## DEC-019
+
+2026-12-19 · El propietario aprueba [HOCG-011A](briefs/HOCG-011-detalle.md) y solicita una maqueta de B. Revisar el informe y la reversión antes de publicar datos. B queda pendiente de aprobación.
+
+## DEC-020
+
+2026-12-19 · El propietario aprueba publicar HOCG-011A en Firebase según la revisión y ejecutar HOCG-011B según la maqueta con «Baton Pass». Aplicar DEC-007 y verificar datos y ficha en producción.
+
+## DEC-021
+
+**2026-12-23 UTC · HOCG-016 · Cierre del exportador de Colección.** El propietario aprobó la opción A con cantidad destacada, etiqueta de rareza y márgenes corregidos, autorizó la publicación y posteriormente dio por cerrada esta entrega. [Revisión final](revisiones/exportar-coleccion-cantidad-rareza.md), Hosting `9177aa3` (`20261223-1`); conservar seis columnas A4 y paginación compacta. Sin intervención en Firestore, catálogo, inventario, Wishlist o importador. No se autoriza ningún desarrollo nuevo por este cierre.
+
+## DEC-022
+
+**2026-12-24 UTC · HOCG-017 · Cierre del comparador y Studio.** Sebastián aprobó la maqueta y el desarrollo, autorizó publicar únicamente en Hosting a través de Gemini en Antigravity y, después de la revisión independiente de DOT, dio explícitamente por cerrado el desarrollo. Se conserva la comparación desde galería y la barra compacta con todas las acciones existentes. [Revisión final](revisiones/HOCG-017-comparar-y-studio.md), commit `1b21c16`, versión web `20261223-2`, 110 pruebas previas. Sin modificaciones de Firestore, catálogo, importador ni datos reales. Este cierre no autoriza desarrollos adicionales.
+
+## DEC-023
+
+**2026-12-24 UTC · HOCG-017 · Cierre del ajuste complementario de exportación.** El propietario aprobó priorizar Exportar PDF directamente en Mis Mazos y vista previa, relegar JSON a Más acciones, publicar únicamente Hosting con Gemini y, tras la revisión independiente de DOT, dio por cerrado el ajuste. Commit `0396bdf`, Hosting `20261224-4`; 83 pruebas JavaScript y revisión local y pública. Se preservan las decisiones de [DEC-022](#dec-022). Sin cambios de Firestore ni datos reales; no quedan desarrollos ni despliegues pendientes de esta entrega. [Revisión técnica](revisiones/HOCG-017-comparar-y-studio.md).
+
+## DEC-024
+
+**2026-12-28 · HOCG-020 · Pausa del ajuste complementario.** El propietario aprobó v4.1 y autorizó el registro original, incluida la regla específica de comprobantes privados inmutables por usuario y Hosting; publicados y verificados por separado. Luego solicitó corregir el select a radio buttons, agrupar las acciones con sus explicaciones visibles y reutilizarlas en preview de mazos. Ante el límite de Codex pidió revisión DOT y dejar el estado en archivos MD para retomar tentativamente con Gemini. Mantener el candidato local sin publicar hasta completar pruebas y recibir nueva autorización. [Relevo](briefs/HOCG-020-RELEVO-MAQUETA-V41-GEMINI.md).
+
+## DEC-025
+
+**2026-12-28 · Cierre HOCG-018, HOCG-019 y HOCG-020 (web).** Sebastián solicita cerrar formalmente los últimos desarrollos y actualizar la documentación. HOCG-018 ya estaba cerrada; HOCG-019 se publicó en `4b7ac3b` y pasó la revisión independiente DOT. HOCG-020 reanudó el relevo de [DEC-024](#dec-024) con Gemini, quien corrigió Wishlist para invitados; DOT validó el registro en el emulador aislado y la versión pública. Publicación complementaria de seis recursos web: `c6c4ea56932a9f05e9d4e7f866ffe08454b920dc`, web `20261224-12`, Hosting únicamente. Se conservan las dos opciones mediante radio buttons, CTAs juntos con ayudas, previews propia/Trial, Oshi amplia, Principal Holomems/Soporte, Cheer debajo y buscador a la derecha. No se vuelven a desplegar reglas ni se migra SQLite; no se modifican datos reales. [Revisión HOCG-020](revisiones/HOCG-020-studio.md). Este cierre no autoriza trabajo adicional.
+
 ## Próximas entradas
 
 Incluir fecha, identificador de decisión, iniciativa y versión del brief si corresponde, acuerdo explícito, motivo y consecuencias. Si cambia un acuerdo, enlazar la decisión anterior para conservar el historial.

@@ -38,4 +38,8 @@ Margen mínimo visible medido: 4,83 mm antes, 9,91 mm después (100 dpi, margen 
 - Evidencia pública: `/tmp/hocg-collection-compact.5QAED4/public.log` `/tmp/hocg-collection-compact.5QAED4/public-holomem-1280-light.pdf` `/tmp/hocg-collection-compact.5QAED4/public-partial-393-dark.pdf` `/tmp/hocg-collection-compact.5QAED4/public-wishlist-393-dark.pdf` `/tmp/hocg-collection-compact.5QAED4/public-selector-393-dark.png`.
 - Base SQLite real con SHA-256 idéntico al inicio. Los demás documentos locales pendientes se preservaron.
 
-**Estado técnico del ejecutor:** publicación y prueba de humo aprobadas. Pendiente de revisión independiente DOT.
+**Estado técnico del ejecutor:** publicación y prueba de humo aprobadas.
+
+## Revisión independiente DOT
+
+2026-12-22, 03:20 UTC. Navegador cloud como invitado con una impresión preexistente, AZKi SEC: confirmó `20261222-2` servido, contador `1 impresión · 1 copia`; vista previa hBP07-006 (SEC) ×1, miniatura real de 200 px, seis columnas calculadas y títulos AZKi/SEC al cambiar a holomem y rareza. No se alteró inventario. Inspección independiente de los PDF de prueba del ejecutor con Poppler: páginas físicas antes/publicadas Edición 5/4, Holomem 5/3, Rareza 5/3, Holomem+rareza 8/7; A4 595×842 pt; extracción del PDF por holomem confirma hBP06-084 bajo Hakui Koyori, La+ Darkness, FUWAMOCO y grupos Soporte normal/limitado y Cheer. No se repitió la generación de un PDF de 57 impresiones en el navegador invitado independiente, que solo tenía una; los PDF múltiples fueron generados por el ejecutor. Sin nuevo despliegue ni cambios de datos.
