@@ -267,7 +267,6 @@ function bindGlobalEvents() {
       "deck-compare-picker-modal",
       "simulator-deck-picker-modal",
       "preset-mulligan-modal",
-      "trade-editor-modal",
       "trade-delete-modal",
       "wishlist-add-modal",
     ].forEach((id) => {

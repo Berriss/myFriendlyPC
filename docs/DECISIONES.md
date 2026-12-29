@@ -118,6 +118,10 @@ El piloto queda aislado del catálogo y de la aplicación. Comprobar por separad
 
 **2026-12-28 · Cierre HOCG-018, HOCG-019 y HOCG-020 (web).** Sebastián solicita cerrar formalmente los últimos desarrollos y actualizar la documentación. HOCG-018 ya estaba cerrada; HOCG-019 se publicó en `4b7ac3b` y pasó la revisión independiente DOT. HOCG-020 reanudó el relevo de [DEC-024](#dec-024) con Gemini, quien corrigió Wishlist para invitados; DOT validó el registro en el emulador aislado y la versión pública. Publicación complementaria de seis recursos web: `c6c4ea56932a9f05e9d4e7f866ffe08454b920dc`, web `20261224-12`, Hosting únicamente. Se conservan las dos opciones mediante radio buttons, CTAs juntos con ayudas, previews propia/Trial, Oshi amplia, Principal Holomems/Soporte, Cheer debajo y buscador a la derecha. No se vuelven a desplegar reglas ni se migra SQLite; no se modifican datos reales. [Revisión HOCG-020](revisiones/HOCG-020-studio.md). Este cierre no autoriza trabajo adicional.
 
+## DEC-026
+
+**2026-12-29 · HOCG-022 · Órbita v1, decisión de Sebastián vía DOT.** Aprobada la combinación de Galería (A) para exploración en Catálogo, Colección, Wishlist y Mazos y Registro (B) para Trading y cuadre de cantidades. B como alternativa de lista donde corresponda, respetando la preferencia existente. Simulador y Auditoría conservan sus flujos especializados. Se aprueban las mejoras de accesibilidad, retorno, nombres y jerarquía sustentadas en el [sondeo y plan por lotes](ux/HOCG-022/README.md). Mantener acciones, navegación de HOCG-021, geometría de Studio y contraste Wishlist. La maqueta no autoriza retirar funciones. Desarrollo local por etapas con evidencia antes de avanzar. Se suspende la publicación de esta iniciativa bajo DEC-007 hasta autorización explícita. Sin datos reales, backend, Firestore, reglas, catálogo de datos ni migraciones.
+
 ## Próximas entradas
 
 Incluir fecha, identificador de decisión, iniciativa y versión del brief si corresponde, acuerdo explícito, motivo y consecuencias. Si cambia un acuerdo, enlazar la decisión anterior para conservar el historial.

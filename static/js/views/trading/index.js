@@ -289,8 +289,8 @@ export function renderTradesList() {
           <button id="empty-trade-swap-btn" class="tonal-btn" type="button">⇄ Registrar Intercambio</button>
         </div>
       </div>`;
-    document.getElementById("empty-trade-buy-btn")?.addEventListener("click", () => openTradeEditor(null, "buy"));
-    document.getElementById("empty-trade-swap-btn")?.addEventListener("click", () => openTradeEditor(null, "trade"));
+    document.getElementById("empty-trade-buy-btn")?.addEventListener("click", event => openTradeEditor(null, "buy", null, event.currentTarget));
+    document.getElementById("empty-trade-swap-btn")?.addEventListener("click", event => openTradeEditor(null, "trade", null, event.currentTarget));
     return;
   }
 
@@ -388,7 +388,7 @@ export function renderTradesList() {
     btn.addEventListener("click", () => {
       const id = btn.getAttribute("data-edit-trade");
       const found = state.trading.items.find((x) => String(x.id) === String(id));
-      if (found) openTradeEditor(found);
+      if (found) openTradeEditor(found, found.type, null, btn);
     });
   });
 
@@ -423,9 +423,9 @@ export function bindTradingEvents() {
 
   document.getElementById("trades-signin-btn")?.addEventListener("click", triggerGoogleSignIn);
 
-  document.getElementById("new-trade-buy-btn")?.addEventListener("click", () => openTradeEditor(null, "buy"));
-  document.getElementById("new-trade-sell-btn")?.addEventListener("click", () => openTradeEditor(null, "sell"));
-  document.getElementById("new-trade-swap-btn")?.addEventListener("click", () => openTradeEditor(null, "trade"));
+  document.getElementById("new-trade-buy-btn")?.addEventListener("click", event => openTradeEditor(null, "buy", null, event.currentTarget));
+  document.getElementById("new-trade-sell-btn")?.addEventListener("click", event => openTradeEditor(null, "sell", null, event.currentTarget));
+  document.getElementById("new-trade-swap-btn")?.addEventListener("click", event => openTradeEditor(null, "trade", null, event.currentTarget));
   document.getElementById("export-trades-btn")?.addEventListener("click", exportTradesJson);
 
   document.querySelectorAll("#trading-basis-switch [data-trade-basis]").forEach((btn) => {

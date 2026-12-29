@@ -333,12 +333,14 @@ export function bindCollectionExportEvents() {
     renderList();
     renderPreview();
     updateControls();
+    if (el("select-visible").disabled) el("count").focus({ preventScroll: true });
   });
   el("clear-selection").addEventListener("click", () => {
     session.selected.clear();
     renderList();
     renderPreview();
     updateControls();
+    if (el("clear-selection").disabled) el("count").focus({ preventScroll: true });
   });
   el("clear-filters").addEventListener("click", () => {
     clearFilters();

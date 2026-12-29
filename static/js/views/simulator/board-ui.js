@@ -827,7 +827,7 @@ export function renderSimulatorBoard(simState, { quickPicks = [] } = {}) {
         </div>
       </div>
       <div class="sim-toolbar-group sim-toolbar-key-group">
-        <button id="sim-toggle-key-drawer-btn" type="button" class="tonal-btn sim-key-toggle-btn ${simState.keyPiecesDrawerOpen ? "is-open" : ""}">
+        <button id="sim-toggle-key-drawer-btn" type="button" class="tonal-btn sim-key-toggle-btn ${simState.keyPiecesDrawerOpen ? "is-open" : ""}" aria-expanded="${simState.keyPiecesDrawerOpen ? "true" : "false"}">
           🎯 Piezas clave (${keyTargets.length}/3)
         </button>
       </div>

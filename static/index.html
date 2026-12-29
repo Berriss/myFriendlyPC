@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Hololive OCG Tracker — Colección &amp; Catálogo</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <link rel="stylesheet" href="/css/styles.css?v=20261228-1" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261229-3" />
 </head>
 <body>
   <div class="app-shell">
@@ -105,7 +105,7 @@
             <button id="currency-usd" class="seg-btn active" type="button">USD</button>
             <button id="currency-clp" class="seg-btn" type="button">CLP</button>
           </div>
-          <button id="export-btn-top" class="tonal-btn hide-sm" title="Abrir exportador de colección (JSON)">
+          <button id="export-btn-top" class="tonal-btn hide-sm" type="button" title="Exportar colección (PDF y respaldo JSON)">
             <svg viewBox="0 0 24 24" class="icon-sm"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
             <span>Respaldo</span>
           </button>
@@ -1364,6 +1364,7 @@
           <button id="sim-recipe-back" class="outlined-btn hidden" type="button">Volver a la receta</button>
         </nav>
         <div id="simulator-root" class="sim-root"></div>
+        <div id="sim-live-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
       </main>
 
       <!-- VIEW 4: TRADING (BUY / SELL / SWAP & WORTH ANALYTICS) -->
@@ -2443,7 +2444,7 @@
         <div class="collection-export-filters">
           <label>Organizar PDF<select id="collection-export-order"><option value="edition">Por edición</option><option value="holomem">Por holomem</option><option value="rarity">Por rareza</option><option value="holomem-rarity">Por holomem y luego rareza</option></select></label>
         </div>
-        <p id="collection-export-count" role="status"></p>
+        <p id="collection-export-count" role="status" tabindex="-1"></p>
         <button type="button" class="filled-btn collection-export-primary" id="collection-export-download" disabled>Imprimir / Guardar PDF</button>
         <p id="collection-export-status" role="status" aria-live="polite"></p>
         <button type="button" class="outlined-btn" id="collection-export-retry" hidden>Reintentar carga</button>
@@ -2526,7 +2527,7 @@
 
   <script src="/js/firebase-config.js?v=20261219-1"></script>
   <script src="/js/firebase-cloud.js?v=20261224-12"></script>
-  <script type="module" src="/js/main.js?v=20261228-1"></script>
+  <script type="module" src="/js/main.js?v=20261229-3"></script>
   <dialog id="studio-register-dialog" aria-labelledby="register-title">
     <h2 id="register-title">Registrar mazo en mi colección</h2>
     <p>Revisa las impresiones exactas y las cantidades. El mazo queda abierto.</p>

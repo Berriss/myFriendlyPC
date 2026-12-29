@@ -895,7 +895,19 @@ export function bindDecksEvents() {
     await saveCurrentDeck();
   });
 
-  document.getElementById("open-deck-import-btn")?.addEventListener("click", () => {
+  const importModal = document.getElementById("deck-import-modal");
+  const importButton = document.getElementById("open-deck-import-btn");
+  // All three tabs and global Escape hide this layer. A draft hides the gallery first.
+  if (importModal && importButton) {
+    new MutationObserver(records => {
+      // Global Escape may add "hidden" to an already hidden dialog.
+      const wasVisible = records.some(record => !record.oldValue?.split(/\s+/).includes("hidden"));
+      if (wasVisible && importModal.classList.contains("hidden") && importButton.getClientRects().length) {
+        importButton.focus({ preventScroll: true });
+      }
+    }).observe(importModal, { attributeOldValue: true, attributeFilter: ["class"] });
+  }
+  importButton?.addEventListener("click", () => {
     const ta = document.getElementById("deck-import-text");
     if (ta) ta.value = "";
     resetDeckLogImportModalState();

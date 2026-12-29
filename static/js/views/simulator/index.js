@@ -36,7 +36,123 @@ import {
 } from "./key-pieces.js";
 
 let simulatorEventsBound = false;
+let pickerTriggerEl = null;
+let suppressPickerRestore = false;
 const cardMetaCache = new Map();
+
+function focusElementIfVisible(el) {
+  if (!el || el.disabled || typeof el.focus !== "function") return false;
+  if (!el.getClientRects().length) return false;
+  el.focus({ preventScroll: true });
+  return document.activeElement === el;
+}
+
+function focusFirstAvailable(selectors, root = document) {
+  for (const sel of selectors) {
+    const el = root.querySelector(sel);
+    if (focusElementIfVisible(el)) return true;
+  }
+  return false;
+}
+
+function findByAttr(root, attr, value) {
+  if (!root || value === null || value === undefined) return null;
+  const target = String(value);
+  const items = root.querySelectorAll(`[${attr}]`);
+  for (const el of items) {
+    if (el.getAttribute(attr) === target) return el;
+  }
+  return null;
+}
+
+function focusPrimaryBoardAction() {
+  const root = document.getElementById("simulator-root");
+  if (!root) return false;
+  return focusFirstAvailable(
+    [
+      "#sim-keep-btn:not(:disabled)",
+      "#sim-mulligan-btn:not(:disabled)",
+      "#sim-draw-turn-btn:not(:disabled)",
+      "#sim-new-hand-btn:not(:disabled)",
+      "#sim-extra-draw-btn:not(:disabled)",
+      "#sim-change-deck-btn:not(:disabled)",
+      "#sim-open-picker-btn:not(:disabled)",
+    ],
+    root
+  );
+}
+
+function focusResolutionTrayEntry() {
+  const root = document.getElementById("simulator-root");
+  if (!root) return false;
+  return focusFirstAvailable(
+    [
+      "#sim-res-search-input:not(:disabled)",
+      ".sim-resolution-tray button:not(:disabled)",
+    ],
+    root
+  );
+}
+
+function announceSimulatorStatus(text) {
+  const el = document.getElementById("sim-live-status");
+  if (!el) return;
+  const msg = String(text || "").trim();
+  if (!msg) return;
+  if (el.textContent === msg) {
+    el.textContent = "";
+    requestAnimationFrame(() => {
+      if (document.getElementById("sim-live-status") === el) {
+        el.textContent = msg;
+      }
+    });
+  } else {
+    el.textContent = msg;
+  }
+}
+
+function describeHandAnnouncement(prefix, hs) {
+  if (!hs) return prefix;
+  const count = hs.hand?.length || 0;
+  const remaining = hs.deckRemaining?.length || 0;
+  if (hs.phase === "mulligan_decision") {
+    if (hs.mustMulligan) {
+      return hs.mustForcedMulligan
+        ? `${prefix} Mano de ${count} cartas sin ninguna Debut; corresponde aplicar mulligan forzado.`
+        : `${prefix} Mano de ${count} cartas sin ninguna Debut; corresponde aplicar mulligan.`;
+    }
+    return `${prefix} Mano de ${count} cartas con al menos una Debut. Puedes conservarla o aplicar mulligan.`;
+  }
+  if (hs.phase === "ready_for_turns") {
+    return `${prefix} Mano de ${count} cartas lista para robar Turno 1 (${remaining} en el mazo).`;
+  }
+  if (hs.currentTurn >= (hs.maxTurns || 3)) {
+    return `${prefix} Turno ${hs.currentTurn} completado. Mano de ${count} cartas y ${remaining} en el mazo.`;
+  }
+  if (hs.currentTurn > 0) {
+    return `${prefix} Turno ${hs.currentTurn}, mano de ${count} cartas y ${remaining} en el mazo.`;
+  }
+  return `${prefix} Mano de ${count} cartas lista para robar Turno 1 (${remaining} en el mazo).`;
+}
+
+function restorePickerTriggerFocus() {
+  if (suppressPickerRestore) {
+    suppressPickerRestore = false;
+    return;
+  }
+  const trigger = pickerTriggerEl;
+  pickerTriggerEl = null;
+  if (trigger && trigger.isConnected && focusElementIfVisible(trigger)) {
+    return;
+  }
+  const root = document.getElementById("simulator-root");
+  if (root && state.activeView === "simulator") {
+    focusFirstAvailable(
+      ["#sim-change-deck-btn:not(:disabled)", "#sim-open-picker-btn:not(:disabled)"],
+      root
+    );
+  }
+}
 
 function getPresetOriginLabel(preset) {
   const tier = String(preset?.tier || "A");
@@ -247,11 +363,13 @@ async function enrichDeckCardMetadata(fullDeck) {
   };
 }
 
-async function activateDeckInSimulator(deckOrRef, mode = "user") {
+async function activateDeckInSimulator(deckOrRef, mode = "user", options = {}) {
+  const { focusAfter = false } = options;
   const resolvedMode = mode === "preset" ? "preset" : "user";
   state.simulator.isLoading = true;
   renderSimulator();
 
+  let loaded = false;
   try {
     const rawDeck = await resolveFullDeck(deckOrRef, resolvedMode);
     const fullDeck = await enrichDeckCardMetadata(rawDeck);
@@ -274,11 +392,24 @@ async function activateDeckInSimulator(deckOrRef, mode = "user") {
       state.simulator.analysis = null;
       state.simulator.handState = null;
     }
+    loaded = true;
   } catch (err) {
     showSnackbar(`Error al cargar el mazo en Simulador: ${err.message}`);
   } finally {
     state.simulator.isLoading = false;
     renderSimulator();
+    if (loaded) {
+      if (state.simulator.handState) {
+        announceSimulatorStatus(
+          describeHandAnnouncement("Mazo cargado.", state.simulator.handState)
+        );
+      } else {
+        announceSimulatorStatus("Mazo cargado con menos de 7 cartas en el Main Deck.");
+      }
+    }
+    if (focusAfter) {
+      focusPrimaryBoardAction();
+    }
   }
 }
 
@@ -297,6 +428,8 @@ function exitSimulatorToWelcome() {
   state.simulator.usedExpanded = false;
   resetSimulatorSession();
   renderSimulator();
+  focusElementIfVisible(document.getElementById("sim-open-picker-btn"));
+  announceSimulatorStatus("Volviste a la pantalla inicial del Simulador.");
 }
 
 /**
@@ -307,7 +440,7 @@ export async function openSimulatorWithDeck(deckOrRef, mode = "user") {
   state.simulator.initialized = true;
   state.simulator.isLoading = true;
   actions.switchView?.("simulator");
-  await activateDeckInSimulator(deckOrRef, mode);
+  await activateDeckInSimulator(deckOrRef, mode, { focusAfter: true });
 }
 
 /**
@@ -328,8 +461,16 @@ export async function initSimulatorView() {
   renderSimulator();
 }
 
-function closeSimulatorDeckPicker() {
-  document.getElementById("simulator-deck-picker-modal")?.classList.add("hidden");
+function closeSimulatorDeckPicker(options = {}) {
+  if (options.suppressRestore) {
+    suppressPickerRestore = true;
+  }
+  const modal = document.getElementById("simulator-deck-picker-modal");
+  if (!modal || modal.classList.contains("hidden")) {
+    if (options.suppressRestore) suppressPickerRestore = false;
+    return;
+  }
+  modal.classList.add("hidden");
 }
 
 function renderPickerGroup(title, entries, mode) {
@@ -408,9 +549,19 @@ function renderSimulatorPickerList() {
 /**
  * Abre el modal selector de mazo para el Simulador.
  */
-export async function openSimulatorDeckPicker() {
+export async function openSimulatorDeckPicker(triggerEl = null) {
   const modal = document.getElementById("simulator-deck-picker-modal");
   if (!modal) return;
+
+  const candidate =
+    triggerEl ||
+    (document.activeElement &&
+    document.activeElement !== document.body &&
+    !modal.contains(document.activeElement)
+      ? document.activeElement
+      : null);
+  pickerTriggerEl = candidate;
+  suppressPickerRestore = false;
 
   state.simulator.picker.sourceFilter = "all";
   state.simulator.picker.color = "";
@@ -436,7 +587,9 @@ export async function openSimulatorDeckPicker() {
     showSnackbar(`Error al cargar mazos: ${err.message}`);
   }
   renderSimulatorPickerList();
-  searchEl?.focus();
+  if (!modal.classList.contains("hidden")) {
+    searchEl?.focus({ preventScroll: true });
+  }
 }
 
 function handleActionMulligan() {
@@ -445,6 +598,18 @@ function handleActionMulligan() {
   state.simulator.handState = applyInteractiveMulligan(hs);
   finalizeOpeningIfReady();
   renderSimulator();
+  const next = state.simulator.handState;
+  const root = document.getElementById("simulator-root");
+  if (next?.phase === "mulligan_decision") {
+    if (!focusElementIfVisible(root?.querySelector("#sim-mulligan-btn"))) {
+      focusPrimaryBoardAction();
+    }
+  } else {
+    if (!focusElementIfVisible(root?.querySelector("#sim-draw-turn-btn"))) {
+      focusPrimaryBoardAction();
+    }
+  }
+  announceSimulatorStatus(describeHandAnnouncement("Mulligan aplicado.", next));
 }
 
 function handleActionKeep() {
@@ -453,6 +618,11 @@ function handleActionKeep() {
   state.simulator.handState = keepInteractiveHand(hs);
   finalizeOpeningIfReady();
   renderSimulator();
+  const root = document.getElementById("simulator-root");
+  if (!focusElementIfVisible(root?.querySelector("#sim-draw-turn-btn"))) {
+    focusPrimaryBoardAction();
+  }
+  announceSimulatorStatus(describeHandAnnouncement("Mano conservada.", state.simulator.handState));
 }
 
 function handleActionDrawTurn() {
@@ -467,6 +637,22 @@ function handleActionDrawTurn() {
   state.simulator.handState = drawInteractiveTurn(state.simulator.handState);
   recordTurnProgressIfReached();
   renderSimulator();
+  const next = state.simulator.handState;
+  const root = document.getElementById("simulator-root");
+  if (root) {
+    focusFirstAvailable(
+      [
+        "#sim-draw-turn-btn:not(:disabled)",
+        "#sim-new-hand-btn:not(:disabled)",
+        "#sim-extra-draw-btn:not(:disabled)",
+        "#sim-change-deck-btn:not(:disabled)",
+      ],
+      root
+    );
+  }
+  announceSimulatorStatus(
+    describeHandAnnouncement(`Turno ${next?.currentTurn || 1} robado.`, next)
+  );
 }
 
 function handleActionExtraDraw() {
@@ -478,6 +664,21 @@ function handleActionExtraDraw() {
   }
   state.simulator.handState = drawExtraInteractiveCard(state.simulator.handState);
   renderSimulator();
+  const next = state.simulator.handState;
+  const root = document.getElementById("simulator-root");
+  if (root) {
+    focusFirstAvailable(
+      [
+        "#sim-extra-draw-btn:not(:disabled)",
+        "#sim-new-hand-btn:not(:disabled)",
+        "#sim-draw-turn-btn:not(:disabled)",
+      ],
+      root
+    );
+  }
+  announceSimulatorStatus(
+    `Carta extra robada. Mano de ${next?.hand?.length || 0} cartas y ${next?.deckRemaining?.length || 0} en el mazo.`
+  );
 }
 
 function handleActionExtraSearch() {
@@ -489,6 +690,10 @@ function handleActionExtraSearch() {
   }
   state.simulator.handState = openExtraDeckSearch(state.simulator.handState);
   renderSimulator();
+  focusResolutionTrayEntry();
+  announceSimulatorStatus(
+    state.simulator.handState?.pendingAction?.message || "Búsqueda libre en el mazo abierta."
+  );
 }
 
 function handleActionUndo() {
@@ -496,6 +701,32 @@ function handleActionUndo() {
   if (!hs || !canUndoInteractive(hs)) return;
   state.simulator.handState = undoInteractiveStep(hs);
   renderSimulator();
+  const next = state.simulator.handState;
+  const root = document.getElementById("simulator-root");
+  if (root) {
+    if (next?.phase === "mulligan_decision") {
+      focusFirstAvailable(
+        [
+          "#sim-keep-btn:not(:disabled)",
+          "#sim-mulligan-btn:not(:disabled)",
+          "#sim-draw-turn-btn:not(:disabled)",
+          "#sim-new-hand-btn:not(:disabled)",
+        ],
+        root
+      );
+    } else if (!focusElementIfVisible(root.querySelector("#sim-undo-btn"))) {
+      focusFirstAvailable(
+        [
+          "#sim-keep-btn:not(:disabled)",
+          "#sim-mulligan-btn:not(:disabled)",
+          "#sim-draw-turn-btn:not(:disabled)",
+          "#sim-new-hand-btn:not(:disabled)",
+        ],
+        root
+      );
+    }
+  }
+  announceSimulatorStatus(describeHandAnnouncement("Acción deshecha.", next));
 }
 
 function handleActionNewHand() {
@@ -511,6 +742,11 @@ function handleActionNewHand() {
   }
   dealNewInteractiveHand();
   renderSimulator();
+  const root = document.getElementById("simulator-root");
+  if (!focusElementIfVisible(root?.querySelector("#sim-new-hand-btn"))) {
+    focusPrimaryBoardAction();
+  }
+  announceSimulatorStatus(describeHandAnnouncement("Nueva mano repartida.", state.simulator.handState));
 }
 
 function handleActionResetSession() {
@@ -518,11 +754,18 @@ function handleActionResetSession() {
   resetSimulatorSession();
   dealNewInteractiveHand();
   renderSimulator();
+  const root = document.getElementById("simulator-root");
+  if (!focusElementIfVisible(root?.querySelector("#sim-reset-session-btn"))) {
+    focusPrimaryBoardAction();
+  }
+  announceSimulatorStatus(
+    describeHandAnnouncement("Conteo de sesión reiniciado.", state.simulator.handState)
+  );
 }
 
 function toggleKeyTargetById(targetId) {
   const id = String(targetId || "");
-  if (!id) return;
+  if (!id) return false;
   const current = [...(state.simulator.keyTargets || [])];
   const idx = current.findIndex((t) => t.id === id);
   if (idx >= 0) {
@@ -530,13 +773,13 @@ function toggleKeyTargetById(targetId) {
   } else {
     if (current.length >= 3) {
       showSnackbar("Puedes seleccionar hasta 3 Piezas Clave a la vez.");
-      return;
+      return false;
     }
     const { cards, groups } = buildEligibleKeyPieces(state.simulator.expandedCards || []);
     const found =
       groups.find((g) => g.id === id) ||
       cards.find((c) => c.id === id);
-    if (!found) return;
+    if (!found) return false;
     current.push({
       id: found.id,
       kind: found.kind,
@@ -548,6 +791,7 @@ function toggleKeyTargetById(targetId) {
   state.simulator.keyTargets = current;
   recalculateDeckAnalysis();
   renderSimulator();
+  return true;
 }
 
 function filterKeyDrawerGridInPlace(query) {
@@ -615,8 +859,10 @@ export function bindSimulatorEvents() {
       exitSimulatorToWelcome();
       return;
     }
-    if (e.target.closest("#sim-open-picker-btn") || e.target.closest("#sim-change-deck-btn")) {
-      openSimulatorDeckPicker();
+    const pickerTrigger =
+      e.target.closest("#sim-open-picker-btn") || e.target.closest("#sim-change-deck-btn");
+    if (pickerTrigger) {
+      openSimulatorDeckPicker(pickerTrigger);
       return;
     }
     if (e.target.closest("#sim-reset-session-btn")) {
@@ -654,6 +900,7 @@ export function bindSimulatorEvents() {
     if (e.target.closest("#sim-toggle-used-btn")) {
       state.simulator.usedExpanded = !state.simulator.usedExpanded;
       renderSimulator();
+      focusElementIfVisible(root.querySelector("#sim-toggle-used-btn"));
       return;
     }
 
@@ -665,6 +912,7 @@ export function bindSimulatorEvents() {
         state.simulator.turnOrder = nextOrder;
         recalculateDeckAnalysis();
         renderSimulator();
+        focusElementIfVisible(findByAttr(root, "data-sim-turn-order", nextOrder));
       }
       return;
     }
@@ -676,6 +924,7 @@ export function bindSimulatorEvents() {
         state.simulator.simMode = nextMode;
         recalculateDeckAnalysis();
         renderSimulator();
+        focusElementIfVisible(findByAttr(root, "data-sim-mode", nextMode));
       }
       return;
     }
@@ -684,25 +933,49 @@ export function bindSimulatorEvents() {
     if (e.target.closest("#sim-toggle-key-drawer-btn")) {
       state.simulator.keyPiecesDrawerOpen = !state.simulator.keyPiecesDrawerOpen;
       renderSimulator();
+      focusElementIfVisible(root.querySelector("#sim-toggle-key-drawer-btn"));
       return;
     }
     if (e.target.closest("#sim-close-key-drawer-btn")) {
       state.simulator.keyPiecesDrawerOpen = false;
       renderSimulator();
+      focusElementIfVisible(root.querySelector("#sim-toggle-key-drawer-btn"));
       return;
     }
     if (e.target.closest("#sim-clear-keys-btn")) {
       state.simulator.keyTargets = [];
       recalculateDeckAnalysis();
       renderSimulator();
+      focusFirstAvailable(["#sim-key-search-input:not(:disabled)", "#sim-close-key-drawer-btn:not(:disabled)", "#sim-toggle-key-drawer-btn:not(:disabled)"], root);
       return;
     }
-    const toggleKeyBtn = e.target.closest("[data-sim-toggle-key]") || e.target.closest("[data-sim-remove-key]");
+    const toggleKeyBtn = e.target.closest("[data-sim-toggle-key]");
     if (toggleKeyBtn) {
-      const id =
-        toggleKeyBtn.getAttribute("data-sim-toggle-key") ||
-        toggleKeyBtn.getAttribute("data-sim-remove-key");
-      toggleKeyTargetById(id);
+      const id = toggleKeyBtn.getAttribute("data-sim-toggle-key");
+      const changed = toggleKeyTargetById(id);
+      if (changed) {
+        const nextBtn = findByAttr(root, "data-sim-toggle-key", id);
+        if (!focusElementIfVisible(nextBtn)) {
+          focusFirstAvailable(
+            ["#sim-close-key-drawer-btn:not(:disabled)", "#sim-toggle-key-drawer-btn:not(:disabled)"],
+            root
+          );
+        }
+      }
+      return;
+    }
+    const removeKeyBtn = e.target.closest("[data-sim-remove-key]");
+    if (removeKeyBtn) {
+      const allRemovers = Array.from(root.querySelectorAll("[data-sim-remove-key]"));
+      const prevIdx = allRemovers.indexOf(removeKeyBtn);
+      const id = removeKeyBtn.getAttribute("data-sim-remove-key");
+      if (toggleKeyTargetById(id)) {
+        const remaining = Array.from(root.querySelectorAll("[data-sim-remove-key]"));
+        const nextRemover = remaining[Math.min(Math.max(prevIdx, 0), remaining.length - 1)];
+        if (!focusElementIfVisible(nextRemover)) {
+          focusElementIfVisible(root.querySelector("#sim-toggle-key-drawer-btn"));
+        }
+      }
       return;
     }
 
@@ -712,6 +985,23 @@ export function bindSimulatorEvents() {
       const uid = returnUidBtn.getAttribute("data-sim-return-uid");
       state.simulator.handState = resolveReturnToBottomCard(state.simulator.handState, uid);
       renderSimulator();
+      const next = state.simulator.handState;
+      if (next?.pendingAction) {
+        focusResolutionTrayEntry();
+      } else {
+        focusFirstAvailable(
+          [
+            "#sim-draw-turn-btn:not(:disabled)",
+            "#sim-new-hand-btn:not(:disabled)",
+            "#sim-keep-btn:not(:disabled)",
+            "#sim-mulligan-btn:not(:disabled)",
+          ],
+          root
+        );
+      }
+      announceSimulatorStatus(
+        next?.pendingAction?.message || next?.lastLog || "Carta devuelta al fondo del mazo."
+      );
       return;
     }
 
@@ -720,11 +1010,18 @@ export function bindSimulatorEvents() {
       const uid = selectUidBtn.getAttribute("data-sim-select-uid");
       state.simulator.handState = selectInteractiveCard(state.simulator.handState, uid);
       renderSimulator();
+      if (!focusElementIfVisible(findByAttr(root, "data-sim-select-uid", uid))) {
+        focusPrimaryBoardAction();
+      }
       return;
     }
     if (e.target.closest("[data-sim-deselect-card]")) {
+      const prevUid = state.simulator.handState?.selectedCardUid;
       state.simulator.handState = selectInteractiveCard(state.simulator.handState, null);
       renderSimulator();
+      if (!focusElementIfVisible(findByAttr(root, "data-sim-select-uid", prevUid))) {
+        focusPrimaryBoardAction();
+      }
       return;
     }
 
@@ -738,6 +1035,24 @@ export function bindSimulatorEvents() {
       );
       finalizeOpeningIfReady();
       renderSimulator();
+      const next = state.simulator.handState;
+      if (next?.pendingAction) {
+        focusResolutionTrayEntry();
+      } else {
+        focusFirstAvailable(
+          [
+            "#sim-draw-turn-btn:not(:disabled)",
+            "#sim-new-hand-btn:not(:disabled)",
+            "#sim-extra-draw-btn:not(:disabled)",
+            "#sim-keep-btn:not(:disabled)",
+            "#sim-mulligan-btn:not(:disabled)",
+          ],
+          root
+        );
+      }
+      announceSimulatorStatus(
+        next?.pendingAction?.message || next?.lastLog || "Efecto de soporte resuelto."
+      );
       return;
     }
 
@@ -747,6 +1062,18 @@ export function bindSimulatorEvents() {
       state.simulator.handState = playCardToUsedPile(state.simulator.handState, uid);
       finalizeOpeningIfReady();
       renderSimulator();
+      focusFirstAvailable(
+        [
+          "[data-sim-select-uid]:not(:disabled)",
+          "#sim-toggle-used-btn:not(:disabled)",
+          "#sim-draw-turn-btn:not(:disabled)",
+          "#sim-new-hand-btn:not(:disabled)",
+        ],
+        root
+      );
+      announceSimulatorStatus(
+        state.simulator.handState?.lastLog || "Carta bajada a Usadas / En mesa."
+      );
       return;
     }
 
@@ -755,12 +1082,39 @@ export function bindSimulatorEvents() {
       const uid = toggleCandidateBtn.getAttribute("data-sim-toggle-candidate");
       state.simulator.handState = togglePendingCandidate(state.simulator.handState, uid);
       renderSimulator();
+      if (!focusElementIfVisible(findByAttr(root, "data-sim-toggle-candidate", uid))) {
+        focusFirstAvailable(
+          [
+            "#sim-confirm-pending-btn:not(:disabled)",
+            ".sim-resolution-tray [data-sim-toggle-candidate]:not(:disabled)",
+            ".sim-resolution-tray button:not(:disabled)",
+          ],
+          root
+        );
+      }
       return;
     }
 
     if (e.target.closest("#sim-confirm-pending-btn")) {
       state.simulator.handState = confirmPendingAction(state.simulator.handState);
       renderSimulator();
+      const next = state.simulator.handState;
+      if (next?.pendingAction) {
+        focusResolutionTrayEntry();
+      } else {
+        focusFirstAvailable(
+          [
+            "#sim-draw-turn-btn:not(:disabled)",
+            "#sim-new-hand-btn:not(:disabled)",
+            "#sim-keep-btn:not(:disabled)",
+            "#sim-mulligan-btn:not(:disabled)",
+          ],
+          root
+        );
+      }
+      announceSimulatorStatus(
+        next?.pendingAction?.message || next?.lastLog || "Selección confirmada."
+      );
       return;
     }
     if (e.target.closest("#sim-skip-pending-btn")) {
@@ -778,12 +1132,37 @@ export function bindSimulatorEvents() {
           },
         });
         renderSimulator();
+        const next = state.simulator.handState;
+        if (next?.pendingAction) {
+          focusResolutionTrayEntry();
+        } else {
+          focusFirstAvailable(
+            [
+              "#sim-draw-turn-btn:not(:disabled)",
+              "#sim-new-hand-btn:not(:disabled)",
+              "#sim-keep-btn:not(:disabled)",
+              "#sim-mulligan-btn:not(:disabled)",
+            ],
+            root
+          );
+        }
+        announceSimulatorStatus(next?.lastLog || "Búsqueda omitida.");
       }
       return;
     }
     if (e.target.closest("#sim-cancel-pending-btn")) {
       state.simulator.handState = cancelPendingAction(state.simulator.handState);
       renderSimulator();
+      focusFirstAvailable(
+        [
+          "#sim-draw-turn-btn:not(:disabled)",
+          "#sim-new-hand-btn:not(:disabled)",
+          "#sim-keep-btn:not(:disabled)",
+          "#sim-mulligan-btn:not(:disabled)",
+        ],
+        root
+      );
+      announceSimulatorStatus(state.simulator.handState?.lastLog || "Acción cancelada.");
       return;
     }
 
@@ -791,7 +1170,7 @@ export function bindSimulatorEvents() {
     if (quickBtn) {
       const mode = quickBtn.getAttribute("data-sim-quick-pick-mode") === "preset" ? "preset" : "user";
       const id = quickBtn.getAttribute("data-sim-quick-pick-id") || "";
-      if (id) activateDeckInSimulator({ id }, mode);
+      if (id) activateDeckInSimulator({ id }, mode, { focusAfter: true });
       return;
     }
 
@@ -803,9 +1182,21 @@ export function bindSimulatorEvents() {
   });
 
   // Picker modal events
-  document.getElementById("sim-picker-close")?.addEventListener("click", closeSimulatorDeckPicker);
-  document.getElementById("sim-picker-cancel")?.addEventListener("click", closeSimulatorDeckPicker);
-  document.getElementById("simulator-deck-picker-modal")?.addEventListener("click", (e) => {
+  const pickerModal = document.getElementById("simulator-deck-picker-modal");
+  if (pickerModal) {
+    // Restaurar foco solo en transición real visible -> oculto (global Escape añade "hidden" incluso ya oculto).
+    new MutationObserver((records) => {
+      const wasVisible = records.some(
+        (record) => !record.oldValue?.split(/\s+/).includes("hidden")
+      );
+      if (wasVisible && pickerModal.classList.contains("hidden")) {
+        restorePickerTriggerFocus();
+      }
+    }).observe(pickerModal, { attributeOldValue: true, attributeFilter: ["class"] });
+  }
+  document.getElementById("sim-picker-close")?.addEventListener("click", () => closeSimulatorDeckPicker());
+  document.getElementById("sim-picker-cancel")?.addEventListener("click", () => closeSimulatorDeckPicker());
+  pickerModal?.addEventListener("click", (e) => {
     if (e.target.id === "simulator-deck-picker-modal") closeSimulatorDeckPicker();
   });
 
@@ -842,8 +1233,8 @@ export function bindSimulatorEvents() {
     const mode = row.getAttribute("data-sim-pick-mode") === "preset" ? "preset" : "user";
     const id = row.getAttribute("data-sim-pick-id") || "";
     if (!id) return;
-    closeSimulatorDeckPicker();
-    await activateDeckInSimulator({ id }, mode);
+    closeSimulatorDeckPicker({ suppressRestore: true });
+    await activateDeckInSimulator({ id }, mode, { focusAfter: true });
   });
 
   // Atajos de teclado Desktop cuando el Simulador está activo

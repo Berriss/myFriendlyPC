@@ -7,7 +7,7 @@ Este archivo sirve para pasar contexto entre sesiones de Codex y agentes de Gemi
 | OpenAI Codex | GPT-6 | Reconocimiento inicial del 16 de diciembre de 2026 |
 | OpenAI Codex · Planificador | GPT-6 | HOCG-006B · Piloto de Workers verificado · 18 de diciembre de 2026 |
 | OpenAI Codex · Desarrollador Hololive | GPT-6 | HOCG-006B · Piloto publicado en Git y Worker temporal probado y retirado · 18 de diciembre de 2026 |
-| Gemini en Antigravity | Gemini 4 (planificación y ejecución en Antigravity) | HOCG-013 · Importador por captura (`57ba382`, `905c55f`) publicado y verificado · 20 de diciembre de 2026 |
+| Gemini en Antigravity | Gemini (planificación y ejecución en Antigravity) | HOCG-021 · Navegación galería de Mazos (`8462690`) cerrada y relevo a Codex · 29 de diciembre de 2026 |
 
 ## Planificación compartida
 
@@ -347,3 +347,29 @@ El [relevo del importador por captura](docs/briefs/RELEVO_PILOTO_CAPTURAS_GEMINI
 - HOCG-019: `4b7ac3b`, Hosting `fa876bab2489a5cd`, web `20261224-8`. 115 pruebas; DOT confirmó regreso al listado con filtro, orden, desplazamiento y foco, y protección del borrador. [Revisión](docs/revisiones/HOCG-019-volver-a-mazos.md).
 - HOCG-020: Gemini retomó el relevo, corrigió Wishlist invitado y pasó 90/90 JS. DOT completó integración aislada en Firestore (Studio, ambas previews, reintento sin duplicar, UID aislados, inventario ficticio) y cotejó los seis recursos de la publicación `c6c4ea56932a9f05e9d4e7f866ffe08454b920dc` (`20261224-12`) contra los hashes probados. Publicación selectiva solo Hosting, sin nueva regla ni migración SQLite. DOT revisó en público las tres vistas, los CTAs, radio buttons en DOM, ambos temas y borró solo el mazo temporal de QA. [Cierre y límites](docs/revisiones/HOCG-020-studio.md).
 - Sebastián solicitó cerrar formalmente los últimos desarrollos; HOCG-018, 019 y 020 web quedan COMPLETADAS, sin despliegues pendientes. [DEC-025](docs/DECISIONES.md#dec-025). No retomar tareas anteriores ni el prototipo SQLite sin nueva instrucción.
+
+### 2026-12-29 · 00:50 (America/Santiago) · Gemini Planificador · Cierre de HOCG-021 y relevo a Codex
+
+- **Rama y commit de partida:** `main` en `8462690` (`origin/main` sincronizado; sin cambios previos sin commit).
+- **Objetivo y estado:** Registrar el cierre formal de **HOCG-021** (rediseño de navegación en la galería de Mazos) y dejar el repositorio listo para relevo a Codex Planificador. Estado: `COMPLETADO`.
+- **Alcance entregado en `8462690` (solo frontend, sin cambios en Rust, SQLite ni `firestore.rules`):**
+  - `static/index.html` (`?v=20261228-1`): encabezado unificado `.section-header-card.decks-gallery-hero-card` con las 3 acciones juntas arriba (`#open-deck-import-btn`, `#new-deck-btn`, `#gallery-compare-btn` como `.outlined-btn`) y las 2 pestañas primarias híbridas A + B integradas abajo (`#decks-tab-mine`, `#decks-tab-presets`) con ícono, badge numérico de alto contraste y descripción breve.
+  - `static/css/styles.css`: estilos calibrados en Light/Dark Mode, grilla 3-col en móvil (`< 900px`) para `.deck-start` y cabecera de pestañas sin solapamiento en `393×852`.
+  - `static/js/views/decks/index.js`: estado vacío guiado con botón `#decks-empty-browse-presets-btn` (*"Explorar Trial & Recomendados"*) enlazado a `setDecksGalleryTab("presets")`.
+  - Preservados intactos: `#decks-auth-banner`, buscadores, tarjetas, retorno de foco (`gallery-return.js`, `compare.js`, `presets.js`) y botón Admin `#new-deck-preset-btn`.
+- **Verificación y publicación:** Desarrollador Hololive ejecutó `node --check`, `node --test --test-isolation=none tests/*.test.mjs` (**90/90 pass**), desplegó solo Firebase Hosting (`https://hololive-ocg-tracker-sb.web.app`, `88` archivos en `static`) y verificó local + producción en `1440×900` y `393×852` (Light y Dark Mode, `0` errores consola/HTTP, `0px` overflow, modo invitado sin escrituras Firestore). Sebastián validó en producción y confirmó cierre OK.
+- **Siguiente paso:** Relevo limpio a Codex Planificador. No quedan despliegues ni desarrollos pendientes de `HOCG-021`.
+
+### 2026-12-29 · Planificador DOT · HOCG-022 · Decisión y primer lote
+
+- Base main 8462690. Preservar entradas previas de Gemini sin commit. [DEC-026](docs/DECISIONES.md#dec-026) y [estado por lote](docs/ux/HOCG-022/README.md).
+- Único ejecutor previsto Desarrollador Hololive. Empezar por [1A Trading](docs/ux/HOCG-022/01-trading.md). Planificador valida y mantiene el índice. No continuar con otros módulos antes de informar evidencia. Sin commit, push ni publicación.
+
+### 2026-12-29 · 02:22 (America/Santiago) · Gemini Planificador · HOCG-022 · Cierre validado de Fase 1 (1A + 1B.1 + 1B.2 + 1C)
+
+- **Base local:** `main` en `8462690`, preservando `1A` y `1B.1` validados previamente por DOT y sin publicar (`DEC-026`).
+- **Lotes completados y verificados de forma independiente:**
+  - **1B.2 (Simulador):** [brief](docs/ux/HOCG-022/02-simulador.md), [bitácora ejecutor](docs/ux/HOCG-022/qa-1b2/AVANCE.md) y [verificación independiente](docs/ux/HOCG-022/revision-serie/1b2-final.json) (`8/8` perfiles con `0` `BODY`, `8/8` negativos `Escape`, anunciador `#sim-live-status` `role="status"`).
+  - **1C (Etiquetas por carta y foco en exportador de Colección):** [brief](docs/ux/HOCG-022/03-controles-exportacion.md), [bitácora ejecutor](docs/ux/HOCG-022/qa-1c/AVANCE.md) y [verificación independiente](docs/ux/HOCG-022/revision-serie/1c-final.json) (`8/8` perfiles con `aria-label` contextual por carta, `title` corregido en `#export-btn-top`, foco en `#collection-export-count` y retorno `Escape` intacto).
+- **Suites en verde:** `90/90` pruebas JS, `19/19` pruebas Rust (`cargo test --offline`), `git diff --check` limpio, `0` escrituras y hashes de `1B.1` (`9f657963...`), `1B.2` (`4914f6a3...`) y `1C` (`9dd67f29...`, `2f7615d2...`) registrados en [docs/ux/HOCG-022/README.md](docs/ux/HOCG-022/README.md).
+- **Siguiente paso:** transición a **Fase 2 (Tokens CSS y primitivas semánticas «Órbita»)** y **Fase 3 (Cabecera desplegable + Catálogo A/B)** tras ajuste de modelos a `Neon (High)`. Sin commit, push ni despliegue.

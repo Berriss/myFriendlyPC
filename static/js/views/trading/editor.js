@@ -133,7 +133,55 @@ export function syncTradeEditorLayout() {
   syncTradeMobileSideTabs();
 }
 
-export function openTradeEditor(existingTrade = null, initialType = "buy", prefillCard = null) {
+let editorOrigin;
+let inertBackground = [];
+
+function showEditorLayer(origin) {
+  const layer = document.getElementById("trade-editor-modal");
+  if (!layer.classList.contains("hidden")) return;
+  editorOrigin = origin;
+  // The shared role=status contains only text. Keep validation announcements accessible.
+  inertBackground = [...document.body.children].filter(el =>
+    el instanceof HTMLElement && !el.contains(layer) && !el.inert && !el.matches("script, style, #snackbar[role=status]"));
+  for (const el of inertBackground) el.inert = true;
+  layer.classList.remove("hidden");
+  document.getElementById("trade-editor-close").focus({ preventScroll: true });
+}
+
+function closeTradeEditorModal() {
+  const layer = document.getElementById("trade-editor-modal");
+  if (layer.classList.contains("hidden")) return;
+  closeAllTradePickers();
+  layer.classList.add("hidden");
+  for (const el of inertBackground) el.inert = false;
+  inertBackground = [];
+  const target = editorOrigin?.getClientRects().length && !editorOrigin.disabled && editorOrigin !== document.body
+    ? editorOrigin : document.getElementById("new-trade-buy-btn");
+  editorOrigin = null;
+  target?.focus({ preventScroll: true });
+}
+
+function handleEditorKeys(event) {
+  if (event.defaultPrevented || event.isComposing || document.querySelector("dialog:modal")) return;
+  if (event.key === "Escape") {
+    event.preventDefault();
+    event.stopPropagation();
+    closeTradeEditorModal();
+    return;
+  }
+  if (event.key !== "Tab" || event.altKey || event.metaKey || event.ctrlKey) return;
+  const controls = [...event.currentTarget.querySelectorAll("button,input,select,textarea,a[href],[tabindex]")]
+    .filter(el => el.tabIndex >= 0 && !el.matches(":disabled") && !el.closest("[inert]") &&
+      el.getClientRects().length && getComputedStyle(el).visibility === "visible");
+  const first = controls[0];
+  const last = controls.at(-1);
+  if (document.activeElement === (event.shiftKey ? first : last)) {
+    event.preventDefault();
+    (event.shiftKey ? last : first).focus();
+  }
+}
+
+export function openTradeEditor(existingTrade = null, initialType = "buy", prefillCard = null, origin = document.activeElement) {
   const rate = Number(state.exchangeRate?.rateClpPerUsd || 1000);
   const curInput = existingTrade?.currencyInput || (state.currency === "CLP" ? "CLP" : "USD");
   const editorType = existingTrade?.type || initialType || "buy";
@@ -208,7 +256,7 @@ export function openTradeEditor(existingTrade = null, initialType = "buy", prefi
   renderTradeEditorSideItems("out");
   renderTradeEditorSideItems("in");
   renderTradeEditorLiveVerdict();
-  document.getElementById("trade-editor-modal")?.classList.remove("hidden");
+  showEditorLayer(origin);
   syncSearchClearButtons();
 }
 
@@ -447,7 +495,7 @@ async function submitTradeEditor() {
       method: ed.id ? "PUT" : "POST",
       body: JSON.stringify(payload),
     });
-    document.getElementById("trade-editor-modal")?.classList.add("hidden");
+    closeTradeEditorModal();
     state.trading.editor = null;
     closeAllTradePickers();
 
@@ -539,10 +587,7 @@ export function bindTradeEditorEvents({ onTradesMutated } = {}) {
   if (editorEventsBound) return;
   editorEventsBound = true;
 
-  const closeTradeEditorModal = () => {
-    closeAllTradePickers();
-    document.getElementById("trade-editor-modal")?.classList.add("hidden");
-  };
+  document.getElementById("trade-editor-modal").addEventListener("keydown", handleEditorKeys);
   document.getElementById("trade-editor-close")?.addEventListener("click", closeTradeEditorModal);
   document.getElementById("trade-editor-cancel-btn")?.addEventListener("click", closeTradeEditorModal);
   document.getElementById("trade-editor-modal")?.addEventListener("click", (e) => {

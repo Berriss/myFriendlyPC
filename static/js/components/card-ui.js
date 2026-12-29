@@ -10,15 +10,23 @@ import {
 } from "../core/formatters.js";
 import { runtime, state } from "../core/state.js";
 
+function cardAriaIdentity(c) {
+  const parts = [c?.name, c?.cardNumber, c?.rarity]
+    .map((v) => String(v || "").trim())
+    .filter(Boolean);
+  return escapeHtml(parts.join(" · ") || "carta");
+}
+
 export function renderCardWishControlHtml(c, { compact = false } = {}) {
   const wishQty = Math.max(1, Math.min(99, Number(c.wishlistTargetQty || 1)));
+  const cardLabel = cardAriaIdentity(c);
   if (!c.isWishlist) {
     return compact
-      ? `<button class="wish-toggle-btn wish-toggle-compact" data-wish-add="${c.productId}" type="button" title="Agregar a Wishlist">
+      ? `<button class="wish-toggle-btn wish-toggle-compact" data-wish-add="${c.productId}" type="button" title="Agregar a Wishlist" aria-label="Agregar a Wishlist: ${cardLabel}">
            ${wishHeartSvg(false)}
            <span>+ Wishlist</span>
          </button>`
-      : `<button class="wish-toggle-btn" data-wish-add="${c.productId}" type="button" title="Agregar a Wishlist">
+      : `<button class="wish-toggle-btn" data-wish-add="${c.productId}" type="button" title="Agregar a Wishlist" aria-label="Agregar a Wishlist: ${cardLabel}">
            ${wishHeartSvg(false)}
            <span>+ Wishlist</span>
          </button>`;
@@ -26,13 +34,15 @@ export function renderCardWishControlHtml(c, { compact = false } = {}) {
 
   const isRemoveStep = wishQty <= 1;
   const decLabel = isRemoveStep ? "Quitar de Wishlist" : "Restar de Wishlist";
+  const decAriaLabel = `${decLabel}: ${cardLabel}`;
+  const incAriaLabel = `Sumar a Wishlist: ${cardLabel}`;
 
   if (compact) {
     return `
       <div class="wish-stepper-compact" aria-label="Cantidad en Wishlist">
-        <button class="step-btn ${isRemoveStep ? "is-remove-step" : ""}" data-wish-delta="${c.productId}:-1" data-wish-current="${wishQty}" type="button" title="${decLabel}" aria-label="${decLabel}">−</button>
+        <button class="step-btn ${isRemoveStep ? "is-remove-step" : ""}" data-wish-delta="${c.productId}:-1" data-wish-current="${wishQty}" type="button" title="${decLabel}" aria-label="${decAriaLabel}">−</button>
         <span class="wish-compact-val" title="Cantidad en Wishlist">♥ ×${wishQty}</span>
-        <button class="step-btn plus" data-wish-delta="${c.productId}:1" data-wish-current="${wishQty}" type="button" ${wishQty >= 99 ? "disabled" : ""} aria-label="Sumar a Wishlist">+</button>
+        <button class="step-btn plus" data-wish-delta="${c.productId}:1" data-wish-current="${wishQty}" type="button" ${wishQty >= 99 ? "disabled" : ""} aria-label="${incAriaLabel}">+</button>
       </div>`;
   }
 
@@ -40,9 +50,9 @@ export function renderCardWishControlHtml(c, { compact = false } = {}) {
     <div class="stepper-box wish-stepper-box is-wishlisted" aria-label="Cantidad en Wishlist">
       <span class="stepper-label wish-stepper-label">${wishHeartSvg(true)}<span>Wishlist</span></span>
       <div class="stepper-controls">
-        <button class="step-btn ${isRemoveStep ? "is-remove-step" : ""}" data-wish-delta="${c.productId}:-1" data-wish-current="${wishQty}" type="button" title="${decLabel}" aria-label="${decLabel}">−</button>
+        <button class="step-btn ${isRemoveStep ? "is-remove-step" : ""}" data-wish-delta="${c.productId}:-1" data-wish-current="${wishQty}" type="button" title="${decLabel}" aria-label="${decAriaLabel}">−</button>
         <span class="step-qty" data-wish-qty="${c.productId}">×${wishQty}</span>
-        <button class="step-btn plus" data-wish-delta="${c.productId}:1" data-wish-current="${wishQty}" type="button" ${wishQty >= 99 ? "disabled" : ""} aria-label="Sumar a Wishlist">+</button>
+        <button class="step-btn plus" data-wish-delta="${c.productId}:1" data-wish-current="${wishQty}" type="button" ${wishQty >= 99 ? "disabled" : ""} aria-label="${incAriaLabel}">+</button>
       </div>
     </div>`;
 }
@@ -55,6 +65,8 @@ export function renderCardTile(c) {
   const displayPrice = c.marketPrice ?? c.foilMarketPrice;
   const subPrice = c.lowPrice !== null && c.lowPrice !== undefined ? `Low ${fmtMoney(c.lowPrice)}` : "";
   const statTag = c.hp ? `HP ${c.hp}` : c.life ? `Life ${c.life}` : "";
+  const cardLabel = cardAriaIdentity(c);
+  const favTitle = c.isFavorite ? "Quitar de favoritas" : "Marcar como favorita";
 
   return `
     <article class="card-tile ${isOwned ? "is-owned" : ""} ${c.isWishlist ? "is-wishlisted" : ""}" data-pid="${c.productId}">
@@ -72,7 +84,7 @@ export function renderCardTile(c) {
           ${c.isWishlist ? `<span class="pill-tag wish-pill" title="En Wishlist (×${wishQty})">♥ ×${wishQty}</span>` : ""}
         </div>
         <div class="badge-top-right">
-          <button class="mini-icon-btn ${c.isFavorite ? "fav-active" : ""}" data-toggle-fav="${c.productId}" title="${c.isFavorite ? "Quitar de favoritas" : "Marcar como favorita"}" aria-label="Favorita" type="button">★</button>
+          <button class="mini-icon-btn ${c.isFavorite ? "fav-active" : ""}" data-toggle-fav="${c.productId}" title="${favTitle}" aria-label="${favTitle}: ${cardLabel}" type="button">★</button>
         </div>
       </div>
       <div class="card-body">
@@ -95,9 +107,9 @@ export function renderCardTile(c) {
           <div class="stepper-box ${isOwned ? "owned-active" : ""}">
             <span class="stepper-label">En colección</span>
             <div class="stepper-controls">
-              <button class="step-btn" data-adjust="${c.productId}" data-delta="-1" type="button" aria-label="Restar copia">−</button>
+              <button class="step-btn" data-adjust="${c.productId}" data-delta="-1" type="button" aria-label="Restar copia de ${cardLabel}">−</button>
               <span class="step-qty" data-qty-total="${c.productId}">${c.totalOwned}</span>
-              <button class="step-btn plus" data-adjust="${c.productId}" data-delta="1" type="button" aria-label="Sumar copia">+</button>
+              <button class="step-btn plus" data-adjust="${c.productId}" data-delta="1" type="button" aria-label="Sumar copia de ${cardLabel}">+</button>
             </div>
           </div>
           ${renderCardWishControlHtml(c, { compact: false })}
@@ -110,6 +122,7 @@ export function renderCardTableRow(c) {
   const isOwned = c.totalOwned > 0;
   const isFoil = isCardFoil(c);
   const price = c.marketPrice ?? c.foilMarketPrice;
+  const cardLabel = cardAriaIdentity(c);
   return `
     <tr class="${isOwned ? "is-owned" : ""} ${c.isWishlist ? "is-wishlisted" : ""}" data-pid="${c.productId}">
       <td><button class="card-title-btn" data-open-detail="${c.productId}" type="button">${escapeHtml(c.name)}</button></td>
@@ -121,9 +134,9 @@ export function renderCardTableRow(c) {
       <td><strong>${fmtMoney(price)}</strong></td>
       <td>
         <div class="stepper-controls">
-          <button class="step-btn" data-adjust="${c.productId}" data-delta="-1" type="button">−</button>
+          <button class="step-btn" data-adjust="${c.productId}" data-delta="-1" type="button" aria-label="Restar copia de ${cardLabel}">−</button>
           <span class="step-qty">${c.totalOwned}</span>
-          <button class="step-btn plus" data-adjust="${c.productId}" data-delta="1" type="button">+</button>
+          <button class="step-btn plus" data-adjust="${c.productId}" data-delta="1" type="button" aria-label="Sumar copia de ${cardLabel}">+</button>
         </div>
       </td>
       <td>${renderCardWishControlHtml(c, { compact: true })}</td>
