@@ -104,6 +104,11 @@ export function formatEffectTextHtml(text) {
       })
   );
 
+  // 6. Highlight Oshi skill labels at start of line
+  html = replaceOutsideSpans(html, (chunk) =>
+    chunk.replace(/(^|\n)((?:Oshi Stage Skill|SP Oshi Skill|Oshi Skill):)/g, "$1<strong>$2</strong>")
+  );
+
   return html;
 }
 

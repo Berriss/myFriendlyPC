@@ -364,7 +364,7 @@ export async function saveCurrentDeck() {
     const isCloud = window.HololiveCloudBackend?.isCloudMode();
     showSnackbar(
       user && isCloud
-        ? `☁ Mazo "${saved.name}" guardado en Firebase Cloud Firestore`
+        ? `☁ Mazo "${saved.name}" guardado en la nube`
         : `Mazo "${saved.name}" guardado correctamente`
     );
     return true;

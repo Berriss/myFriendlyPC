@@ -599,6 +599,81 @@
     }
 
     reconcileTagsAndSubtypes(cards);
+    reconcileOshiSkills(cards);
+  }
+
+  const OSHI_STAGE_SKILL_OVERRIDES = {
+    "hEB01-001": "Seaside Venus\nAt the end of your turn, if your center holomem and collab holomem are <Tokino Sora>, put the top card of your deck as holo Power. Additionally, if you have a 2nd holomem on your stage, draw 1 card.",
+    "hEB01-002": "Return of the Seductress\nAt the beginning of your performance phase, if you have a collab holomem, you may bloom your center holomem <Houshou Marine> that bloomed this turn once more using a blue holomem from your hand.",
+    "hEB01-003": "\"Koyo Color Observation\"-- Assistants Only\nIncrease the number of cards revealed from the top of your deck by your Oshi Skill and the abilities of your yellow <Hakui Koyori> by +1 for each <Koyori's Assistants> on your stage.",
+    "hBP07-001": "Hoof, Hoof, Live\nWhen your <Tsunomaki Watame> used Arts, put the top card of your deck as holo Power.",
+    "hBP07-004": "Haachama Now\n[1/Turn] During your turn, when your <Akai Haato> is returned from your stage to your deck by your ability, draw 2 cards.",
+    "hBP07-006": "ETERNiTY FRONTiER\nYour center holomem <AZKi> gets Arts+20 for each of your holo Power.",
+  };
+
+  function normalizeOshiSkillLinebreaks(text) {
+    const raw = String(text || "");
+    if (!raw || raw.includes("\n")) return { text: raw, changed: false };
+    let updated = raw;
+    let changed = false;
+    for (const marker of [" [1/Turn] ", " [1/Game] "]) {
+      if (updated.includes(marker)) {
+        updated = updated.replaceAll(marker, `\n${marker.slice(1)}`);
+        changed = true;
+      }
+    }
+    return { text: updated, changed };
+  }
+
+  function reconcileOshiSkills(cards) {
+    const prefixes = ["Oshi Stage Skill: ", "Oshi Skill: ", "SP Oshi Skill: "];
+    for (const c of cards) {
+      if (!c || c.itemCategory === "sealed" || c.cardType !== "Oshi Holomem") continue;
+      let changed = false;
+      for (const field of ["oshiSkill", "spOshiSkill"]) {
+        const res = normalizeOshiSkillLinebreaks(c[field]);
+        if (res.changed) {
+          c[field] = res.text;
+          changed = true;
+        }
+      }
+
+      let eff = String(c.effectText || "");
+      if (eff) {
+        const parts = eff.split("\n\n");
+        let effChanged = false;
+        for (let i = 0; i < parts.length; i++) {
+          for (const prefix of prefixes) {
+            if (parts[i].startsWith(prefix)) {
+              const res = normalizeOshiSkillLinebreaks(parts[i].slice(prefix.length));
+              if (res.changed) {
+                parts[i] = prefix + res.text;
+                effChanged = true;
+              }
+              break;
+            }
+          }
+        }
+        if (effChanged) {
+          eff = parts.join("\n\n");
+          c.effectText = eff;
+          changed = true;
+        }
+      }
+
+      const hasStage = eff.split("\n\n").some((sec) => sec.startsWith("Oshi Stage Skill: "));
+      if (!hasStage) {
+        const cn = String(c.cardNumber || "").trim();
+        const ov = OSHI_STAGE_SKILL_OVERRIDES[cn];
+        if (ov) {
+          const stageSec = `Oshi Stage Skill: ${ov}`;
+          c.effectText = eff.trim() ? `${stageSec}\n\n${eff}` : stageSec;
+          changed = true;
+        }
+      }
+
+      if (changed) c.sanitizedFlag = true;
+    }
   }
 
   function normalizeHolomemBaseName(rawName) {

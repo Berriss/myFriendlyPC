@@ -61,8 +61,8 @@ export function updateFirebaseAuthUI(user) {
       authBtn.classList.remove("is-signed-in", "is-admin");
       authLabel.textContent = isCloud ? "Iniciar sesión con Google" : "☁ Sync Google";
       authBtn.title = isCloud
-        ? "Inicia sesión con Google para guardar tu colección y mazos en Cloud Firestore"
-        : "Conectar cuenta Google para respaldar colección y mazos en Cloud Firestore";
+        ? "Inicia sesión con Google para guardar tu colección y mazos en la nube"
+        : "Conectar cuenta Google para respaldar colección y mazos en la nube";
     }
   }
   if (roleBadge) {
@@ -85,13 +85,13 @@ export function updateTradesAuthStatus(user, isCloud) {
     banner.classList.remove("hidden");
     banner.classList.add("is-synced");
     bannerText.textContent = isCloud
-      ? `☁ Tu historial de Trading está sincronizado en Firebase Cloud Firestore (${label}).`
+      ? `☁ Tu historial de Trading está sincronizado en la nube (${label}).`
       : `☁ Cuenta Google conectada (${label}). Usa "☁ Sync Google" para respaldar tu historial.`;
     signInBtn?.classList.add("hidden");
   } else if (isCloud) {
     banner.classList.remove("hidden", "is-synced");
     bannerText.textContent =
-      "Modo invitado local: inicia sesión con Google para respaldar tus compras, ventas e intercambios en Firebase.";
+      "Modo invitado local: inicia sesión con Google para respaldar tus compras, ventas e intercambios en la nube.";
     signInBtn?.classList.remove("hidden");
   } else {
     banner.classList.add("hidden");
@@ -112,13 +112,13 @@ export function updateDecksAuthStatus(user, isCloud) {
       banner.classList.remove("hidden");
       banner.classList.add("is-synced");
       bannerText.textContent = isCloud
-        ? `☁ Tus mazos están sincronizados en Firebase Cloud Firestore (${label}).`
+        ? `☁ Tus mazos están sincronizados en la nube (${label}).`
         : `☁ Cuenta Google conectada (${label}). Usa "☁ Sync Google" para respaldar mazos en la nube.`;
       signInBtn?.classList.add("hidden");
     } else if (isCloud) {
       banner.classList.remove("hidden", "is-synced");
       bannerText.textContent =
-        "Modo invitado local: inicia sesión con Google para guardar y sincronizar tus mazos en Firebase.";
+        "Modo invitado local: inicia sesión con Google para guardar y sincronizar tus mazos en la nube.";
       signInBtn?.classList.remove("hidden");
     } else {
       banner.classList.add("hidden");
@@ -181,13 +181,9 @@ export function closeSignOutModal() {
 
 export function configureRuntimeEnvironmentUI() {
   const isCloud = window.HololiveCloudBackend?.isCloudMode();
-  const subtitle = document.getElementById("header-subtitle");
   const resyncBtn = document.getElementById("resync-db-btn");
   const auditSubtitle = document.getElementById("audit-subtitle");
   if (isCloud) {
-    if (subtitle) {
-      subtitle.textContent = "Tracker online · Firebase Hosting + Cloud Firestore · Datos TCGCSV";
-    }
     if (resyncBtn) {
       resyncBtn.textContent = "↻ Actualizar catálogo desde Firebase";
     }
@@ -279,8 +275,8 @@ export function bindAuthAndShutdownEvents() {
       closeSignOutModal();
       showSnackbar(
         pushedPresets > 0
-          ? `Sincronizadas ${pushed} cartas, ${pushedDecks} mazos, ${pushedTrades} movs y ${pushedPresets} recomendados hacia Cloud Firestore`
-          : `Sincronizadas ${pushed} cartas, ${pushedDecks} mazos y ${pushedTrades} movs de Trading hacia Cloud Firestore`
+          ? `Sincronizadas ${pushed} cartas, ${pushedDecks} mazos, ${pushedTrades} movs y ${pushedPresets} recomendados en la nube`
+          : `Sincronizadas ${pushed} cartas, ${pushedDecks} mazos y ${pushedTrades} movs de Trading en la nube`
       );
     } catch (err) {
       showSnackbar(`Error al sincronizar: ${err.message}`);

@@ -44,10 +44,10 @@ function renderArt(text, bonus) {
 
 export function renderEffects(c) {
   const text = c.effectText || c.descriptionText || c.rawDescription || "";
-  return text.split(/\n\n(?=(?:Arts [12]|Keyword|Special Rules|(?:SP )?Oshi Skill): )/).map(block => {
+  return text.split(/\n\n(?=(?:Arts [12]|Keyword|Special Rules|(?:SP )?Oshi Skill|Oshi Stage Skill): )/).map(block => {
     const art = /^Arts ([12]): ([\s\S]*)$/.exec(block);
     if (art) return renderArt(art[2], c.artsCritical?.[art[1]]);
-    const skill = /^(Keyword: [«"]([^»"]+)[»"]|((?:SP )?Oshi Skill):) (.+)\n([\s\S]+)$/.exec(block);
+    const skill = /^(Keyword: [«"]([^»"]+)[»"]|((?:SP )?Oshi Skill|Oshi Stage Skill):) (.+)\n([\s\S]+)$/.exec(block);
     if (skill) return `<section><b>${esc(skill[2] || skill[3])}</b><h3 lang="en">${esc(skill[4])}</h3>${paragraph(skill[5])}</section>`;
     if (block.startsWith("Special Rules: ")) return `<section><b>Reglas especiales</b>${paragraph(block.slice(15))}</section>`;
     return paragraph(block);
@@ -79,7 +79,7 @@ export function renderSecondary(c, hidden) {
     <p>Low / Mid / High · ${[c.lowPrice, c.midPrice, c.highPrice].map(p => fmtMoney(p)).join(" / ")}</p>`}
     <p>${esc(getRarityTierLabel(c))}</p>${link}</details>
     <details><summary>Información técnica</summary>
-      TCGCSV · ${esc(c.productId)} ${c.sanitizedFlag ? "· Texto saneado" : ""}
+      ID · ${esc(c.productId)} ${c.sanitizedFlag ? "· Texto saneado" : ""}
       ${c.rawDescription && c.rawDescription !== c.effectText ? paragraph(c.rawDescription) : ""}
     </details>`;
 }

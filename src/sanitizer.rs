@@ -560,9 +560,102 @@ fn normalize_color(
     ("Colorless".to_string(), true)
 }
 
+fn lookup_oshi_stage_skill_override(card_number: &str) -> Option<&'static str> {
+    match card_number.trim() {
+        "hEB01-001" => Some("Seaside Venus\nAt the end of your turn, if your center holomem and collab holomem are <Tokino Sora>, put the top card of your deck as holo Power. Additionally, if you have a 2nd holomem on your stage, draw 1 card."),
+        "hEB01-002" => Some("Return of the Seductress\nAt the beginning of your performance phase, if you have a collab holomem, you may bloom your center holomem <Houshou Marine> that bloomed this turn once more using a blue holomem from your hand."),
+        "hEB01-003" => Some("\"Koyo Color Observation\"-- Assistants Only\nIncrease the number of cards revealed from the top of your deck by your Oshi Skill and the abilities of your yellow <Hakui Koyori> by +1 for each <Koyori's Assistants> on your stage."),
+        "hBP07-001" => Some("Hoof, Hoof, Live\nWhen your <Tsunomaki Watame> used Arts, put the top card of your deck as holo Power."),
+        "hBP07-004" => Some("Haachama Now\n[1/Turn] During your turn, when your <Akai Haato> is returned from your stage to your deck by your ability, draw 2 cards."),
+        "hBP07-006" => Some("ETERNiTY FRONTiER\nYour center holomem <AZKi> gets Arts+20 for each of your holo Power."),
+        _ => None,
+    }
+}
+
+fn normalize_oshi_skill_linebreaks(text: &str) -> (String, bool) {
+    if text.is_empty() || text.contains('\n') {
+        return (text.to_string(), false);
+    }
+    let mut updated = text.to_string();
+    let mut changed = false;
+    for marker in [" [1/Turn] ", " [1/Game] "] {
+        if updated.contains(marker) {
+            updated = updated.replace(marker, &format!("\n{}", &marker[1..]));
+            changed = true;
+        }
+    }
+    (updated, changed)
+}
+
+fn reconcile_oshi_skills(cards: &mut [CardRecord]) {
+    const OSHI_PREFIXES: [&str; 3] = ["Oshi Stage Skill: ", "Oshi Skill: ", "SP Oshi Skill: "];
+    for c in cards.iter_mut() {
+        if c.item_category != "card" || c.card_type != "Oshi Holomem" {
+            continue;
+        }
+        let mut changed = false;
+        let (norm_oshi, c1) = normalize_oshi_skill_linebreaks(&c.oshi_skill);
+        if c1 {
+            c.oshi_skill = norm_oshi;
+            changed = true;
+        }
+        let (norm_sp, c2) = normalize_oshi_skill_linebreaks(&c.sp_oshi_skill);
+        if c2 {
+            c.sp_oshi_skill = norm_sp;
+            changed = true;
+        }
+
+        if !c.effect_text.is_empty() {
+            let mut parts: Vec<String> = c
+                .effect_text
+                .split("\n\n")
+                .map(|s| s.to_string())
+                .collect();
+            let mut effect_changed = false;
+            for part in parts.iter_mut() {
+                for prefix in OSHI_PREFIXES {
+                    if let Some(body) = part.strip_prefix(prefix) {
+                        let (norm_body, body_changed) = normalize_oshi_skill_linebreaks(body);
+                        if body_changed {
+                            *part = format!("{prefix}{norm_body}");
+                            effect_changed = true;
+                        }
+                        break;
+                    }
+                }
+            }
+            if effect_changed {
+                c.effect_text = parts.join("\n\n");
+                changed = true;
+            }
+        }
+
+        let has_stage = c
+            .effect_text
+            .split("\n\n")
+            .any(|sec| sec.starts_with("Oshi Stage Skill: "));
+        if !has_stage {
+            if let Some(ov) = lookup_oshi_stage_skill_override(&c.card_number) {
+                let stage_sec = format!("Oshi Stage Skill: {ov}");
+                c.effect_text = if c.effect_text.trim().is_empty() {
+                    stage_sec
+                } else {
+                    format!("{stage_sec}\n\n{}", c.effect_text)
+                };
+                changed = true;
+            }
+        }
+
+        if changed {
+            c.sanitized_flag = true;
+        }
+    }
+}
+
 /// Second-pass reconciliation across sibling printings sharing `card_number`
 /// (fixes HBP06/hSD10/hSD11 overrides, Buzz reprints, and UR Color typos).
 pub fn reconcile_cards_by_number(cards: &mut [CardRecord]) {
+    reconcile_oshi_skills(cards);
     let mut groups: HashMap<String, Vec<usize>> = HashMap::new();
     for (idx, c) in cards.iter().enumerate() {
         if c.item_category != "card" || c.card_type == "Support" {
@@ -1184,6 +1277,7 @@ pub fn build_catalog_from_raw_resources(
                 report.missing_card_type_inferred += 1;
             }
 
+            let raw_oshi_stage = get_field("Oshi Stage Skill", "extOshiStageSkill");
             let raw_oshi = get_field("Oshi Skill", "extOshiSkill");
             let raw_sp_oshi = get_field("SP Oshi Skill", "extSPOshiSkill");
             let raw_keyword = get_field("Keyword", "extKeyword");
@@ -1192,17 +1286,44 @@ pub fn build_catalog_from_raw_resources(
             let raw_special = get_field("Special Rules", "extSpecialRules");
             let raw_desc = get_field("Description", "extDescription");
 
-            let (oshi_skill, f1) = sanitize_effect_text(&raw_oshi);
-            let (sp_oshi_skill, f2) = sanitize_effect_text(&raw_sp_oshi);
+            let (mut oshi_stage_skill, f0) = sanitize_effect_text(&raw_oshi_stage);
+            let (mut oshi_skill, f1) = sanitize_effect_text(&raw_oshi);
+            let (mut sp_oshi_skill, f2) = sanitize_effect_text(&raw_sp_oshi);
             let (keyword_text, f3) = sanitize_effect_text(&raw_keyword);
             let (arts1, f4) = sanitize_effect_text(&raw_arts1);
             let (arts2, f5) = sanitize_effect_text(&raw_arts2);
             let (special_rules, f6) = sanitize_effect_text(&raw_special);
             let (description_text, f7) = sanitize_effect_text(&raw_desc);
 
-            let flags = [f1, f2, f3, f4, f5, f6, f7];
+            let mut oshi_stage_inferred = false;
+            let mut oshi_linebreak_fixed = false;
+            if card_type == "Oshi Holomem" {
+                if oshi_stage_skill.is_empty() {
+                    if let Some(ov) = lookup_oshi_stage_skill_override(&card_number) {
+                        oshi_stage_skill = ov.to_string();
+                        oshi_stage_inferred = true;
+                    }
+                }
+                let (ns0, c0) = normalize_oshi_skill_linebreaks(&oshi_stage_skill);
+                let (ns1, c1) = normalize_oshi_skill_linebreaks(&oshi_skill);
+                let (ns2, c2) = normalize_oshi_skill_linebreaks(&sp_oshi_skill);
+                if c0 {
+                    oshi_stage_skill = ns0;
+                    oshi_linebreak_fixed = true;
+                }
+                if c1 {
+                    oshi_skill = ns1;
+                    oshi_linebreak_fixed = true;
+                }
+                if c2 {
+                    sp_oshi_skill = ns2;
+                    oshi_linebreak_fixed = true;
+                }
+            }
+
+            let flags = [f0, f1, f2, f3, f4, f5, f6, f7];
             let had_html = flags.iter().any(|f| f.had_html);
-            let had_spacing = flags.iter().any(|f| f.had_spacing_fix);
+            let had_spacing = flags.iter().any(|f| f.had_spacing_fix) || oshi_linebreak_fixed;
             let had_typo = flags.iter().any(|f| f.had_typo_fix);
             let had_comma = flags.iter().any(|f| f.had_comma);
             let had_crlf = flags.iter().any(|f| f.had_crlf);
@@ -1219,6 +1340,9 @@ pub fn build_catalog_from_raw_resources(
             }
 
             let mut sections = Vec::new();
+            if !oshi_stage_skill.is_empty() {
+                sections.push(format!("Oshi Stage Skill: {oshi_stage_skill}"));
+            }
             if !oshi_skill.is_empty() {
                 sections.push(format!("Oshi Skill: {oshi_skill}"));
             }
@@ -1242,6 +1366,7 @@ pub fn build_catalog_from_raw_resources(
             }
             let effect_text = sections.join("\n\n");
             let raw_description = [
+                &raw_oshi_stage,
                 &raw_oshi,
                 &raw_sp_oshi,
                 &raw_keyword,
@@ -1333,7 +1458,8 @@ pub fn build_catalog_from_raw_resources(
                 || had_spacing
                 || had_typo
                 || type_inferred
-                || color_inferred;
+                || color_inferred
+                || oshi_stage_inferred;
 
             if (had_comma || had_html || had_spacing || had_typo || type_inferred)
                 && report.examples.len() < 15
@@ -1681,5 +1807,121 @@ mod tests {
         assert_eq!(records[6].tags, "#Buzz Merch");
         assert_eq!(records[6].subtype, "Tool");
         assert_eq!(records[7].subtype, "Event");
+    }
+
+    #[test]
+    fn reconciles_oshi_stage_skills_and_linebreaks_with_canonical_order() {
+        let make_oshi = |pid: i64, cn: &str, oshi_sk: &str, sp_sk: &str, eff: &str| CardRecord {
+            product_id: pid,
+            group_id: 1,
+            edition_name: "Test".into(),
+            edition_abbr: "TST".into(),
+            name: format!("Oshi {cn}"),
+            clean_name: format!("Oshi {cn}"),
+            image_url: String::new(),
+            url: String::new(),
+            item_category: "card".into(),
+            card_number: cn.into(),
+            rarity: "OSR".into(),
+            rarity_name: "Oshi Super Rare".into(),
+            card_type: "Oshi Holomem".into(),
+            subtype: String::new(),
+            color: "White".into(),
+            bloom_level: String::new(),
+            hp: None,
+            life: Some(5),
+            baton_pass: String::new(),
+            tags: String::new(),
+            oshi_skill: oshi_sk.into(),
+            sp_oshi_skill: sp_sk.into(),
+            keyword_text: String::new(),
+            arts1: String::new(),
+            arts2: String::new(),
+            special_rules: String::new(),
+            description_text: String::new(),
+            effect_text: eff.into(),
+            raw_description: String::new(),
+            market_price: None,
+            low_price: None,
+            mid_price: None,
+            high_price: None,
+            direct_low_price: None,
+            foil_market_price: None,
+            foil_low_price: None,
+            price_subtype: "Normal".into(),
+            sanitized_flag: false,
+            had_comma_or_html: false,
+            modified_on: String::new(),
+        };
+
+        let mut list = vec![
+            make_oshi(1, "hEB01-001", "Skill A\n[1/Turn] Draw 1.", "", "Oshi Skill: Skill A\n[1/Turn] Draw 1."),
+            make_oshi(2, "hEB01-002", "Skill B\n[1/Turn] Deal 50.", "", "Oshi Skill: Skill B\n[1/Turn] Deal 50."),
+            make_oshi(3, "hEB01-003", "Skill C\n[1/Turn] Reveal.", "", "Oshi Skill: Skill C\n[1/Turn] Reveal."),
+            make_oshi(4, "hBP07-001", "Skill D\n[1/Turn] Arts+100.", "", "Oshi Skill: Skill D\n[1/Turn] Arts+100."),
+            make_oshi(5, "hBP07-004", "Skill E\n[1/Turn] Return.", "", "Oshi Skill: Skill E\n[1/Turn] Return."),
+            make_oshi(6, "hBP07-006", "Skill F\n[1/Turn] Search.", "", "Oshi Skill: Skill F\n[1/Turn] Search."),
+            // Native upstream Oshi Stage Skill must not be overwritten
+            make_oshi(
+                7,
+                "hBP07-001",
+                "Skill D\n[1/Turn] Arts+100.",
+                "",
+                "Oshi Stage Skill: Native Title\nNative body.\n\nOshi Skill: Skill D\n[1/Turn] Arts+100.",
+            ),
+            // Single-line [1/Turn] and [1/Game]
+            make_oshi(
+                8,
+                "hYS01-001",
+                "[holo Power: -2] White Baton [1/Turn] Buff.",
+                "[holo Power: -1] Quick Guard [1/Game] Prevent.",
+                "Oshi Skill: [holo Power: -2] White Baton [1/Turn] Buff.\n\nSP Oshi Skill: [holo Power: -1] Quick Guard [1/Game] Prevent.",
+            ),
+            make_oshi(
+                9,
+                "hSD01-002",
+                "[holo Power: -3] A Map [1/Turn] Declare.",
+                "[holo Power: -3] A Mic [1/Game] Cheers.",
+                "Oshi Skill: [holo Power: -3] A Map [1/Turn] Declare.\n\nSP Oshi Skill: [holo Power: -3] A Mic [1/Game] Cheers.",
+            ),
+        ];
+
+        reconcile_cards_by_number(&mut list);
+        let once = list.iter().map(|c| c.effect_text.clone()).collect::<Vec<_>>();
+        // Run twice to verify idempotency
+        reconcile_cards_by_number(&mut list);
+        let twice = list.iter().map(|c| c.effect_text.clone()).collect::<Vec<_>>();
+        assert_eq!(once, twice);
+
+        for c in &list[0..6] {
+            assert!(c.effect_text.starts_with("Oshi Stage Skill: "), "{}", c.card_number);
+            let headers: Vec<&str> = c
+                .effect_text
+                .split("\n\n")
+                .map(|s| s.split(':').next().unwrap_or(""))
+                .collect();
+            assert_eq!(headers, vec!["Oshi Stage Skill", "Oshi Skill"]);
+            assert!(c.sanitized_flag);
+        }
+        assert!(list[0].effect_text.contains("Seaside Venus\n"));
+        assert!(list[1].effect_text.contains("Return of the Seductress\n"));
+        assert!(list[2].effect_text.contains("\"Koyo Color Observation\"-- Assistants Only\n"));
+        assert!(list[3].effect_text.contains("Hoof, Hoof, Live\n"));
+        assert!(list[4].effect_text.contains("Haachama Now\n"));
+        assert!(list[5].effect_text.contains("ETERNiTY FRONTiER\n"));
+
+        // Native preserved
+        assert!(list[6].effect_text.starts_with("Oshi Stage Skill: Native Title\nNative body."));
+        assert_eq!(list[6].effect_text.matches("Oshi Stage Skill:").count(), 1);
+        assert!(!list[6].sanitized_flag);
+
+        // Single-line normalized
+        assert_eq!(list[7].oshi_skill, "[holo Power: -2] White Baton\n[1/Turn] Buff.");
+        assert_eq!(list[7].sp_oshi_skill, "[holo Power: -1] Quick Guard\n[1/Game] Prevent.");
+        assert!(list[7].effect_text.contains("White Baton\n[1/Turn] Buff."));
+        assert!(list[7].effect_text.contains("Quick Guard\n[1/Game] Prevent."));
+        assert_eq!(list[8].oshi_skill, "[holo Power: -3] A Map\n[1/Turn] Declare.");
+        assert_eq!(list[8].sp_oshi_skill, "[holo Power: -3] A Mic\n[1/Game] Cheers.");
+        assert!(list[7].sanitized_flag && list[8].sanitized_flag);
     }
 }

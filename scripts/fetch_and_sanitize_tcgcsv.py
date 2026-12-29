@@ -136,6 +136,71 @@ UNLIMITED_DEBUT_OVERRIDES: set[str] = {
     "hSD10-007",
 }
 
+# Verified official EN Oshi Stage Skill texts (en.hololive-official-cardgame.com)
+# omitted by TCGplayer/TCGCSV upstream.
+OSHI_STAGE_SKILL_OVERRIDES: dict[str, str] = {
+    "hEB01-001": "Seaside Venus\nAt the end of your turn, if your center holomem and collab holomem are <Tokino Sora>, put the top card of your deck as holo Power. Additionally, if you have a 2nd holomem on your stage, draw 1 card.",
+    "hEB01-002": "Return of the Seductress\nAt the beginning of your performance phase, if you have a collab holomem, you may bloom your center holomem <Houshou Marine> that bloomed this turn once more using a blue holomem from your hand.",
+    "hEB01-003": "\"Koyo Color Observation\"-- Assistants Only\nIncrease the number of cards revealed from the top of your deck by your Oshi Skill and the abilities of your yellow <Hakui Koyori> by +1 for each <Koyori's Assistants> on your stage.",
+    "hBP07-001": "Hoof, Hoof, Live\nWhen your <Tsunomaki Watame> used Arts, put the top card of your deck as holo Power.",
+    "hBP07-004": "Haachama Now\n[1/Turn] During your turn, when your <Akai Haato> is returned from your stage to your deck by your ability, draw 2 cards.",
+    "hBP07-006": "ETERNiTY FRONTiER\nYour center holomem <AZKi> gets Arts+20 for each of your holo Power.",
+}
+
+
+def normalize_oshi_skill_linebreaks(text: str) -> tuple[str, bool]:
+    if not text or "\n" in text:
+        return text, False
+    updated = text
+    changed = False
+    for marker in (" [1/Turn] ", " [1/Game] "):
+        if marker in updated:
+            updated = updated.replace(marker, "\n" + marker[1:])
+            changed = True
+    return updated, changed
+
+
+def reconcile_oshi_skills(cleaned_records: list[dict[str, Any]]) -> None:
+    prefixes = ("Oshi Stage Skill: ", "Oshi Skill: ", "SP Oshi Skill: ")
+    for rec in cleaned_records:
+        if rec.get("itemCategory") != "card" or rec.get("cardType") != "Oshi Holomem":
+            continue
+        changed = False
+        for field in ("oshiSkill", "spOshiSkill"):
+            norm, did_change = normalize_oshi_skill_linebreaks(str(rec.get(field) or ""))
+            if did_change:
+                rec[field] = norm
+                changed = True
+
+        eff = str(rec.get("effectText") or "")
+        if eff:
+            parts = eff.split("\n\n")
+            eff_changed = False
+            for idx, part in enumerate(parts):
+                for prefix in prefixes:
+                    if part.startswith(prefix):
+                        norm_body, did_change = normalize_oshi_skill_linebreaks(part[len(prefix):])
+                        if did_change:
+                            parts[idx] = prefix + norm_body
+                            eff_changed = True
+                        break
+            if eff_changed:
+                eff = "\n\n".join(parts)
+                rec["effectText"] = eff
+                changed = True
+
+        has_stage = any(sec.startswith("Oshi Stage Skill: ") for sec in eff.split("\n\n"))
+        if not has_stage:
+            cn = str(rec.get("cardNumber") or "").strip()
+            ov = OSHI_STAGE_SKILL_OVERRIDES.get(cn)
+            if ov:
+                stage_sec = f"Oshi Stage Skill: {ov}"
+                rec["effectText"] = f"{stage_sec}\n\n{eff}" if eff.strip() else stage_sec
+                changed = True
+
+        if changed:
+            rec["sanitizedFlag"] = True
+
 
 def slugify(text: str, max_len: int = 48) -> str:
     slug = re.sub(r"[^a-zA-Z0-9]+", "_", text.strip().lower()).strip("_")
@@ -442,6 +507,7 @@ def normalize_color(raw: str | None, card_type: str, arts1: str, arts2: str, nam
 
 def reconcile_catalog_records(cleaned_records: list[dict[str, Any]]) -> None:
     """Propagate verified cardNumber overrides, Buzz classifications, and sibling majority colors."""
+    reconcile_oshi_skills(cleaned_records)
     groups_by_cn: dict[str, list[dict[str, Any]]] = {}
     for rec in cleaned_records:
         if rec.get("itemCategory") != "card" or rec.get("cardType") == "Support":
@@ -849,6 +915,7 @@ def sanitize_all() -> None:
                 stats["missing_card_type_inferred"] += 1
 
             # Clean all effect text sections
+            raw_oshi_stage = ext_map.get("Oshi Stage Skill") or csv_row.get("extOshiStageSkill") or ""
             raw_oshi = ext_map.get("Oshi Skill") or csv_row.get("extOshiSkill") or ""
             raw_sp_oshi = ext_map.get("SP Oshi Skill") or csv_row.get("extSPOshiSkill") or ""
             raw_keyword = ext_map.get("Keyword") or csv_row.get("extKeyword") or ""
@@ -857,6 +924,7 @@ def sanitize_all() -> None:
             raw_special = ext_map.get("Special Rules") or csv_row.get("extSpecialRules") or ""
             raw_desc = ext_map.get("Description") or csv_row.get("extDescription") or ""
 
+            oshi_stage_skill, f0 = clean_html_and_spacing(raw_oshi_stage)
             oshi_skill, f1 = clean_html_and_spacing(raw_oshi)
             sp_oshi_skill, f2 = clean_html_and_spacing(raw_sp_oshi)
             keyword_text, f3 = clean_html_and_spacing(raw_keyword)
@@ -865,9 +933,22 @@ def sanitize_all() -> None:
             special_rules, f6 = clean_html_and_spacing(raw_special)
             description_text, f7 = clean_html_and_spacing(raw_desc)
 
-            all_flags = [f1, f2, f3, f4, f5, f6, f7]
+            oshi_stage_inferred = False
+            oshi_linebreak_fixed = False
+            if card_type == "Oshi Holomem":
+                if not oshi_stage_skill:
+                    ov = OSHI_STAGE_SKILL_OVERRIDES.get(card_number)
+                    if ov:
+                        oshi_stage_skill = ov
+                        oshi_stage_inferred = True
+                oshi_stage_skill, c0 = normalize_oshi_skill_linebreaks(oshi_stage_skill)
+                oshi_skill, c1 = normalize_oshi_skill_linebreaks(oshi_skill)
+                sp_oshi_skill, c2 = normalize_oshi_skill_linebreaks(sp_oshi_skill)
+                oshi_linebreak_fixed = bool(c0 or c1 or c2)
+
+            all_flags = [f0, f1, f2, f3, f4, f5, f6, f7]
             had_html = any(f["had_html"] for f in all_flags)
-            had_spacing_fix = any(f["had_spacing_fix"] for f in all_flags)
+            had_spacing_fix = any(f["had_spacing_fix"] for f in all_flags) or oshi_linebreak_fixed
             had_typo_fix = any(f["had_typo_fix"] for f in all_flags)
             had_comma = any(f["had_comma"] for f in all_flags)
             had_crlf = any(f["had_crlf"] for f in all_flags)
@@ -882,6 +963,8 @@ def sanitize_all() -> None:
 
             # Compose unified readable effectText
             effect_sections: list[str] = []
+            if oshi_stage_skill:
+                effect_sections.append(f"Oshi Stage Skill: {oshi_stage_skill}")
             if oshi_skill:
                 effect_sections.append(f"Oshi Skill: {oshi_skill}")
             if sp_oshi_skill:
@@ -899,13 +982,14 @@ def sanitize_all() -> None:
 
             effect_text = "\n\n".join(effect_sections)
             raw_combined = " | ".join(
-                s for s in (raw_oshi, raw_sp_oshi, raw_keyword, raw_arts1, raw_arts2, raw_special, raw_desc) if s
+                s for s in (raw_oshi_stage, raw_oshi, raw_sp_oshi, raw_keyword, raw_arts1, raw_arts2, raw_special, raw_desc) if s
             )
 
             # Check if CSV had truncated or differing values vs JSON
             csv_joined = " | ".join(
                 s
                 for s in (
+                    csv_row.get("extOshiStageSkill") or "",
                     csv_row.get("extOshiSkill") or "",
                     csv_row.get("extSPOshiSkill") or "",
                     csv_row.get("extKeyword") or "",
@@ -971,7 +1055,7 @@ def sanitize_all() -> None:
                 low_price = foil_low_price
 
             price_subtype = str(primary_price.get("subTypeName") or "Normal") if primary_price else "Normal"
-            was_sanitized = bool(had_comma or had_html or had_crlf or had_quotes or had_spacing_fix or had_typo_fix or type_inferred or color_inferred)
+            was_sanitized = bool(had_comma or had_html or had_crlf or had_quotes or had_spacing_fix or had_typo_fix or type_inferred or color_inferred or oshi_stage_inferred)
 
             record = {
                 "productId": pid,

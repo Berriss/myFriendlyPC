@@ -50,4 +50,21 @@ test("Nombre limpio, privacidad y enlace externo seguro", () => {
   const c = { ...find("hSD03-009"), marketPrice: 98765, url: "javascript:void(0)" };
   assert.equal(displayName(c), "Nekomata Okayu");
   assert.doesNotMatch(renderSecondary(c, true), /98765|javascript:|USD/);
+  assert.match(renderSecondary(c, false), /ID · /);
+  assert.doesNotMatch(renderSecondary(c, false), /TCGCSV/);
+});
+
+test("Oshi Stage Skill y saltos [1/Turn]/[1/Game] se renderizan como secciones estructuradas", () => {
+  const stageTargets = ["hEB01-001", "hEB01-002", "hEB01-003", "hBP07-001", "hBP07-004", "hBP07-006"];
+  for (const cn of stageTargets) {
+    const html = renderOverview(find(cn));
+    assert.match(html, /<section><b>Oshi Stage Skill<\/b><h3 lang="en">/, cn);
+    assert.match(html, /<section><b>Oshi Skill<\/b><h3 lang="en">/, cn);
+  }
+  const normalizedTargets = ["hYS01-001", "hYS01-002", "hYS01-003", "hYS01-004", "hSD01-001", "hSD01-002"];
+  for (const cn of normalizedTargets) {
+    const html = renderOverview(find(cn));
+    assert.match(html, /<section><b>Oshi Skill<\/b><h3 lang="en">/, cn);
+    assert.match(html, /<section><b>SP Oshi Skill<\/b><h3 lang="en">/, cn);
+  }
 });
