@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Hololive OCG Tracker — Colección &amp; Catálogo</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <link rel="stylesheet" href="/css/styles.css?v=20261229-6" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261229-7" />
 </head>
 <body>
   <div class="app-shell">
@@ -1471,7 +1471,6 @@
             <p class="muted-text" id="audit-subtitle">Reporte del barrido aplicado a los JSON y CSV en <code>/resources</code> para corregir comas en descripciones, HTML y campos faltantes.</p>
             <p class="muted-text hidden" id="audit-sync-meta" style="margin-top:6px;font-size:0.8rem;"></p>
           </div>
-          <button id="resync-db-btn" class="filled-btn" type="button">Re-sincronizar /resources → SQLite</button>
         </div>
 
         <div id="audit-stats-grid" class="kpi-grid"></div>
@@ -1480,6 +1479,17 @@
           <h3>Ejemplos Resueltos (Antes vs Después del Saneamiento)</h3>
           <div id="audit-examples-list" class="audit-examples"></div>
         </section>
+
+        <details id="audit-admin-disclosure" class="orb-disclosure audit-admin-disclosure">
+          <summary class="audit-admin-summary">
+            <span>Operaciones de administración (Re-sincronización)</span>
+            <svg viewBox="0 0 24 24" class="global-kpi-chevron icon-sm" aria-hidden="true"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/></svg>
+          </summary>
+          <div class="audit-admin-body">
+            <p class="muted-text">Re-sincroniza el catálogo y precios desde <code>/resources</code> (local) o Cloud Firestore (web) sin modificar tu colección, mazos ni wishlist.</p>
+            <button id="resync-db-btn" class="outlined-btn" type="button">Re-sincronizar /resources → SQLite</button>
+          </div>
+        </details>
       </main>
     </div>
 
@@ -2553,7 +2563,7 @@
 
   <script src="/js/firebase-config.js?v=20261219-1"></script>
   <script src="/js/firebase-cloud.js?v=20261224-12"></script>
-  <script type="module" src="/js/main.js?v=20261229-6"></script>
+  <script type="module" src="/js/main.js?v=20261229-7"></script>
   <dialog id="studio-register-dialog" aria-labelledby="register-title">
     <h2 id="register-title">Registrar mazo en mi colección</h2>
     <p>Revisa las impresiones exactas y las cantidades. El mazo queda abierto.</p>

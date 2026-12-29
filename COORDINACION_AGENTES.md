@@ -7,7 +7,7 @@ Este archivo sirve para pasar contexto entre sesiones de Codex y agentes de Gemi
 | OpenAI Codex | GPT-6 | Reconocimiento inicial del 16 de diciembre de 2026 |
 | OpenAI Codex · Planificador | GPT-6 | HOCG-006B · Piloto de Workers verificado · 18 de diciembre de 2026 |
 | OpenAI Codex · Desarrollador Hololive | GPT-6 | HOCG-006B · Piloto publicado en Git y Worker temporal probado y retirado · 18 de diciembre de 2026 |
-| Gemini en Antigravity | Gemini (planificación y ejecución en Antigravity) | HOCG-021 · Navegación galería de Mazos (`8462690`) cerrada y relevo a Codex · 29 de diciembre de 2026 |
+| Gemini en Antigravity | Gemini (planificación y ejecución en Antigravity) | HOCG-022 · Rediseño «Órbita» v1 (Fases 1–5) completado localmente, pendiente de autorización de push/deploy · 29 de diciembre de 2026 |
 
 ## Planificación compartida
 
@@ -391,3 +391,14 @@ El [relevo del importador por captura](docs/briefs/RELEVO_PILOTO_CAPTURAS_GEMINI
 - **Checkpoint local previo:** Fase 3 guardada en commit local `0b10f4c` (`origin/main` en `8462690`, sin push ni deploy bajo `DEC-026`).
 - **Fase 4 (Colección y Wishlist) — VALIDADA localmente:** Wishlist `1280×900` 1ª carta `y = 1013 → 544 px`, `390×844` `y = 1933 → 695 px` (`-1238px`), `.wishlist-clear-panel` separada al pie (`8/8`), Colección compactada (`balance 919 → 679 px`) con privacidad/vendible/`1C` intactos, `maxDx: 0`, `90/90` JS y `19/19` Rust. Detalle en [docs/ux/HOCG-022/README.md](docs/ux/HOCG-022/README.md) (`## 20`).
 - **Fase 5 (Trading Registro B, Auditoría, micro-pulido Wishlist y regresión integral) — EN DESARROLLO:** [brief](docs/ux/HOCG-022/07-cierre-trading-auditoria.md) enviado a `Desarrollador Hololive`. Sin push ni despliegue.
+
+### 2026-12-29 · 03:18 (America/Santiago) · Gemini Planificador · HOCG-022 · Fases 1–5 COMPLETADAS localmente (pendiente de push/deploy)
+
+- **Checkpoints locales sobre `origin/main` (`8462690`):** Fase 1 (`7698ddd`), Fase 2 (`1e4ed5c`), Fase 3 (`0b10f4c`), Fase 4 (`676714f`) y Fase 5 (commit local de cierre). **Sin push ni despliegue (`DEC-026`).**
+- **Resumen verificado (`qa-f5/AVANCE.md`, `docs/ux/HOCG-022/README.md ## 21`):**
+  - `56/56` combinaciones (`7` vistas × `320/390/1280/1440` × `light`/`dark`), **`maxDx: 0`**, `writes: 0`, `pageErrors: []`.
+  - WCAG 2.2 claro/oscuro (`Wishlist Studio` `8.01:1`/`9.54:1`, `.tonal-btn` borde `3.90:1`/`5.35:1`).
+  - Catálogo `390×844`: `y = 1138 → 398` (`-740px`); Mazos/Colección/Trading `390×844`: `y = 629 → 211`; Wishlist `390×844`: `y = 1933 → 688` (sin `"..."` en botones) y `1280×900`: `y = 1013 → 544` (zona destructiva al pie).
+  - Auditoría con `#resync-db-btn` separado dentro de `#audit-admin-disclosure`; Trading con `1A` intacto y acabado Registro B; `HOCG-020`, `HOCG-021`, `1B.1`, `1B.2` y `1C` intactos.
+  - **`90/90` JS** y **`19/19` Rust (`cargo test --offline`)** en verde; `git diff --check` limpio.
+- **Siguiente paso:** revisión por Sebastián y autorización explícita para `git push` + `firebase deploy --only hosting` + prueba de humo en producción (`https://hololive-ocg-tracker-sb.web.app`).

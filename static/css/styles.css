@@ -15563,3 +15563,144 @@ body:has(#trade-editor-modal:not(.hidden)) #snackbar { pointer-events: none; }
     grid-column: 1 / -1;
   }
 }
+
+/* ================= FASE 5: PULIDO WISHLIST, TRADING REGISTRO B & AUDITORÍA ================= */
+/* 1. Micro-pulido Wishlist móvil: eliminar truncado "..." en #wishlist-spotlight-actions */
+@media (max-width: 899px) {
+  #view-wishlist .wishlist-action-panel {
+    padding: 8px;
+    justify-content: center;
+  }
+  #view-wishlist .wishlist-action-copy {
+    display: none;
+  }
+  #view-wishlist .wishlist-action-panel > button {
+    min-height: 40px;
+    padding: 8px 10px;
+    font-size: 0.8rem;
+  }
+}
+
+/* 2. Trading — Acabado Registro B («Órbita» v1) */
+#view-trading {
+  font-variant-numeric: tabular-nums;
+}
+
+#trading-list-container .trade-card {
+  background: var(--orb-surface);
+  border: 1px solid var(--orb-line);
+  border-radius: var(--orb-radius-group);
+}
+
+#trading-list-container .trade-card:hover {
+  border-color: var(--orb-line-strong);
+}
+
+#view-trading .verdict-chip.is-worth.active,
+#trading-list-container .verdict-badge.is-worth {
+  background: var(--orb-ok-bg);
+  color: var(--orb-ok);
+  border-color: var(--orb-ok);
+}
+
+#view-trading .verdict-chip.is-not-worth.active,
+#trading-list-container .verdict-badge.is-not-worth {
+  background: var(--orb-danger-bg);
+  color: var(--orb-danger);
+  border-color: var(--orb-danger);
+}
+
+@media (max-width: 899px) {
+  #view-trading .trading-header-card {
+    padding: 12px;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  #view-trading .trading-header-card h2 {
+    font-size: 1.24rem;
+    line-height: 1.18;
+    margin: 0;
+  }
+  #view-trading .trading-header-card .muted-text {
+    font-size: 0.78rem;
+    margin: 3px 0 0;
+  }
+  #view-trading .trading-header-actions {
+    gap: 6px;
+  }
+  #view-trading .trading-header-actions > button {
+    min-height: 38px;
+    padding: 6px 8px;
+    font-size: 0.8rem;
+  }
+  #view-trading .trading-basis-bar {
+    padding: 10px 12px;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  #view-trading .trading-basis-copy strong {
+    font-size: 0.84rem;
+  }
+  #view-trading .trading-basis-copy .muted-text {
+    font-size: 0.74rem;
+  }
+  #view-trading .trading-summary-strip {
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  #view-trading .trading-summary-strip .kpi-card {
+    padding: 10px;
+  }
+  #view-trading .trading-toolbar-card {
+    padding: 10px;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  #view-trading .trading-verdict-pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    max-width: 100%;
+  }
+  #view-trading .trading-verdict-pills::-webkit-scrollbar {
+    display: none;
+  }
+  #view-trading .trading-verdict-pills .filter-chip {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    min-height: 32px;
+    padding: 4px 10px;
+    font-size: 0.76rem;
+  }
+}
+
+/* 3. Auditoría — Operación administrativa separada del diagnóstico */
+.audit-admin-disclosure {
+  margin-top: 16px;
+  background: var(--orb-surface);
+  border-color: var(--orb-line);
+}
+
+.audit-admin-summary {
+  min-height: 44px;
+  padding: 10px 14px;
+  font-size: 0.9rem;
+}
+
+.audit-admin-disclosure[open] .global-kpi-chevron {
+  transform: rotate(180deg);
+}
+
+.audit-admin-body {
+  padding: 12px 14px 14px;
+  border-top: 1px solid var(--orb-line);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.audit-admin-body p {
+  margin: 0;
+  font-size: 0.86rem;
+}

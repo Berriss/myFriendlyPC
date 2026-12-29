@@ -201,3 +201,15 @@ Brief de **Fase 2** redactado en [04-tokens-orbita.md](04-tokens-orbita.md) (cap
   - `maxDx: 0` en `320–1440px`, `90/90` JS, `19/19` Rust. **Fase 4 queda VALIDADA localmente.**
   - Nota visual detectada para corregir en Fase 5: en `despues-wishlist-390-dark.png` los textos largos sobre `+ Agregar cartas` y `Exportar PDF` truncan con `...`.
 - **Siguiente etapa:** **Fase 5 (final de implementación)** — Micro-pulido Wishlist móvil, Trading (Registro B), Auditoría (operación administrativa separada en `.orb-disclosure`) y regresión integral Fases 1–5. Brief en [07-cierre-trading-auditoria.md](07-cierre-trading-auditoria.md) enviado a `Desarrollador Hololive`. Sin push ni despliegue (`DEC-026`).
+
+## 21 · 29-12-2026 03:18 Santiago · Fase 5 validada y HOCG-022 («Órbita» v1) COMPLETADO localmente
+`Desarrollador Hololive` entregó **Fase 5** en `static/index.html` (`e40828b6...`, `?v=20261229-7`) y `static/css/styles.css` (`2c532d91...`), `0` archivos `.js` modificados.
+- **Auditoría final independiente del Planificador:**
+  - Hashes de Fases 1–4 verificados intactos (`1B.1` `9f657963...`, `1B.2` `4914f6a3...`, `1A` `c527afcd...`, `1C` `9dd67f29...`). `git diff --check` limpio.
+  - Inspección visual de `qa-f5/`:
+    - **Wishlist móvil (`390×844` oscuro):** botones `+ Agregar cartas` y `Exportar PDF (4)` completamente limpios (sin truncado `"..."`), 1ª carta en `y = 688 px` (antes `2202 px`); Desktop `1280×900` en `y = 544 px`.
+    - **Trading (Registro B):** compactado en móvil, cifras `tabular-nums`, contraste `--orb-*`, `1A` verificado (`Escape` → `new-trade-buy-btn`). *(Nota: `NaN%` en la captura sintética proviene de campos abreviados del mock de `integral.cjs`, no de código de producto).*
+    - **Auditoría:** `#resync-db-btn` separado dentro de `#audit-admin-disclosure` (cerrado por defecto, operable por `Enter`/`Space`, nunca pulsado en QA).
+    - **Mazos y Simulador:** `HOCG-020` (Studio + Wishlist rosa `8.01:1`/`9.54:1`), `HOCG-021` (pestañas híbridas A + B), `1B.1` y `1B.2` intactos.
+  - **Pruebas finales:** **`56/56`** combinaciones (`7` vistas × `320/390/1280/1440` × `light`/`dark`, `maxDx: 0`, `writes: 0`, `pageErrors: []`), **`90/90` JS** y **`19/19` Rust (`cargo test --offline`)**.
+- **Publicación pendiente de autorización (`DEC-026`):** las **5 fases completas** quedan guardadas en checkpoints locales sobre `origin/main` (`8462690`). **NO se ha ejecutado `git push` ni `firebase deploy`.** Esperando instrucción explícita de Sebastián para publicar y correr prueba de humo en producción.
