@@ -122,6 +122,10 @@ El piloto queda aislado del catálogo y de la aplicación. Comprobar por separad
 
 **2026-12-29 · HOCG-022 · Órbita v1, decisión de Sebastián vía DOT.** Aprobada la combinación de Galería (A) para exploración en Catálogo, Colección, Wishlist y Mazos y Registro (B) para Trading y cuadre de cantidades. B como alternativa de lista donde corresponda, respetando la preferencia existente. Simulador y Auditoría conservan sus flujos especializados. Se aprueban las mejoras de accesibilidad, retorno, nombres y jerarquía sustentadas en el [sondeo y plan por lotes](ux/HOCG-022/README.md). Mantener acciones, navegación de HOCG-021, geometría de Studio y contraste Wishlist. La maqueta no autoriza retirar funciones. Desarrollo local por etapas con evidencia antes de avanzar. Se suspende la publicación de esta iniciativa bajo DEC-007 hasta autorización explícita. Sin datos reales, backend, Firestore, reglas, catálogo de datos ni migraciones.
 
+## DEC-027
+
+**2026-12-29 · HOCG-022 · Publicación y cierre formal de «Órbita» v1 (Fases 1–5).** Tras probar localmente las 5 fases completas (`7698ddd`, `1e4ed5c`, `0b10f4c`, `676714f`, `2d7b582`), Sebastián levantó la suspensión de publicación de [DEC-026](#dec-026), autorizó el `git push` a `origin/main` y el despliegue exclusivo a Firebase Hosting (`https://hololive-ocg-tracker-sb.web.app`, `?v=20261229-7`, `88` archivos en `static`), y confirmó el cierre definitivo tras verificar el resultado en producción. Prueba de humo invitada en producción: `0` errores consola/HTTP, `0` escrituras Firestore, `0px` desborde Desktop/Mobile y flujos de Fases 1–5 validados. Sin cambios en Rust, SQLite, Firestore ni reglas. No quedan desarrollos ni despliegues pendientes de esta iniciativa.
+
 ## Próximas entradas
 
 Incluir fecha, identificador de decisión, iniciativa y versión del brief si corresponde, acuerdo explícito, motivo y consecuencias. Si cambia un acuerdo, enlazar la decisión anterior para conservar el historial.

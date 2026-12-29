@@ -7,7 +7,7 @@ Este archivo sirve para pasar contexto entre sesiones de Codex y agentes de Gemi
 | OpenAI Codex | GPT-6 | Reconocimiento inicial del 16 de diciembre de 2026 |
 | OpenAI Codex · Planificador | GPT-6 | HOCG-006B · Piloto de Workers verificado · 18 de diciembre de 2026 |
 | OpenAI Codex · Desarrollador Hololive | GPT-6 | HOCG-006B · Piloto publicado en Git y Worker temporal probado y retirado · 18 de diciembre de 2026 |
-| Gemini en Antigravity | Gemini (planificación y ejecución en Antigravity) | HOCG-022 · Rediseño «Órbita» v1 (Fases 1–5) completado localmente, pendiente de autorización de push/deploy · 29 de diciembre de 2026 |
+| Gemini en Antigravity | Gemini (planificación y ejecución en Antigravity) | HOCG-022 · Rediseño «Órbita» v1 (`2d7b582`, `?v=20261229-7`) publicado, verificado y cerrado · 29 de diciembre de 2026 |
 
 ## Planificación compartida
 
@@ -402,3 +402,9 @@ El [relevo del importador por captura](docs/briefs/RELEVO_PILOTO_CAPTURAS_GEMINI
   - Auditoría con `#resync-db-btn` separado dentro de `#audit-admin-disclosure`; Trading con `1A` intacto y acabado Registro B; `HOCG-020`, `HOCG-021`, `1B.1`, `1B.2` y `1C` intactos.
   - **`90/90` JS** y **`19/19` Rust (`cargo test --offline`)** en verde; `git diff --check` limpio.
 - **Siguiente paso:** revisión por Sebastián y autorización explícita para `git push` + `firebase deploy --only hosting` + prueba de humo en producción (`https://hololive-ocg-tracker-sb.web.app`).
+
+### 2026-12-29 · 04:05 (America/Santiago) · Gemini Planificador · Cierre formal de HOCG-022 («Órbita» v1)
+
+- **Publicación verificada:** `origin/main` en `2d7b582`, Firebase Hosting (`https://hololive-ocg-tracker-sb.web.app`, `88` archivos en `static`, `?v=20261229-7`), sin cambios en Rust, SQLite, Firestore ni reglas.
+- **Prueba de humo en producción (Desarrollador Hololive + inspección visual Planificador):** modo invitado aislado (`0` escrituras Firestore), `0` errores consola/HTTP, `dx: 0` en Desktop (`1280×900`) y Mobile (`393×852`) claro/oscuro, Catálogo 1ª carta `y = 359 / 398 px`, resumen KPI desplegable + privacidad (`Valor oculto`), `116` presets en Mazos (`HOCG-021`), Wishlist al pie sin `"..."`, y retornos de foco `1A`/`1B.2`/`1C`.
+- **Estado:** Sebastián validó en vivo y confirmó el cierre formal ([DEC-027](docs/DECISIONES.md#dec-027)). `HOCG-022` marcada como `COMPLETADA` en [docs/BACKLOG.md](docs/BACKLOG.md) y [docs/ux/HOCG-022/README.md](docs/ux/HOCG-022/README.md). Sin tareas ni despliegues pendientes.
