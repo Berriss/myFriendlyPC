@@ -143,6 +143,24 @@ export function renderKpis(k) {
     el.classList.toggle("hidden", k.wishlistCount <= 0);
   });
 
+  const summaryLineEl = document.getElementById("global-kpi-summary-line");
+  if (summaryLineEl) {
+    const copiesText = `${k.ownedTotalCopies.toLocaleString()} ${k.ownedTotalCopies === 1 ? "copia" : "copias"}`;
+    const formatSummaryMoney = (valUsd) => (isClp ? fmtMoney(valUsd) : `${fmtMoney(valUsd)} USD`);
+    if (hideValue) {
+      summaryLineEl.textContent = `${copiesText} · Valor oculto`;
+    } else if (isSellable) {
+      summaryLineEl.textContent = `${copiesText} · Vendible ${formatSummaryMoney(sellableValueUsd)}`;
+    } else {
+      summaryLineEl.textContent = `${copiesText} · ${formatSummaryMoney(totalValueUsd)}`;
+    }
+  }
+  const summaryBadgeEl = document.getElementById("global-kpi-summary-badge");
+  if (summaryBadgeEl) {
+    summaryBadgeEl.textContent = `${k.wishlistCount} wish`;
+    summaryBadgeEl.classList.toggle("hidden", k.wishlistCount <= 0);
+  }
+
   document.getElementById("kpi-editions-badge").textContent = `${k.totalEditions} sets`;
   document.getElementById("kpi-high-rarity").textContent = k.highRarityOwnedCopies.toLocaleString();
 

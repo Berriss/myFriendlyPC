@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Hololive OCG Tracker — Colección &amp; Catálogo</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <link rel="stylesheet" href="/css/styles.css?v=20261229-4" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261229-5" />
 </head>
 <body>
   <div class="app-shell">
@@ -119,8 +119,19 @@
         </div>
       </header>
 
-      <!-- Always-visible KPI Summary Strip -->
-      <section class="kpi-grid" aria-label="Indicadores clave de colección">
+      <!-- Collapsible Global KPI Summary Strip -->
+      <details id="global-kpi-disclosure" class="orb-disclosure global-kpi-disclosure">
+        <summary id="global-kpi-summary" class="global-kpi-summary">
+          <span class="global-kpi-summary-main">
+            <span class="global-kpi-summary-label">Resumen de colección</span>
+            <span id="global-kpi-summary-line" class="global-kpi-summary-line">Cargando…</span>
+          </span>
+          <span class="global-kpi-summary-meta">
+            <span id="global-kpi-summary-badge" class="global-kpi-summary-badge hidden"></span>
+            <svg viewBox="0 0 24 24" class="global-kpi-chevron icon-sm" aria-hidden="true"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/></svg>
+          </span>
+        </summary>
+        <section class="kpi-grid" aria-label="Indicadores clave de colección">
         <article class="kpi-card kpi-primary">
           <div class="kpi-head">
             <span class="kpi-label" id="kpi-value-title">Valor de Colección (USD)</span>
@@ -164,7 +175,8 @@
           <div class="kpi-value" id="kpi-high-rarity">0</div>
           <div class="kpi-sub truncate" id="kpi-top-card">Agrega cartas para ver tu carta top</div>
         </article>
-      </section>
+        </section>
+      </details>
 
       <!-- VIEW 1: CATALOG & FILTERS -->
       <main id="view-catalog" class="view-section active">
@@ -176,8 +188,8 @@
               <input id="filter-q" type="search" placeholder="Buscar carta, código (hBP01-001), tag (#Promise) o efecto..." autocomplete="off" />
             </div>
             <div class="toolbar-right-controls">
-              <button id="toggle-filters-btn" class="outlined-btn mobile-only-flex" type="button" aria-expanded="false">
-                <svg viewBox="0 0 24 24" class="icon-sm"><path d="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z"/></svg>
+              <button id="toggle-filters-btn" class="outlined-btn catalog-filters-toggle" type="button" aria-expanded="false" aria-controls="catalog-secondary-filters">
+                <svg viewBox="0 0 24 24" class="icon-sm" aria-hidden="true"><path d="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z"/></svg>
                 <span>Filtros</span>
                 <span id="mobile-filters-count" class="btn-count-badge hidden">0</span>
               </button>
@@ -213,20 +225,22 @@
             <button class="filter-chip" data-ownership="wishlist" type="button">Wishlist <span id="chip-wish-count" class="chip-count hidden">0</span></button>
           </div>
 
-          <!-- Color Filter Chips -->
-          <div class="chip-row color-chip-row" id="color-chips">
-            <button class="filter-chip color-chip active" data-color="" type="button">Todos los Colores</button>
-            <button class="filter-chip color-chip" data-color="White" type="button"><span class="color-dot dot-white"></span>White</button>
-            <button class="filter-chip color-chip" data-color="Green" type="button"><span class="color-dot dot-green"></span>Green</button>
-            <button class="filter-chip color-chip" data-color="Red" type="button"><span class="color-dot dot-red"></span>Red</button>
-            <button class="filter-chip color-chip" data-color="Blue" type="button"><span class="color-dot dot-blue"></span>Blue</button>
-            <button class="filter-chip color-chip" data-color="Purple" type="button"><span class="color-dot dot-purple"></span>Purple</button>
-            <button class="filter-chip color-chip" data-color="Yellow" type="button"><span class="color-dot dot-yellow"></span>Yellow</button>
-            <button class="filter-chip color-chip" data-color="Colorless" type="button"><span class="color-dot dot-colorless"></span>Colorless</button>
-          </div>
+          <!-- Secondary Filters (Collapsible on Desktop & Mobile) -->
+          <div id="catalog-secondary-filters" class="catalog-secondary-filters">
+            <!-- Color Filter Chips -->
+            <div class="chip-row color-chip-row" id="color-chips">
+              <button class="filter-chip color-chip active" data-color="" type="button">Todos los Colores</button>
+              <button class="filter-chip color-chip" data-color="White" type="button"><span class="color-dot dot-white"></span>White</button>
+              <button class="filter-chip color-chip" data-color="Green" type="button"><span class="color-dot dot-green"></span>Green</button>
+              <button class="filter-chip color-chip" data-color="Red" type="button"><span class="color-dot dot-red"></span>Red</button>
+              <button class="filter-chip color-chip" data-color="Blue" type="button"><span class="color-dot dot-blue"></span>Blue</button>
+              <button class="filter-chip color-chip" data-color="Purple" type="button"><span class="color-dot dot-purple"></span>Purple</button>
+              <button class="filter-chip color-chip" data-color="Yellow" type="button"><span class="color-dot dot-yellow"></span>Yellow</button>
+              <button class="filter-chip color-chip" data-color="Colorless" type="button"><span class="color-dot dot-colorless"></span>Colorless</button>
+            </div>
 
-          <!-- Dropdown & Range Filters -->
-          <div class="advanced-filters" id="advanced-filters">
+            <!-- Dropdown & Range Filters -->
+            <div class="advanced-filters" id="advanced-filters">
             <div class="field-group">
               <label for="filter-edition">Edición / Set</label>
               <select id="filter-edition">
@@ -302,6 +316,7 @@
             </div>
             <div class="field-group filter-reset-wrap">
               <button id="clear-filters-btn" class="text-btn" type="button">Limpiar filtros</button>
+            </div>
             </div>
           </div>
         </section>
@@ -2527,7 +2542,7 @@
 
   <script src="/js/firebase-config.js?v=20261219-1"></script>
   <script src="/js/firebase-cloud.js?v=20261224-12"></script>
-  <script type="module" src="/js/main.js?v=20261229-4"></script>
+  <script type="module" src="/js/main.js?v=20261229-5"></script>
   <dialog id="studio-register-dialog" aria-labelledby="register-title">
     <h2 id="register-title">Registrar mazo en mi colección</h2>
     <p>Revisa las impresiones exactas y las cantidades. El mazo queda abierto.</p>

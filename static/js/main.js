@@ -249,6 +249,14 @@ function bindGlobalEvents() {
   bindTradingEvents();
   bindAuditEvents();
 
+  const kpiDisclosure = document.getElementById("global-kpi-disclosure");
+  if (kpiDisclosure) {
+    kpiDisclosure.open = localStorage.getItem("hocg-kpi-summary-open") === "true";
+    kpiDisclosure.addEventListener("toggle", () => {
+      localStorage.setItem("hocg-kpi-summary-open", String(kpiDisclosure.open));
+    });
+  }
+
   document.querySelectorAll("[data-view]").forEach((btn) => {
     btn.addEventListener("click", () => switchView(btn.getAttribute("data-view")));
   });

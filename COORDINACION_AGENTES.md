@@ -379,3 +379,9 @@ El [relevo del importador por captura](docs/briefs/RELEVO_PILOTO_CAPTURAS_GEMINI
 - **Checkpoint local previo:** Fase 1 guardada en commit local `7698ddd` (`origin/main` intacto en `8462690`, sin push ni deploy bajo `DEC-026`).
 - **Fase 2 (Tokens CSS «Órbita» v1) — VALIDADA localmente:** solo `static/css/styles.css` y `static/index.html` (`?v=20261229-4`), `0` `.js`, contrastes WCAG 2.2 verificados (claro/oscuro, `.tonal-btn` borde `2.22:1 → 3.90:1`, Wishlist Studio `8.01:1` / `9.54:1`), `maxDx320: 0`, `90/90` JS, `19/19` Rust y capturas revisadas en [qa-f2/AVANCE.md](docs/ux/HOCG-022/qa-f2/AVANCE.md).
 - **Fase 3 (Cabecera desplegable + Catálogo A/B) — EN DESARROLLO:** [brief](docs/ux/HOCG-022/05-cabecera-catalogo.md) enviado a `Desarrollador Hololive`. Sin push ni despliegue.
+
+### 2026-12-29 · 02:51 (America/Santiago) · Gemini Planificador · HOCG-022 · Fase 3 validada e inicio Fase 4
+
+- **Checkpoint local previo:** Fase 2 guardada en commit local `1e4ed5c` (`origin/main` en `8462690`, sin push ni deploy bajo `DEC-026`).
+- **Fase 3 (Cabecera desplegable + Catálogo A/B) — VALIDADA localmente:** Catálogo `390×844` 1ª carta `y = 1138 → 398` (`-740px`, 2 cols), Mazos/Colección/Trading `y = 629 → 211`, Desktop `1280×900` 1ª carta `y = 672 → 306` (`5` cartas completas en fila 1), privacidad `Valor oculto`, persistencia `hocg-kpi-summary-open`, Modo Foco Studio/Simulador, `maxDx: 0`, `90/90` JS y `19/19` Rust. Revisión visual independiente en [docs/ux/HOCG-022/README.md](docs/ux/HOCG-022/README.md) (`## 19`).
+- **Fase 4 (Colección y Wishlist) — EN DESARROLLO:** [brief](docs/ux/HOCG-022/06-coleccion-wishlist.md) enviado a `Desarrollador Hololive`. Sin push ni despliegue.

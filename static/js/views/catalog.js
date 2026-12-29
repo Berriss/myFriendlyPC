@@ -61,6 +61,7 @@ export function updateCatalogFilterIndicators() {
   const f = state.filters;
   let advCount = 0;
   if (f.group_id) advCount += 1;
+  if (f.color) advCount += 1;
   if (f.card_type) advCount += 1;
   if (f.rarity) advCount += 1;
   if (f.bloom_level) advCount += 1;
@@ -70,7 +71,6 @@ export function updateCatalogFilterIndicators() {
 
   let totalActive = advCount;
   if (String(f.q || "").trim()) totalActive += 1;
-  if (f.color) totalActive += 1;
   if (f.ownership && f.ownership !== "all") totalActive += 1;
   if (f.sort && f.sort !== "price_desc") totalActive += 1;
 
@@ -281,9 +281,17 @@ export function resetFilters() {
 
 export function bindCatalogEvents() {
   document.getElementById("toggle-filters-btn")?.addEventListener("click", () => {
+    const secondaryEl = document.getElementById("catalog-secondary-filters");
     const advEl = document.getElementById("advanced-filters");
     const toggleBtn = document.getElementById("toggle-filters-btn");
-    const isOpen = advEl ? advEl.classList.toggle("open") : false;
+    const isOpen = secondaryEl
+      ? secondaryEl.classList.toggle("open")
+      : advEl
+        ? advEl.classList.toggle("open")
+        : false;
+    if (secondaryEl && advEl) {
+      advEl.classList.toggle("open", isOpen);
+    }
     toggleBtn?.classList.toggle("is-open", isOpen);
     toggleBtn?.setAttribute("aria-expanded", String(isOpen));
   });
