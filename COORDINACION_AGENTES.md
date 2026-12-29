@@ -373,3 +373,9 @@ El [relevo del importador por captura](docs/briefs/RELEVO_PILOTO_CAPTURAS_GEMINI
   - **1C (Etiquetas por carta y foco en exportador de Colección):** [brief](docs/ux/HOCG-022/03-controles-exportacion.md), [bitácora ejecutor](docs/ux/HOCG-022/qa-1c/AVANCE.md) y [verificación independiente](docs/ux/HOCG-022/revision-serie/1c-final.json) (`8/8` perfiles con `aria-label` contextual por carta, `title` corregido en `#export-btn-top`, foco en `#collection-export-count` y retorno `Escape` intacto).
 - **Suites en verde:** `90/90` pruebas JS, `19/19` pruebas Rust (`cargo test --offline`), `git diff --check` limpio, `0` escrituras y hashes de `1B.1` (`9f657963...`), `1B.2` (`4914f6a3...`) y `1C` (`9dd67f29...`, `2f7615d2...`) registrados en [docs/ux/HOCG-022/README.md](docs/ux/HOCG-022/README.md).
 - **Siguiente paso:** transición a **Fase 2 (Tokens CSS y primitivas semánticas «Órbita»)** y **Fase 3 (Cabecera desplegable + Catálogo A/B)** tras ajuste de modelos a `Neon (High)`. Sin commit, push ni despliegue.
+
+### 2026-12-29 · 02:40 (America/Santiago) · Gemini Planificador · HOCG-022 · Fase 2 validada e inicio Fase 3
+
+- **Checkpoint local previo:** Fase 1 guardada en commit local `7698ddd` (`origin/main` intacto en `8462690`, sin push ni deploy bajo `DEC-026`).
+- **Fase 2 (Tokens CSS «Órbita» v1) — VALIDADA localmente:** solo `static/css/styles.css` y `static/index.html` (`?v=20261229-4`), `0` `.js`, contrastes WCAG 2.2 verificados (claro/oscuro, `.tonal-btn` borde `2.22:1 → 3.90:1`, Wishlist Studio `8.01:1` / `9.54:1`), `maxDx320: 0`, `90/90` JS, `19/19` Rust y capturas revisadas en [qa-f2/AVANCE.md](docs/ux/HOCG-022/qa-f2/AVANCE.md).
+- **Fase 3 (Cabecera desplegable + Catálogo A/B) — EN DESARROLLO:** [brief](docs/ux/HOCG-022/05-cabecera-catalogo.md) enviado a `Desarrollador Hololive`. Sin push ni despliegue.

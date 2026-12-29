@@ -4,52 +4,83 @@
    ========================================================================== */
 
 :root {
-  --md-sys-color-primary: #00639b;
-  --md-sys-color-on-primary: #ffffff;
-  --md-sys-color-primary-container: #cde5ff;
-  --md-sys-color-on-primary-container: #001d33;
+  /* Órbita v1 — Tokens semánticos (Light Mode) */
+  --orb-bg: #f2f6fa;
+  --orb-surface: #ffffff;
+  --orb-surface-subtle: #eaf1f8;
+  --orb-surface-raised: #e3ecf5;
+  --orb-text: #132a40;
+  --orb-muted: #455c71;
+  --orb-accent: #1357a6;
+  --orb-on-accent: #ffffff;
+  --orb-line: #cfdce8;
+  --orb-line-strong: #647c93;
+  --orb-ok: #096448;
+  --orb-ok-bg: #dff4ec;
+  --orb-danger: #a52234;
+  --orb-danger-bg: #fde8eb;
+  --orb-wish-fg: #87234d;
+  --orb-wish-bg: #fff0f5;
+  --orb-wish-border: #c2366f;
+  --orb-focus: #1357a6;
+  --orb-radius-control: 8px;
+  --orb-radius-group: 14px;
+  --orb-radius-pill: 9999px;
+  --orb-space-1: 4px;
+  --orb-space-2: 8px;
+  --orb-space-3: 12px;
+  --orb-space-4: 16px;
+  --orb-space-5: 24px;
+  --orb-space-6: 32px;
+  --orb-shadow-float: 0 12px 32px rgba(6, 24, 43, 0.16);
 
-  --md-sys-color-secondary: #51606f;
+  /* Mapeo MD3 sobre Órbita v1 */
+  --md-sys-color-primary: var(--orb-accent);
+  --md-sys-color-on-primary: var(--orb-on-accent);
+  --md-sys-color-primary-container: #dbeafb;
+  --md-sys-color-on-primary-container: #0e3562;
+
+  --md-sys-color-secondary: #455c71;
   --md-sys-color-on-secondary: #ffffff;
-  --md-sys-color-secondary-container: #d4e4f6;
-  --md-sys-color-on-secondary-container: #0d1d2a;
+  --md-sys-color-secondary-container: #d8e6f5;
+  --md-sys-color-on-secondary-container: #0e243a;
 
   --md-sys-color-tertiary: #006874;
   --md-sys-color-tertiary-container: #97f0ff;
   --md-sys-color-on-tertiary-container: #001f24;
 
-  --md-sys-color-error: #ba1a1a;
+  --md-sys-color-error: var(--orb-danger);
   --md-sys-color-on-error: #ffffff;
-  --md-sys-color-error-container: #ffdad6;
-  --md-sys-color-on-error-container: #410002;
+  --md-sys-color-error-container: var(--orb-danger-bg);
+  --md-sys-color-on-error-container: #5c0c18;
 
-  --md-sys-color-background: #f7f9fc;
-  --md-sys-color-on-background: #181c20;
-  --md-sys-color-surface: #f7f9fc;
-  --md-sys-color-on-surface: #181c20;
-  --md-sys-color-on-surface-variant: #42474e;
+  --md-sys-color-background: var(--orb-bg);
+  --md-sys-color-on-background: var(--orb-text);
+  --md-sys-color-surface: var(--orb-bg);
+  --md-sys-color-on-surface: var(--orb-text);
+  --md-sys-color-on-surface-variant: var(--orb-muted);
 
-  --md-sys-color-surface-container-lowest: #ffffff;
-  --md-sys-color-surface-container-low: #f1f4f9;
-  --md-sys-color-surface-container: #ebeef3;
-  --md-sys-color-surface-container-high: #e5e8ed;
-  --md-sys-color-surface-container-highest: #dfe3e8;
+  --md-sys-color-surface-container-lowest: var(--orb-surface);
+  --md-sys-color-surface-container-low: var(--orb-surface-subtle);
+  --md-sys-color-surface-container: var(--orb-surface-raised);
+  --md-sys-color-surface-container-high: #dae5f0;
+  --md-sys-color-surface-container-highest: #cfdce8;
 
-  --md-sys-color-outline: #72777f;
-  --md-sys-color-outline-variant: #c2c7cf;
+  --md-sys-color-outline: var(--orb-line-strong);
+  --md-sys-color-outline-variant: var(--orb-line);
 
-  --md-sys-color-owned-tint: #dff4ec;
-  --md-sys-color-owned-border: #1b8a5a;
-  --md-sys-color-owned-text: #0b5a38;
+  --md-sys-color-owned-tint: var(--orb-ok-bg);
+  --md-sys-color-owned-border: #17805d;
+  --md-sys-color-owned-text: var(--orb-ok);
   --md-sys-color-foil-tint: #f3e8ff;
   --md-sys-color-foil-text: #6a28a8;
-  --md-sys-color-wish-tint: #fce7f3;
-  --md-sys-color-wish-border: #db2777;
-  --md-sys-color-wish-text: #9d174d;
+  --md-sys-color-wish-tint: var(--orb-wish-bg);
+  --md-sys-color-wish-border: var(--orb-wish-border);
+  --md-sys-color-wish-text: var(--orb-wish-fg);
 
-  --md-elev-1: 0 1px 2px rgba(0, 0, 0, 0.08), 0 1px 3px 1px rgba(0, 0, 0, 0.04);
-  --md-elev-2: 0 2px 6px 2px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06);
-  --md-elev-3: 0 6px 16px 4px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.08);
+  --md-elev-1: 0 1px 2px rgba(6, 24, 43, 0.06), 0 1px 3px rgba(6, 24, 43, 0.04);
+  --md-elev-2: 0 2px 6px rgba(6, 24, 43, 0.08), 0 1px 2px rgba(6, 24, 43, 0.05);
+  --md-elev-3: var(--orb-shadow-float);
 
   --radius-sm: 8px;
   --radius-md: 12px;
@@ -60,127 +91,149 @@
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* High-visibility interactive control tokens (Light Mode) */
-  --ui-control-track: #e6eef7;
-  --ui-control-track-border: #8db9dc;
-  --ui-control-active-bg: #00639b;
-  --ui-control-active-fg: #ffffff;
-  --ui-control-active-glow: 0 2px 10px rgba(0, 99, 155, 0.34);
+  /* High-visibility interactive control tokens (Light Mode · Órbita v1) */
+  --ui-control-track: var(--orb-surface-subtle);
+  --ui-control-track-border: var(--orb-line-strong);
+  --ui-control-active-bg: var(--orb-accent);
+  --ui-control-active-fg: var(--orb-on-accent);
+  --ui-control-active-glow: none;
 
-  --ui-chip-bg: #eef4fb;
-  --ui-chip-border: #a7c0d8;
-  --ui-chip-fg: #1f3347;
-  --ui-chip-hover-bg: #dcebf9;
-  --ui-chip-active-bg: #00639b;
-  --ui-chip-active-fg: #ffffff;
-  --ui-chip-active-border: #00507e;
+  --ui-chip-bg: #edf4fb;
+  --ui-chip-border: var(--orb-line-strong);
+  --ui-chip-fg: var(--orb-text);
+  --ui-chip-hover-bg: #dbeafb;
+  --ui-chip-active-bg: var(--orb-accent);
+  --ui-chip-active-fg: var(--orb-on-accent);
+  --ui-chip-active-border: #0e427f;
 
-  --ui-page-btn-bg: #e1f0ff;
-  --ui-page-btn-border: #4d9ad4;
-  --ui-page-btn-fg: #003e66;
-  --ui-page-btn-hover-bg: #00639b;
-  --ui-page-btn-hover-fg: #ffffff;
-  --ui-page-info-bg: #eef4fb;
-  --ui-page-info-border: #b6cbe0;
+  --ui-page-btn-bg: #e3f0fd;
+  --ui-page-btn-border: #3d7cb8;
+  --ui-page-btn-fg: #0e3562;
+  --ui-page-btn-hover-bg: var(--orb-accent);
+  --ui-page-btn-hover-fg: var(--orb-on-accent);
+  --ui-page-info-bg: var(--orb-surface-subtle);
+  --ui-page-info-border: var(--orb-line-strong);
 
-  --ui-outlined-bg: #f0f6fc;
-  --ui-outlined-border: #5a9bc8;
-  --ui-outlined-hover-bg: #dceefa;
+  --ui-outlined-bg: var(--orb-surface);
+  --ui-outlined-border: #4879ad;
+  --ui-outlined-hover-bg: #eaf2fb;
 
-  --ui-tonal-bg: #d3e9ff;
-  --ui-tonal-fg: #003152;
-  --ui-tonal-border: #7cb4e0;
-  --ui-tonal-hover-bg: #b9ddff;
+  --ui-tonal-bg: #dbeafb;
+  --ui-tonal-fg: #0e3562;
+  --ui-tonal-border: #5584b8;
+  --ui-tonal-hover-bg: #c6def9;
 
-  --ui-text-btn-bg: rgba(0, 99, 155, 0.08);
-  --ui-text-btn-border: rgba(0, 99, 155, 0.28);
-  --ui-text-btn-hover-bg: rgba(0, 99, 155, 0.16);
+  --ui-text-btn-bg: rgba(19, 87, 166, 0.08);
+  --ui-text-btn-border: rgba(19, 87, 166, 0.42);
+  --ui-text-btn-hover-bg: rgba(19, 87, 166, 0.16);
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --md-sys-color-primary: #93ccff;
-  --md-sys-color-on-primary: #003353;
-  --md-sys-color-primary-container: #004a76;
-  --md-sys-color-on-primary-container: #cde5ff;
+  /* Órbita v1 — Tokens semánticos (Dark Mode) */
+  --orb-bg: #0c141f;
+  --orb-surface: #152232;
+  --orb-surface-subtle: #111c2a;
+  --orb-surface-raised: #19283b;
+  --orb-text: #edf5ff;
+  --orb-muted: #b1c5da;
+  --orb-accent: #91ccff;
+  --orb-on-accent: #062c43;
+  --orb-line: #35495f;
+  --orb-line-strong: #6f8aa6;
+  --orb-ok: #75e5be;
+  --orb-ok-bg: #0d3328;
+  --orb-danger: #ffabb7;
+  --orb-danger-bg: #5c1623;
+  --orb-wish-fg: #ffe0ed;
+  --orb-wish-bg: #602143;
+  --orb-wish-border: #f472b6;
+  --orb-focus: #91ccff;
+  --orb-shadow-float: 0 16px 40px rgba(3, 11, 22, 0.52);
 
-  --md-sys-color-secondary: #b8c8da;
-  --md-sys-color-on-secondary: #233240;
-  --md-sys-color-secondary-container: #394857;
-  --md-sys-color-on-secondary-container: #d4e4f6;
+  /* Mapeo MD3 sobre Órbita v1 */
+  --md-sys-color-primary: var(--orb-accent);
+  --md-sys-color-on-primary: var(--orb-on-accent);
+  --md-sys-color-primary-container: #1b3654;
+  --md-sys-color-on-primary-container: #e2f1ff;
+
+  --md-sys-color-secondary: #b1c5da;
+  --md-sys-color-on-secondary: #102437;
+  --md-sys-color-secondary-container: #243b53;
+  --md-sys-color-on-secondary-container: #dfeeff;
 
   --md-sys-color-tertiary: #4fd8eb;
   --md-sys-color-tertiary-container: #004f58;
   --md-sys-color-on-tertiary-container: #97f0ff;
 
-  --md-sys-color-error: #ffb4ab;
-  --md-sys-color-on-error: #690005;
-  --md-sys-color-error-container: #93000a;
-  --md-sys-color-on-error-container: #ffdad6;
+  --md-sys-color-error: var(--orb-danger);
+  --md-sys-color-on-error: #4d0714;
+  --md-sys-color-error-container: var(--orb-danger-bg);
+  --md-sys-color-on-error-container: #ffe3e7;
 
-  --md-sys-color-background: #101418;
-  --md-sys-color-on-background: #e0e2e8;
-  --md-sys-color-surface: #101418;
-  --md-sys-color-on-surface: #e0e2e8;
-  --md-sys-color-on-surface-variant: #c2c7cf;
+  --md-sys-color-background: var(--orb-bg);
+  --md-sys-color-on-background: var(--orb-text);
+  --md-sys-color-surface: var(--orb-bg);
+  --md-sys-color-on-surface: var(--orb-text);
+  --md-sys-color-on-surface-variant: var(--orb-muted);
 
-  --md-sys-color-surface-container-lowest: #0b0e12;
-  --md-sys-color-surface-container-low: #181c20;
-  --md-sys-color-surface-container: #1c2025;
-  --md-sys-color-surface-container-high: #262a30;
-  --md-sys-color-surface-container-highest: #31353b;
+  --md-sys-color-surface-container-lowest: var(--orb-surface);
+  --md-sys-color-surface-container-low: var(--orb-surface-subtle);
+  --md-sys-color-surface-container: var(--orb-surface-raised);
+  --md-sys-color-surface-container-high: #21334a;
+  --md-sys-color-surface-container-highest: #2a3f59;
 
-  --md-sys-color-outline: #8c9199;
-  --md-sys-color-outline-variant: #42474e;
+  --md-sys-color-outline: var(--orb-line-strong);
+  --md-sys-color-outline-variant: var(--orb-line);
 
-  --md-sys-color-owned-tint: #0d3324;
-  --md-sys-color-owned-border: #4cd998;
-  --md-sys-color-owned-text: #86f7be;
+  --md-sys-color-owned-tint: var(--orb-ok-bg);
+  --md-sys-color-owned-border: #3ecf9e;
+  --md-sys-color-owned-text: var(--orb-ok);
   --md-sys-color-foil-tint: #381e52;
   --md-sys-color-foil-text: #dfb8ff;
-  --md-sys-color-wish-tint: #4a1530;
-  --md-sys-color-wish-border: #f472b6;
-  --md-sys-color-wish-text: #fbcfe8;
+  --md-sys-color-wish-tint: var(--orb-wish-bg);
+  --md-sys-color-wish-border: var(--orb-wish-border);
+  --md-sys-color-wish-text: var(--orb-wish-fg);
 
-  --md-elev-1: 0 1px 3px rgba(0, 0, 0, 0.35);
-  --md-elev-2: 0 3px 8px rgba(0, 0, 0, 0.45);
-  --md-elev-3: 0 10px 24px rgba(0, 0, 0, 0.6);
+  --md-elev-1: 0 1px 3px rgba(3, 11, 22, 0.35);
+  --md-elev-2: 0 3px 10px rgba(3, 11, 22, 0.45);
+  --md-elev-3: var(--orb-shadow-float);
 
-  /* High-visibility interactive control tokens (Dark / Night Mode) */
-  --ui-control-track: #182330;
-  --ui-control-track-border: #3d6385;
-  --ui-control-active-bg: #4db8ff;
-  --ui-control-active-fg: #031d30;
-  --ui-control-active-glow: 0 2px 12px rgba(77, 184, 255, 0.38);
+  /* High-visibility interactive control tokens (Dark / Night Mode · Órbita v1) */
+  --ui-control-track: #101c2b;
+  --ui-control-track-border: var(--orb-line-strong);
+  --ui-control-active-bg: var(--orb-accent);
+  --ui-control-active-fg: var(--orb-on-accent);
+  --ui-control-active-glow: none;
 
-  --ui-chip-bg: #18212c;
-  --ui-chip-border: #3a4f66;
-  --ui-chip-fg: #d9e6f4;
-  --ui-chip-hover-bg: #223143;
-  --ui-chip-active-bg: #38a8f5;
-  --ui-chip-active-fg: #031c2e;
-  --ui-chip-active-border: #7ad0ff;
+  --ui-chip-bg: #172536;
+  --ui-chip-border: var(--orb-line-strong);
+  --ui-chip-fg: var(--orb-text);
+  --ui-chip-hover-bg: #20344b;
+  --ui-chip-active-bg: var(--orb-accent);
+  --ui-chip-active-fg: var(--orb-on-accent);
+  --ui-chip-active-border: #b8deff;
 
-  --ui-page-btn-bg: #16324a;
-  --ui-page-btn-border: #4aa8eb;
-  --ui-page-btn-fg: #c8ebff;
-  --ui-page-btn-hover-bg: #4db8ff;
-  --ui-page-btn-hover-fg: #031d30;
-  --ui-page-info-bg: #17222e;
-  --ui-page-info-border: #38516b;
+  --ui-page-btn-bg: #173049;
+  --ui-page-btn-border: #6aa2d4;
+  --ui-page-btn-fg: #d9eeff;
+  --ui-page-btn-hover-bg: var(--orb-accent);
+  --ui-page-btn-hover-fg: var(--orb-on-accent);
+  --ui-page-info-bg: var(--orb-surface-subtle);
+  --ui-page-info-border: var(--orb-line-strong);
 
-  --ui-outlined-bg: #152536;
-  --ui-outlined-border: #4c8ec2;
-  --ui-outlined-hover-bg: #1e3852;
+  --ui-outlined-bg: #132234;
+  --ui-outlined-border: #6f99c4;
+  --ui-outlined-hover-bg: #1c344f;
 
-  --ui-tonal-bg: #183d5c;
-  --ui-tonal-fg: #d6efff;
-  --ui-tonal-border: #4589bd;
-  --ui-tonal-hover-bg: #215178;
+  --ui-tonal-bg: #1b3654;
+  --ui-tonal-fg: #e2f1ff;
+  --ui-tonal-border: #6a99c7;
+  --ui-tonal-hover-bg: #24476e;
 
-  --ui-text-btn-bg: rgba(103, 193, 255, 0.12);
-  --ui-text-btn-border: rgba(103, 193, 255, 0.34);
-  --ui-text-btn-hover-bg: rgba(103, 193, 255, 0.22);
+  --ui-text-btn-bg: rgba(145, 204, 255, 0.12);
+  --ui-text-btn-border: rgba(145, 204, 255, 0.42);
+  --ui-text-btn-hover-bg: rgba(145, 204, 255, 0.22);
 }
 
 *,
@@ -201,6 +254,7 @@ body {
 
 body {
   overflow-x: hidden;
+  font-variant-numeric: tabular-nums;
 }
 
 button,
@@ -707,7 +761,7 @@ textarea {
 .page-btn:focus-visible,
 .sentinel-load-more-btn:focus-visible,
 .zone-tab-btn:focus-visible {
-  outline: 2px solid var(--md-sys-color-primary);
+  outline: 3px solid var(--orb-focus);
   outline-offset: 2px;
 }
 
@@ -14505,12 +14559,12 @@ body:has(#wishlist-pdf-modal[open]) { overflow: hidden; }
 }
 
 #deck-builder-studio #deck-add-missing-wishlist-btn:not(:disabled):not(.is-complete) {
-  background: #fff0f5;
-  color: #87234d;
+  background: var(--orb-wish-bg);
+  color: var(--orb-wish-fg);
 }
 [data-theme="dark"] #deck-builder-studio #deck-add-missing-wishlist-btn:not(:disabled):not(.is-complete) {
-  background: #602143;
-  color: #ffe0ed;
+  background: var(--orb-wish-bg);
+  color: var(--orb-wish-fg);
 }
 #deck-builder-studio #deck-add-missing-wishlist-btn span { color: inherit; }
 #deck-builder-studio #deck-add-missing-wishlist-btn {
@@ -14563,3 +14617,65 @@ body:has(#wishlist-pdf-modal[open]) { overflow: hidden; }
   outline-color: currentColor;
 }
 body:has(#trade-editor-modal:not(.hidden)) #snackbar { pointer-events: none; }
+
+/* ================= ÓRBITA v1 — PRIMITIVAS OPT-IN (Fases 3–5) ================= */
+.orb-surface {
+  background: var(--orb-surface);
+  color: var(--orb-text);
+  border: 1px solid var(--orb-line);
+  border-radius: var(--orb-radius-group);
+}
+
+.orb-eyebrow {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--orb-muted);
+  margin: 0;
+}
+
+.orb-disclosure {
+  border: 1px solid var(--orb-line);
+  border-radius: var(--orb-radius-group);
+  background: var(--orb-surface);
+  color: var(--orb-text);
+}
+
+.orb-disclosure > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--orb-space-2);
+  padding: var(--orb-space-3) var(--orb-space-4);
+  font-weight: 700;
+  color: var(--orb-text);
+  border-radius: var(--orb-radius-group);
+}
+
+.orb-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.orb-disclosure > summary:focus-visible {
+  outline: 3px solid var(--orb-focus);
+  outline-offset: 2px;
+}
+
+.orb-dense-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--orb-space-3);
+  padding: var(--orb-space-2) var(--orb-space-3);
+  border-bottom: 1px solid var(--orb-line);
+  background: var(--orb-surface);
+  color: var(--orb-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.orb-dense-row:last-child {
+  border-bottom: 0;
+}
