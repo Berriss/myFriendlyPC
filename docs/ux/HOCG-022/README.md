@@ -191,3 +191,13 @@ Brief de **Fase 2** redactado en [04-tokens-orbita.md](04-tokens-orbita.md) (cap
   - Catálogo `1280×900` claro: 1ª carta **`y = 672 → 306`** (`5` cartas completas en fila 1; `10` filas visibles en Registro B Lista).
   - Privacidad (`Valor oculto`), `CLP` sin duplicar sufijo, `Vendible`, persistencia `hocg-kpi-summary-open`, Modo Foco Studio/Simulador, `aria-label` de `1C`, `maxDx: 0` en `320–1440px`, `90/90` JS y `19/19` Rust en verde. **Fase 3 queda VALIDADA localmente.**
 - **Siguiente etapa:** **Fase 4** — Compactación y jerarquía de **Mi Colección** y **Mi Wishlist** (conservando `.collection-balance-strip` compacta y privacidad; en Wishlist mover `.wishlist-clear-panel` destructiva al pie, compactar spotlight y colapsar filtros secundarios en `.orb-disclosure`). Brief en [06-coleccion-wishlist.md](06-coleccion-wishlist.md) enviado a `Desarrollador Hololive`. Sin push ni despliegue (`DEC-026`).
+
+## 20 · 29-12-2026 03:09 Santiago · Fase 4 validada, checkpoint local e inicio Fase 5 (Cierre «Órbita» v1)
+`Desarrollador Hololive` entregó **Fase 4** en `static/index.html` (`0b40832a...`, `?v=20261229-6`), `static/js/views/wishlist/index.js` (`be0a15dc...`) y `static/css/styles.css` (`c6bdd1dc...`).
+- **Auditoría independiente del Planificador:** verificados hashes, `git diff --check` limpio, métricas (`qa-f4/despues.json`) e inspección visual de las 5 capturas finales:
+  - Wishlist `1280×900` claro: 1ª carta **`y = 1013 → 544 px`** (`-469px`, meta `<= 560px`).
+  - Wishlist `390×844` oscuro: 1ª carta **`y = 1933 → 695 px`** (`-1238px`, meta `<= 760px`), `.wishlist-clear-panel` separada y visible al pie (`clearBelow: true` en `8/8`).
+  - Colección `390×844` oscuro: `.collection-balance-strip` compactada (`is-primary` + 2 cols, `919 → 679 px`), `action-row` `2×2`, privacidad y vendible intactos, `1C` intacto.
+  - `maxDx: 0` en `320–1440px`, `90/90` JS, `19/19` Rust. **Fase 4 queda VALIDADA localmente.**
+  - Nota visual detectada para corregir en Fase 5: en `despues-wishlist-390-dark.png` los textos largos sobre `+ Agregar cartas` y `Exportar PDF` truncan con `...`.
+- **Siguiente etapa:** **Fase 5 (final de implementación)** — Micro-pulido Wishlist móvil, Trading (Registro B), Auditoría (operación administrativa separada en `.orb-disclosure`) y regresión integral Fases 1–5. Brief en [07-cierre-trading-auditoria.md](07-cierre-trading-auditoria.md) enviado a `Desarrollador Hololive`. Sin push ni despliegue (`DEC-026`).

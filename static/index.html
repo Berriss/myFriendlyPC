@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Hololive OCG Tracker — Colección &amp; Catálogo</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <link rel="stylesheet" href="/css/styles.css?v=20261229-5" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261229-6" />
 </head>
 <body>
   <div class="app-shell">
@@ -476,18 +476,6 @@
           </div>
         </div>
 
-        <section class="wishlist-clear-panel" aria-labelledby="wishlist-clear-heading">
-          <div>
-            <h3 id="wishlist-clear-heading">Gestionar todas mis metas</h3>
-            <p>Si quieres comenzar de nuevo, puedes desactivar toda tu Wishlist.</p>
-          </div>
-          <button id="wishlist-empty-all-btn" class="wishlist-empty-all-btn" type="button" disabled>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-4l-1-1h-4L9 4H5v2h14V4z"/></svg>
-            <span>Vaciar Wishlist</span>
-          </button>
-          <p id="wishlist-clear-status" role="status" aria-live="polite"></p>
-        </section>
-
         <section id="wishlist-spotlight-actions" class="wishlist-spotlight-grid" aria-label="Acciones principales de Wishlist">
           <div class="wishlist-action-panel is-add">
             <div class="wishlist-action-copy">
@@ -504,14 +492,6 @@
             <button id="wishlist-open-pdf-btn" class="filled-btn" type="button">📄 Exportar PDF</button>
           </div>
         </section>
-
-        <section id="wishlist-summary-strip" class="wishlist-summary-strip" aria-label="Resumen de Wishlist"></section>
-
-        <p id="wishlist-transition-status" role="status" aria-live="polite" class="wishlist-transition-status"></p>
-        <div id="wishlist-fulfilled-banner" class="wishlist-fulfilled-banner hidden">
-          <div id="wishlist-fulfilled-text"></div>
-          <button id="wishlist-show-fulfilled-btn" class="tonal-btn compact-action-btn" type="button">Ver completadas</button>
-        </div>
 
         <section class="toolbar-card wishlist-toolbar-card">
           <div class="wishlist-search-row">
@@ -532,49 +512,68 @@
             </div>
           </div>
 
-          <div class="wishlist-selects-row">
-            <div class="field-group">
-              <label for="wishlist-filter-edition">Edición / Set</label>
-              <select id="wishlist-filter-edition">
-                <option value="">Todas</option>
-              </select>
-            </div>
-            <div class="field-group">
-              <label for="wishlist-filter-rarity">Rareza</label>
-              <select id="wishlist-filter-rarity">
-                <option value="">Todas</option>
-              </select>
-            </div>
-            <div class="field-group wishlist-sort-group">
-              <label for="wishlist-filter-sort">Ordenar por</label>
-              <select id="wishlist-filter-sort">
-                <option value="price_desc">Precio: Mayor a Menor</option>
-                <option value="price_asc">Precio: Menor a Mayor</option>
-                <option value="number_asc">N° de Carta (Asc)</option>
-                <option value="edition_asc">Edición / Set (A-Z)</option>
-                <option value="name_asc">Nombre (A-Z)</option>
-              </select>
-            </div>
-            <div class="field-group wishlist-clear-wrap">
-              <button id="wishlist-clear-filters-btn" class="text-btn" type="button" disabled>Limpiar filtros</button>
-            </div>
-          </div>
-
           <div class="wishlist-chips-bar">
             <div class="chip-row" id="wishlist-status-chips" role="group" aria-label="Estado de meta">
               <button class="filter-chip active" data-wish-status="pending" type="button">Pendientes <span class="chip-count">0</span></button>
               <button class="filter-chip" data-wish-status="all" type="button">Todas <span class="chip-count">0</span></button>
               <button class="filter-chip" data-wish-status="fulfilled" type="button">Completadas <span class="chip-count">0</span></button>
             </div>
-            <div class="chip-row" id="wishlist-category-chips" role="group" aria-label="Categoría en Wishlist">
-              <button class="filter-chip active" data-wish-cat="all" type="button">Todo tipo <span class="chip-count">0</span></button>
-              <button class="filter-chip" data-wish-cat="oshi" type="button">Oshi <span class="chip-count">0</span></button>
-              <button class="filter-chip" data-wish-cat="main" type="button">Holomem &amp; Support <span class="chip-count">0</span></button>
-              <button class="filter-chip" data-wish-cat="cheer" type="button">Cheer <span class="chip-count">0</span></button>
-              <button class="filter-chip" data-wish-cat="sealed" type="button">Sellados <span class="chip-count">0</span></button>
-            </div>
           </div>
+
+          <details id="wishlist-filters-disclosure" class="orb-disclosure wishlist-filters-disclosure">
+            <summary class="wishlist-filters-summary">
+              <span class="wishlist-filters-summary-label">
+                <span>Filtros y categoría</span>
+                <span id="wishlist-secondary-filters-count" class="btn-count-badge hidden">0</span>
+              </span>
+              <svg viewBox="0 0 24 24" class="global-kpi-chevron icon-sm" aria-hidden="true"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/></svg>
+            </summary>
+            <div class="wishlist-filters-disclosure-body">
+              <div class="wishlist-selects-row">
+                <div class="field-group">
+                  <label for="wishlist-filter-edition">Edición / Set</label>
+                  <select id="wishlist-filter-edition">
+                    <option value="">Todas</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="wishlist-filter-rarity">Rareza</label>
+                  <select id="wishlist-filter-rarity">
+                    <option value="">Todas</option>
+                  </select>
+                </div>
+                <div class="field-group wishlist-sort-group">
+                  <label for="wishlist-filter-sort">Ordenar por</label>
+                  <select id="wishlist-filter-sort">
+                    <option value="price_desc">Precio: Mayor a Menor</option>
+                    <option value="price_asc">Precio: Menor a Mayor</option>
+                    <option value="number_asc">N° de Carta (Asc)</option>
+                    <option value="edition_asc">Edición / Set (A-Z)</option>
+                    <option value="name_asc">Nombre (A-Z)</option>
+                  </select>
+                </div>
+                <div class="field-group wishlist-clear-wrap">
+                  <button id="wishlist-clear-filters-btn" class="text-btn" type="button" disabled>Limpiar filtros</button>
+                </div>
+              </div>
+              <div class="chip-row" id="wishlist-category-chips" role="group" aria-label="Categoría en Wishlist">
+                <button class="filter-chip active" data-wish-cat="all" type="button">Todo tipo <span class="chip-count">0</span></button>
+                <button class="filter-chip" data-wish-cat="oshi" type="button">Oshi <span class="chip-count">0</span></button>
+                <button class="filter-chip" data-wish-cat="main" type="button">Holomem &amp; Support <span class="chip-count">0</span></button>
+                <button class="filter-chip" data-wish-cat="cheer" type="button">Cheer <span class="chip-count">0</span></button>
+                <button class="filter-chip" data-wish-cat="sealed" type="button">Sellados <span class="chip-count">0</span></button>
+              </div>
+            </div>
+          </details>
         </section>
+
+        <section id="wishlist-summary-strip" class="wishlist-summary-strip" aria-label="Resumen de Wishlist"></section>
+
+        <p id="wishlist-transition-status" role="status" aria-live="polite" class="wishlist-transition-status"></p>
+        <div id="wishlist-fulfilled-banner" class="wishlist-fulfilled-banner hidden">
+          <div id="wishlist-fulfilled-text"></div>
+          <button id="wishlist-show-fulfilled-btn" class="tonal-btn compact-action-btn" type="button">Ver completadas</button>
+        </div>
 
         <div class="results-meta-bar">
           <span id="wishlist-results-meta">0 cartas en Wishlist</span>
@@ -582,6 +581,18 @@
 
         <section id="wishlist-items-container" class="wishlist-cards-grid" aria-live="polite"></section>
         <div id="wishlist-load-more-wrap" class="wishlist-load-more-wrap"></div>
+
+        <section class="wishlist-clear-panel" aria-labelledby="wishlist-clear-heading">
+          <div>
+            <h3 id="wishlist-clear-heading">Gestionar todas mis metas</h3>
+            <p>Si quieres comenzar de nuevo, puedes desactivar toda tu Wishlist.</p>
+          </div>
+          <button id="wishlist-empty-all-btn" class="wishlist-empty-all-btn" type="button" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-4l-1-1h-4L9 4H5v2h14V4z"/></svg>
+            <span>Vaciar Wishlist</span>
+          </button>
+          <p id="wishlist-clear-status" role="status" aria-live="polite"></p>
+        </section>
       </main>
 
       <!-- VIEW 4: DECK BUILDER STUDIO -->
@@ -2542,7 +2553,7 @@
 
   <script src="/js/firebase-config.js?v=20261219-1"></script>
   <script src="/js/firebase-cloud.js?v=20261224-12"></script>
-  <script type="module" src="/js/main.js?v=20261229-5"></script>
+  <script type="module" src="/js/main.js?v=20261229-6"></script>
   <dialog id="studio-register-dialog" aria-labelledby="register-title">
     <h2 id="register-title">Registrar mazo en mi colección</h2>
     <p>Revisa las impresiones exactas y las cantidades. El mazo queda abierto.</p>

@@ -187,6 +187,16 @@ function syncWishlistControls() {
     clearBtn.disabled = !active;
     clearBtn.classList.toggle("has-active-filters", active);
   }
+  const secBadge = document.getElementById("wishlist-secondary-filters-count");
+  if (secBadge) {
+    let secCount = 0;
+    if (w.group_id) secCount += 1;
+    if (w.rarity) secCount += 1;
+    if (w.category && w.category !== "all") secCount += 1;
+    if (w.sort && w.sort !== "price_desc") secCount += 1;
+    secBadge.textContent = String(secCount);
+    secBadge.classList.toggle("hidden", secCount === 0);
+  }
 }
 
 function renderWishlistSummary(summary) {
