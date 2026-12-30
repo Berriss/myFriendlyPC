@@ -8,7 +8,7 @@ import {
   renderTradeEditorLiveVerdict,
   renderTradeEditorSideItems,
 } from "./editor.js";
-import { fmtSignedAltMoney, fmtSignedMoney, getTradeTypeMeta, getVerdictMeta } from "./rules.js";
+import { tradeDisplayAdjustments, fmtSignedAltMoney, fmtSignedMoney, getTradeTypeMeta, getVerdictMeta } from "./rules.js";
 
 export { openTradeEditor, renderTradeEditorLiveVerdict, renderTradeEditorSideItems };
 
@@ -41,6 +41,10 @@ export function syncTradingBasisUI() {
         ? "Comparando cartas según los precios de mercado diarios actuales (si subieron o bajaron)."
         : "Evaluando cada operación con el valor que tenían las cartas el día que cerraste el trato.";
   }
+}
+
+function displayAdjustments(trade) {
+  return tradeDisplayAdjustments(trade, state.currency === "CLP" ? state.exchangeRate.rateClpPerUsd : 0);
 }
 
 export function renderTradesSummary(summary) {
@@ -82,7 +86,17 @@ export function renderTradesSummary(summary) {
   const fPctBar = total > 0 ? (fCount / total) * 100 : 0;
   const nwPctBar = total > 0 ? (nwCount / total) * 100 : 0;
 
-  const netCash = Number(s.netCashflowUsd || 0);
+  let paidAdjustment = 0;
+  let receivedAdjustment = 0;
+  if (state.trading.items.length === total) {
+    for (const trade of state.trading.items) {
+      const adjustment = displayAdjustments(trade);
+      paidAdjustment += adjustment.paid;
+      receivedAdjustment += adjustment.received;
+    }
+  }
+  const netAdjustment = receivedAdjustment - paidAdjustment;
+  const netCash = Number(s.netCashflowUsd || 0) + netAdjustment;
   const cashSignClass = netWorth > 0.004 ? "is-gain" : netWorth < -0.004 ? "is-loss" : "";
 
   strip.innerHTML = `
@@ -91,9 +105,9 @@ export function renderTradesSummary(summary) {
         <span class="kpi-label">${isNow ? "Balance Neto Hoy" : "Balance Neto al Cierre"}</span>
         <span class="kpi-badge">${isNow ? "Precios Live" : "Al cierre"}</span>
       </div>
-      <div class="kpi-value ${cashSignClass}">${fmtSignedMoney(netWorth)}</div>
+      <div class="kpi-value ${cashSignClass}">${fmtSignedMoney(netWorth + netAdjustment)}</div>
       <div class="kpi-sub">≈ ${fmtSignedAltMoney(netWorth)}</div>
-      <div class="kpi-sub">${isNow ? "Al cerrar tratos" : "A precios de hoy"}: ${fmtSignedMoney(otherWorth)}</div>
+      <div class="kpi-sub">${isNow ? "Al cerrar tratos" : "A precios de hoy"}: ${fmtSignedMoney(otherWorth + netAdjustment)}</div>
     </article>
 
     <article class="collection-balance-card">
@@ -120,8 +134,8 @@ export function renderTradesSummary(summary) {
         <span class="kpi-badge">Efectivo</span>
       </div>
       <div class="kpi-value">${fmtSignedMoney(netCash)}</div>
-      <div class="kpi-sub">Recibido: ${fmtMoney(s.totalCashReceivedUsd)}</div>
-      <div class="kpi-sub">Pagado: ${fmtMoney(s.totalCashPaidUsd)}</div>
+      <div class="kpi-sub">Recibido: ${fmtMoney(Number(s.totalCashReceivedUsd || 0) + receivedAdjustment)}</div>
+      <div class="kpi-sub">Pagado: ${fmtMoney(Number(s.totalCashPaidUsd || 0) + paidAdjustment)}</div>
     </article>
 
     <article class="collection-balance-card">
@@ -213,11 +227,15 @@ function renderTradeSideColumn(title, items, cashUsd, currencyInput, cashOrig, i
     })
     .join("");
 
+  const hasPesos = currencyInput === "CLP" && cashOrig > 0;
+  const cashLabel = hasPesos && state.currency === "CLP"
+    ? `$${Math.round(cashOrig).toLocaleString("es-CL")} CLP`
+    : fmtMoney(cashUsd);
   const cashRow =
-    cashUsd > 0
+    cashUsd > 0 || hasPesos
       ? `<div class="trade-cash-pill">
            <span>💵 Efectivo ${isInSide ? "recibido" : "pagado"}</span>
-           <strong>${fmtMoney(cashUsd)}${
+           <strong>${cashLabel}${
              currencyInput === "CLP" && state.currency === "USD" && cashOrig > 0
                ? ` <span class="muted-text" style="font-weight:500;">($${Math.round(cashOrig).toLocaleString("es-CL")} CLP)</span>`
                : ""
@@ -308,7 +326,8 @@ export function renderTradesList() {
   host.innerHTML = list
     .map((t) => {
       const tMeta = getTradeTypeMeta(t.type);
-      const bal = isNow ? t.currentBalanceUsd : t.dealBalanceUsd;
+      const { net } = displayAdjustments(t);
+      const bal = (isNow ? t.currentBalanceUsd : t.dealBalanceUsd) + net;
       const roi = isNow ? t.currentRoiPct : t.dealRoiPct;
       const verdict = isNow ? t.verdictNow : t.verdictAtDeal;
       const vMeta = getVerdictMeta(verdict);
@@ -336,7 +355,7 @@ export function renderTradesList() {
       const driftUsd = t.currentBalanceUsd - t.dealBalanceUsd;
       const showDrift = Math.abs(driftUsd) >= 0.5 && (t.itemsIn.length > 0 || t.itemsOut.length > 0);
       const driftHint = showDrift
-        ? `Al cerrar: ${fmtSignedMoney(t.dealBalanceUsd)} → Hoy: ${fmtSignedMoney(t.currentBalanceUsd)} (${driftUsd > 0 ? "↑" : "↓"} ${fmtSignedMoney(driftUsd)})`
+        ? `Al cerrar: ${fmtSignedMoney(t.dealBalanceUsd + net)} → Hoy: ${fmtSignedMoney(t.currentBalanceUsd + net)} (${driftUsd > 0 ? "↑" : "↓"} ${fmtSignedMoney(driftUsd)})`
         : "";
 
       return `

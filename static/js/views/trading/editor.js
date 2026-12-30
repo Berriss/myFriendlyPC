@@ -378,7 +378,7 @@ export function renderTradeEditorLiveVerdict() {
   if (!box || !ed) return;
 
   const { inTotal, outTotal, balance, roi, vMeta, qtyInCount, qtyOutCount, wishHits } =
-    computeTradeEditorVerdict(ed);
+    computeTradeEditorVerdict(ed, state.currency === "CLP" ? state.exchangeRate.rateClpPerUsd : ed.exchangeRateUsed);
 
   const impactParts = [];
   if (ed.applyToCollection) {

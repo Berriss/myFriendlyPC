@@ -52,6 +52,18 @@ export function toTradeEditorUsd(amountRaw, currencyInput, rate) {
   return { usd: r, orig: r };
 }
 
+// Keep the stored USD verdict intact. Restore the original pesos only for display.
+function tradeCashAdjustment(usd, original, currency, rate) {
+  if (currency !== "CLP" || original == null || !Number.isFinite(Number(original)) || !(rate > 0)) return 0;
+  return Number(original) / rate - Number(usd || 0);
+}
+
+export function tradeDisplayAdjustments(trade, rate) {
+  const paid = tradeCashAdjustment(trade.cashPaidUsd, trade.cashPaidOriginal, trade.currencyInput, rate);
+  const received = tradeCashAdjustment(trade.cashReceivedUsd, trade.cashReceivedOriginal, trade.currencyInput, rate);
+  return { paid, received, net: received - paid };
+}
+
 export function makeEditorItemFromCard(c) {
   const mkt = round2Local(tradeQuote(c) ?? 0);
   return {
@@ -73,7 +85,7 @@ export function makeEditorItemFromCard(c) {
   };
 }
 
-export function computeTradeEditorVerdict(ed) {
+export function computeTradeEditorVerdict(ed, displayRate = ed.exchangeRateUsed) {
   const showOut = ed.type === "sell" || ed.type === "trade";
   const showIn = ed.type === "buy" || ed.type === "trade";
   const showPaid = ed.type === "buy" || ed.type === "trade";
@@ -84,6 +96,8 @@ export function computeTradeEditorVerdict(ed) {
   const cardsInVal = showIn ? (ed.itemsIn || []).reduce((s, i) => s + Number(i.quantity || 0) * Number(i.unitMarketUsd || 0), 0) : 0;
   const cardsOutVal = showOut ? (ed.itemsOut || []).reduce((s, i) => s + Number(i.quantity || 0) * Number(i.unitMarketUsd || 0), 0) : 0;
 
+  const receivedAdjustment = showRec ? tradeCashAdjustment(rec, ed.cashReceivedStr, ed.currencyInput, displayRate) : 0;
+  const paidAdjustment = showPaid ? tradeCashAdjustment(paid, ed.cashPaidStr, ed.currencyInput, displayRate) : 0;
   const inTotal = round2Local(cardsInVal + rec);
   const outTotal = round2Local(cardsOutVal + paid);
   const balance = round2Local(inTotal - outTotal);
@@ -108,9 +122,9 @@ export function computeTradeEditorVerdict(ed) {
     rec,
     cardsInVal: round2Local(cardsInVal),
     cardsOutVal: round2Local(cardsOutVal),
-    inTotal,
-    outTotal,
-    balance,
+    inTotal: inTotal + receivedAdjustment,
+    outTotal: outTotal + paidAdjustment,
+    balance: balance + receivedAdjustment - paidAdjustment,
     roi,
     verdict,
     vMeta,
