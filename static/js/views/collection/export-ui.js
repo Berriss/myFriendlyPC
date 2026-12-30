@@ -3,6 +3,8 @@ import { downloadJsonFile, escapeHtml } from "../../core/formatters.js";
 import { filterImpressions, matchOwnedImpressions, ownedCopies, validateCollectionPayload, countLabel } from "./export-rules.js";
 
 import { addUnselectedVisibleCopies, adjustSelectedQuantity, retainMissingSelectedItems, selectedCollectionItems, selectedQuantity, selectionConflicts, selectedStockDecreased } from "./export-selection.js";
+import { state } from "../../core/state.js";
+import { createSaleDraft, formatSalePrice, priceFor, priceWidth, rememberMarket, saleSummary, suggestedPrice } from "./export-prices.js";
 import { printCollectionPdf, renderCollectionPdf } from "./export-pdf.js";
 
 const el = id => document.getElementById("collection-export-" + id);
@@ -44,7 +46,8 @@ function checkOwner(active) {
 
 function visibleItems() {
   const items = (session.items || []).filter(card => card.copies > 0 || session.selected.has(Number(card.productId)));
-  return filterImpressions(items, el("search").value, el("edition").value, el("group").value);
+  const partial = session.mode === "partial";
+  return filterImpressions(items, el("search").value, partial ? el("edition").value : "", partial ? el("group").value : "");
 }
 
 function chosenItems(active = session) {
@@ -58,11 +61,25 @@ function conflicts(active = session) {
 
 class StockChangedError extends Error {}
 
+function renderPriceSummary(chosen) {
+  const draft = session.prices;
+  const prices = saleSummary(draft, chosen);
+  el("custom-count").textContent = prices ? countLabel(prices.overrides, "personalizado", "personalizados") : "";
+  el("count").textContent = [
+    countLabel(chosen.length, "impresión", "impresiones"),
+    countLabel(chosen.reduce((sum, card) => sum + card.copies, 0), "copia", "copias"),
+    ...(prices ? [prices.missing + " sin precio"] : []),
+    ...(prices?.invalid ? [countLabel(prices.invalid, "importe inválido", "importes inválidos")] : []),
+  ].join(" · ");
+  el("download").disabled = session.busy || Boolean(session.error) || !chosen.length ||
+    Boolean(prices?.invalid) || (session.mode === "partial" && conflicts().length > 0);
+  return prices;
+}
+
 function renderPreview() {
   const chosen = chosenItems();
-  const copies = chosen.reduce((sum, card) => sum + card.copies, 0);
-  el("count").textContent = `${countLabel(chosen.length, "impresión", "impresiones")} · ${countLabel(copies, "copia", "copias")}`;
-  el("preview").innerHTML = chosen.length ? renderCollectionPdf(chosen, el("order").value, { preview: true }) : "";
+  const prices = renderPriceSummary(chosen);
+  el("preview").innerHTML = chosen.length ? renderCollectionPdf(chosen, el("order").value, { preview: true, prices }) : "";
   const pages = el("preview").childElementCount;
   el("pages").textContent = pages ? `${pages} ${pages === 1 ? "página" : "páginas"}` : "";
   el("preview-empty").textContent = chosen.length ? "" : !session.items ? "Vista previa aún no disponible."
@@ -74,7 +91,10 @@ function renderSelection() {
   const selected = session.selected;
   const visible = visibleItems();
   const selectedCopies = [...selected.values()].reduce((sum, quantity) => sum + quantity, 0);
-  el("results").textContent = `${visible.length} de ${countLabel(items.length, "impresión", "impresiones")} · ${countLabel(selected.size, "seleccionada", "seleccionadas")} · ${countLabel(selectedCopies, "copia", "copias")}`;
+  const results = `${visible.length} de ${countLabel(items.length, "impresión", "impresiones")}`;
+  el("results").textContent = session.mode === "all" ? results
+    : `${results} · ${countLabel(selected.size, "seleccionada", "seleccionadas")} · ${countLabel(selectedCopies, "copia", "copias")}`;
+
   el("select-visible").disabled = session.busy || !visible.some(card => card.copies > 0 && !selected.has(Number(card.productId)));
   el("clear-selection").disabled = session.busy || !selected.size;
   el("clear-filters").disabled = session.busy || (!el("search").value && !el("edition").value && !el("group").value);
@@ -86,6 +106,45 @@ function renderSelection() {
   el("review-stock").disabled = session.busy;
 }
 
+function renderPriceField(row, id, editing = false) {
+  const draft = session.prices;
+  const field = row.querySelector("[data-price-field]");
+  if (!field) return;
+  field.hidden = session.mode === "partial" && !session.selected.has(id);
+  if (field.hidden) return;
+  const price = priceFor(draft, id);
+  const input = field.querySelector("input");
+  if (!editing) input.value = price.field;
+  input.setAttribute("aria-invalid", String(!price.valid));
+  const source = field.querySelector("small");
+  const reference = formatSalePrice(price.suggestion, draft.currency);
+  const original = suggestedPrice(draft, id, 0);
+  const rounded = draft.currency === "CLP" && draft.step && original !== price.suggestion;
+  const hint = rounded ? formatSalePrice(original, "CLP") + " → " + reference : reference;
+  source.textContent = price.manual ? "Personalizado · Ref. " + hint : price.suggestion == null ? "Sin precio" : "Sugerido · " + hint;
+  if (!price.valid) {
+    source.textContent = draft.currency === "CLP" ? "Ingresa de 0 a 99.999.999, sin decimales." : "Ingresa de 0 a 99,999.99, con hasta dos decimales.";
+  }
+  field.querySelector("button").disabled = session.busy || !price.manual;
+}
+
+function editPrice(row, value, reset = false) {
+  const draft = session.prices;
+  const id = Number(row.dataset.productId);
+  const edits = draft.edits[draft.currency];
+  if (value === "") edits.delete(id);
+  else edits.set(id, value);
+  renderPriceField(row, id, !reset);
+  const prices = renderPriceSummary(chosenItems());
+  const tag = el("preview").querySelector(`[data-sale-id="${id}"]`);
+  if (tag) {
+    tag.textContent = prices.labels.get(id);
+    const quantity = tag.previousElementSibling.textContent.slice(1);
+    tag.parentElement.className = "collection-pdf-sale " + priceWidth(tag.textContent, quantity);
+  }
+  if (reset) row.querySelector("[data-sale-input]").focus({ preventScroll: true });
+}
+
 function renderList() {
   const visible = visibleItems();
   el("list").innerHTML = visible.map(card => {
@@ -93,14 +152,31 @@ function renderList() {
     const image = /^https?:\/\//i.test(card.imageUrl || "") ? `<img src="${escapeHtml(card.imageUrl)}" alt="" loading="lazy">` : "";
     const name = escapeHtml(card.name);
     const description = escapeHtml([card.cardNumber || "Sin código", card.rarity || "Sin rareza", card.editionAbbr || card.editionName || "Sin edición", "#" + id].join(" · "));
-    return `<article class="collection-export-card" data-product-id="${id}" data-available="${card.copies}">
-      <button type="button" class="collection-export-card-main" data-qty-action="add" aria-label="Añadir una copia de ${name}" title="Clic izquierdo: añadir · clic derecho: quitar">${image}<span><strong>${name}</strong><small>${description}</small></span></button>
+    const sale = session.prices;
+    const manualField = sale.enabled ? `
+      <div data-price-field>
+        <div class="collection-export-price-row">
+          <label for="collection-price-${id}">Por copia · ${sale.currency}</label>
+          <input id="collection-price-${id}" type="text" inputmode="${sale.currency === "CLP" ? "numeric" : "decimal"}"
+            aria-label="Precio por copia en ${sale.currency} de ${name}, ${description}" aria-describedby="collection-source-${id}"
+            data-sale-input placeholder="Sin precio" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="collection-export-price-row">
+          <small id="collection-source-${id}"></small>
+          <button type="button" class="outlined-btn" data-price-reset aria-label="Restablecer precio de ${name}, #${id}">Restablecer</button>
+        </div>
+      </div>` : "";
+    const identity = `${image}<span><strong>${name}</strong><small>${description}</small></span>`;
+    const cardSurface = session.mode === "partial" ? `
+      <button type="button" class="collection-export-card-main" data-qty-action="add" aria-label="Añadir una copia de ${name}, ${description}" title="Clic izquierdo: añadir · clic derecho: quitar">${identity}</button>
       <div class="collection-export-stepper" role="group" aria-label="Cantidad para ${name}">
         <button type="button" data-qty-action="subtract" aria-label="Quitar una copia de ${name}">−</button>
         <output data-selected-qty></output>
         <button type="button" data-qty-action="add" aria-label="Añadir una copia de ${name}">+</button>
         <small data-stock-qty></small>
-      </div>
+      </div>` : `<div class="collection-export-card-main">${identity}</div>`;
+    return `<article class="collection-export-card" data-product-id="${id}" data-available="${card.copies}">
+      ${cardSurface}${manualField}
     </article>`;
   }).join("") || '<p class="muted-text">No hay impresiones que coincidan.</p>';
   for (const row of el("list").querySelectorAll("[data-product-id]")) syncRow(row);
@@ -110,12 +186,16 @@ function renderList() {
 function syncRow(row) {
   const id = Number(row.dataset.productId);
   const available = Number(row.dataset.available);
+  renderPriceField(row, id);
+  if (session.mode !== "partial") return;
   const quantity = selectedQuantity(session.selected, id);
   row.classList.toggle("is-selected", quantity > 0);
   row.classList.toggle("is-stock-conflict", quantity > available);
   row.querySelector("[data-selected-qty]").textContent = quantity;
   row.querySelector("[data-selected-qty]").setAttribute("aria-label", countLabel(quantity, "elegida", "elegidas"));
-  row.querySelector("[data-stock-qty]").textContent = `${countLabel(quantity, "elegida", "elegidas")} · ${countLabel(available, "disponible", "disponibles")}`;
+  row.querySelector("[data-stock-qty]").textContent = session.prices.enabled
+    ? `Stock: ${available}`
+    : `${countLabel(quantity, "elegida", "elegidas")} · ${countLabel(available, "disponible", "disponibles")}`;
   for (const button of row.querySelectorAll("button[data-qty-action]")) {
     button.disabled = session.busy;
     // The image/details surface also handles right click and must remain usable.
@@ -152,26 +232,41 @@ function updateControls() {
     session.stockReview = false;
     el("status").textContent = "Cantidades revisadas. Puedes continuar con la selección.";
   }
-  el("picker").hidden = session.mode !== "partial" || !session.items;
+  const partial = session.mode === "partial";
+  const prices = session.prices;
+  el("picker").hidden = !(partial || prices.enabled) || !session.items;
+  el("picker-title").textContent = partial ? "Elegir cartas" : "Precios por copia";
+  el("selection-actions").hidden = !partial;
+  el("picker").querySelector(".collection-export-quantity-help").hidden = !partial;
+  el("picker").classList.toggle("prices-only", !partial);
+  el("settings").hidden = !prices.enabled;
+  el("round-label").hidden = prices.currency === "USD";
+  const rate = prices.rate ? "1 USD = $" + prices.rate.toLocaleString("es-CL", { maximumFractionDigits: 6 }) + " CLP." : "Sin tasa. Ingresa los precios CLP manualmente.";
+  el("hint").textContent = `TCGplayer orientativo · ${prices.currency === "CLP" ? rate + " " : ""}Los personalizados se conservan por moneda. ×3 indica tres copias al precio indicado cada una.`;
+  for (const field of ["prices", "currency", "rounding"]) el(field).disabled = session.busy;
   el("retry").hidden = !session.error;
-  el("download").disabled = session.busy || Boolean(session.error) || !chosenItems().length ||
-    (session.mode === "partial" && shortage.length > 0);
+  renderPriceSummary(chosenItems());
   el("json").disabled = session.busy || !session.payload?.entries.length;
   el("order").disabled = session.busy;
   el("dialog").querySelectorAll('input[name="collection-export-mode"]').forEach(input => input.disabled = session.busy);
   el("picker").querySelectorAll("input,select").forEach(input => input.disabled = session.busy);
-  if (session.mode === "partial" && session.items) {
-    for (const button of el("list").querySelectorAll("button[data-qty-action]")) button.disabled = session.busy;
+  if (!el("picker").hidden) {
+    for (const button of el("list").querySelectorAll("[data-qty-action]")) button.disabled = session.busy;
+    for (const reset of el("list").querySelectorAll("[data-price-reset]")) {
+      const id = Number(reset.closest("[data-product-id]").dataset.productId);
+      reset.disabled = session.busy || !prices.edits[prices.currency].has(id);
+    }
     renderSelection();
   }
 }
 
 function refreshItems(active, payload, freshItems) {
   active.payload = payload;
+  rememberMarket(active.prices, freshItems);
   active.items = retainMissingSelectedItems(freshItems, active.items || [], active.selected);
   const editions = new Map(active.items.map(card => [card.editionName || card.editionAbbr ? String(card.groupId) : "missing", card.editionName || card.editionAbbr || "Sin edición"]));
   const previous = el("edition").value;
-  el("edition").replaceChildren(new Option("Todas las ediciones", ""), ...Array.from(editions, ([id, name]) => new Option(name, id)));
+  el("edition").replaceChildren(new Option("Todas", ""), ...Array.from(editions, ([id, name]) => new Option(name, id)));
   el("edition").value = editions.has(previous) ? previous : "";
   renderList();
   renderPreview();
@@ -228,6 +323,8 @@ async function download() {
     }
     const chosen = chosenItems(active);
     if (!chosen.length) throw new Error("No tienes impresiones de cartas poseídas.");
+    const prices = saleSummary(active.prices, chosen);
+    if (prices?.invalid) throw new Error("Revisa los precios antes de imprimir.");
     await printCollectionPdf(chosen, el("order").value, async () => {
       if (!isCurrent(active)) throw new Error("Se cerró el exportador.");
       checkOwner(active);
@@ -246,7 +343,7 @@ async function download() {
       if (decreasedDuringPreparation || shortage.length) {
         throw new StockChangedError("Las existencias cambiaron mientras se preparaban las imágenes. Revisa las cantidades elegidas y vuelve a imprimir.");
       }
-    });
+    }, prices);
     if (isCurrent(active)) el("status").textContent = "";
   } catch (error) {
     if (!isCurrent(active)) return;
@@ -288,13 +385,16 @@ async function downloadBackup() {
 
 function open(focusBackup = false) {
   if (el("dialog").open) return;
-  session = { owner: currentOwner(), mode: "all", selected: new Map(), items: null, payload: null, busy: false, error: false };
+  session = { prices: createSaleDraft(state.exchangeRate?.rateClpPerUsd), owner: currentOwner(), mode: "all", selected: new Map(), items: null, payload: null, busy: false, error: false };
   el("search").value = "";
   el("group").value = "";
   el("order").value = "edition";
-  el("edition").replaceChildren(new Option("Todas las ediciones", ""));
+  el("edition").replaceChildren(new Option("Todas", ""));
   el("json-status").textContent = "";
   el("dialog").querySelector('[value="all"]').checked = true;
+  el("prices").checked = false;
+  el("currency").value = "CLP";
+  el("rounding").value = "0";
   el("dialog").showModal();
   load().then(() => {
     if (focusBackup && el("dialog").open && !el("json").disabled) el("json").focus();
@@ -313,11 +413,33 @@ export function bindCollectionExportEvents() {
     renderPreview();
     updateControls();
   }));
+  for (const key of ["prices", "currency", "rounding"]) {
+    el(key).addEventListener("change", () => {
+      session.prices.enabled = el("prices").checked;
+      session.prices.currency = el("currency").value;
+      session.prices.step = Number(el("rounding").value);
+      renderList();
+      renderPreview();
+      updateControls();
+    });
+  }
+  el("list").addEventListener("input", event => {
+    if (!event.target.matches("[data-sale-input]") || session.busy) return;
+    editPrice(event.target.closest("[data-product-id]"), event.target.value);
+  });
+  el("list").addEventListener("focusout", event => {
+    if (event.target.matches("[data-sale-input]") && !event.target.value) {
+      const row = event.target.closest("[data-product-id]");
+      renderPriceField(row, Number(row.dataset.productId));
+    }
+  });
   el("search").addEventListener("input", renderList);
   el("edition").addEventListener("change", renderList);
   el("group").addEventListener("change", renderList);
   el("order").addEventListener("change", renderPreview);
   el("list").addEventListener("click", event => {
+    const reset = event.target.closest("[data-price-reset]");
+    if (reset) return editPrice(reset.closest("[data-product-id]"), "", true);
     const button = event.target.closest("button[data-qty-action]");
     if (!button || button.getAttribute("aria-disabled") === "true") return;
     adjustRow(button.closest("[data-product-id]"), button.dataset.qtyAction === "add" ? 1 : -1);

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Hololive OCG Tracker — Colección &amp; Catálogo</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <link rel="stylesheet" href="/css/styles.css?v=20261230-4" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261230-5" />
 </head>
 <body>
   <div class="app-shell">
@@ -2460,26 +2460,52 @@
     <div class="collection-export-body">
       <section class="collection-export-config" aria-label="Configurar exportación">
         <h2>Compartir PDF</h2>
-        <p class="muted-text">Solo imagen de la impresión, código y cantidad que compartirás.</p>
+        <p class="muted-text">Elige qué copias compartir. Los precios son opcionales y solo se usan en este PDF.</p>
         <fieldset class="collection-export-modes">
           <legend>Qué incluir</legend>
           <label><input type="radio" name="collection-export-mode" value="all" checked> Toda la colección</label>
           <label><input type="radio" name="collection-export-mode" value="partial"> Elegir cartas</label>
         </fieldset>
-        <section id="collection-export-picker" hidden aria-label="Seleccionar impresiones">
+        <div class="collection-export-filters">
+          <label>Organizar PDF<select id="collection-export-order"><option value="edition">Por edición</option><option value="holomem">Por holomem</option><option value="rarity">Por rareza</option><option value="holomem-rarity">Por holomem y luego rareza</option></select></label>
+        </div>
+        <label class="collection-export-prices"><input type="checkbox" id="collection-export-prices"> Incluir precios de venta por copia</label>
+        <div id="collection-export-settings" hidden>
+          <div class="collection-export-filters">
+            <label>Moneda<select id="collection-export-currency"><option>CLP</option><option>USD</option></select></label>
+            <label id="collection-export-round-label">Redondear sugeridos
+              <select id="collection-export-rounding">
+                <option value="0">Sin redondear</option>
+                <option value="250">Al $250 más cercano</option>
+                <option value="500">Al $500 más cercano</option>
+                <option value="1000">Al $1.000 más cercano</option>
+              </select>
+            </label>
+          </div>
+          <small id="collection-export-hint" class="muted-text"></small>
+        </div>
+        <p id="collection-export-count" role="status" tabindex="-1"></p>
+        <button type="button" class="filled-btn collection-export-primary" id="collection-export-download" disabled>Imprimir / Guardar PDF</button>
+        <p id="collection-export-status" role="status" aria-live="polite"></p>
+        <button type="button" class="outlined-btn" id="collection-export-retry" hidden>Reintentar carga</button>
+        <section id="collection-export-picker" hidden aria-labelledby="collection-export-picker-title">
+          <div class="collection-export-price-row">
+            <strong id="collection-export-picker-title">Elegir cartas</strong>
+            <small class="muted-text" id="collection-export-custom-count"></small>
+          </div>
           <div class="collection-export-filters">
             <label>Buscar<input type="search" id="collection-export-search" placeholder="Nombre o código"></label>
-            <label>Edición<select id="collection-export-edition"><option value="">Todas las ediciones</option></select></label>
+            <label>Edición<select id="collection-export-edition"><option value="">Todas</option></select></label>
             <label>Grupo<select id="collection-export-group">
-              <option value="">Todos los grupos</option><option value="holomem">Holomem</option>
+              <option value="">Todos</option><option value="holomem">Holomem</option>
               <option value="support-normal">Soporte normal</option><option value="support-limited">Soporte limitado</option>
               <option value="support-unknown">Soporte sin clasificación</option><option value="cheer">Cheer</option>
               <option value="unknown">Sin holomem identificado</option>
             </select></label>
             <button type="button" class="outlined-btn" id="collection-export-clear-filters">Limpiar filtros</button>
           </div>
-          <div class="collection-export-selection-actions">
-            <button type="button" class="tonal-btn" id="collection-export-select-visible">Añadir todas las copias de visibles sin selección</button>
+          <div class="collection-export-selection-actions" id="collection-export-selection-actions">
+            <button type="button" class="tonal-btn" id="collection-export-select-visible">Añadir visibles sin selección</button>
             <button type="button" class="outlined-btn" id="collection-export-clear-selection">Quitar selección del PDF</button>
           </div>
           <p class="muted-text collection-export-quantity-help">Usa + y −, o clic izquierdo y derecho sobre la carta, para elegir hasta las copias disponibles.</p>
@@ -2490,13 +2516,6 @@
           <p id="collection-export-results" role="status"></p>
           <div id="collection-export-list" class="collection-export-list"></div>
         </section>
-        <div class="collection-export-filters">
-          <label>Organizar PDF<select id="collection-export-order"><option value="edition">Por edición</option><option value="holomem">Por holomem</option><option value="rarity">Por rareza</option><option value="holomem-rarity">Por holomem y luego rareza</option></select></label>
-        </div>
-        <p id="collection-export-count" role="status" tabindex="-1"></p>
-        <button type="button" class="filled-btn collection-export-primary" id="collection-export-download" disabled>Imprimir / Guardar PDF</button>
-        <p id="collection-export-status" role="status" aria-live="polite"></p>
-        <button type="button" class="outlined-btn" id="collection-export-retry" hidden>Reintentar carga</button>
         <div class="collection-export-backup">
           <h2>Exportar respaldo JSON</h2>
           <p class="muted-text">Respaldo completo para restaurar con Importar JSON. Incluye Wishlist, favoritos y notas sin copias.</p>
@@ -2576,7 +2595,7 @@
 
   <script src="/js/firebase-config.js?v=20261219-1"></script>
   <script src="/js/firebase-cloud.js?v=20261230-4"></script>
-  <script type="module" src="/js/main.js?v=20261230-4"></script>
+  <script type="module" src="/js/main.js?v=20261230-5"></script>
   <dialog id="studio-register-dialog" aria-labelledby="register-title">
     <h2 id="register-title">Registrar mazo en mi colección</h2>
     <p>Revisa las impresiones exactas y las cantidades. El mazo queda abierto.</p>

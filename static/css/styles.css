@@ -14540,8 +14540,112 @@ body:has(#wishlist-pdf-modal[open]) { overflow: hidden; }
 #collection-export-preview .collection-pdf-grid figcaption { font-size: .65rem; }
 .collection-pdf-rarity { display: inline-block; border: 1px solid #334e78; border-radius: 3px; padding: 0 2px; color: #111; background: #e7effc; font-weight: 850; white-space: nowrap; print-color-adjust: exact; }
 .collection-pdf-grid figcaption strong { white-space: nowrap; border: 1px solid #0f172a; border-radius: 3px; background: #0f172a; color: #fff; padding: 0 4px; font-size: 15px; line-height: 1.05; font-weight: 800; min-width: 2ch; }
+.collection-export-prices {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 12px;
+  margin: 12px 0;
+  border-radius: 12px;
+  border: 1px solid var(--ui-outlined-border);
+  background: var(--ui-outlined-bg);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.collection-export-prices input { flex: none; }
+#collection-export-picker .collection-export-filters label:first-child { flex-basis: 100%; }
+#collection-export-picker .collection-export-filters label:not(:first-child) { flex-basis: 112px; }
+#collection-export-picker :is(.collection-export-filters,.collection-export-selection-actions) button {
+  padding: 5px 9px;
+  font-size: .8rem;
+}
+#collection-export-picker .collection-export-card-main { font-weight: 400; }
+#collection-export-picker .collection-export-card-main small { font-size: .74rem; line-height: 1.35; }
+#collection-export-picker .collection-export-card-main strong { font-size: .88rem; }
+#collection-export-settings { display: grid; gap: 8px; }
+#collection-export-settings .collection-export-filters { margin-top: 0; }
+#collection-export-picker { margin-top: 12px; }
+#collection-export-picker.prices-only .collection-export-card { grid-template-columns: minmax(0,1fr); }
+#collection-export-picker.prices-only .collection-export-card-main { cursor: default; }
+#collection-export-picker.prices-only .collection-export-filters > :is(label:not(:first-child),button) { display: none; }
+.collection-export-price-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.collection-export-price-row small {
+  flex: 1;
+  min-width: 8ch;
+  overflow-wrap: anywhere;
+}
+#collection-export-custom-count { text-align: end; }
+.collection-export-card [data-price-field] { grid-column: 1/-1; display: grid; gap: 5px; }
+.collection-export-card [data-price-reset] { padding: 4px 9px; }
+.collection-export-card [data-sale-input] {
+  width: 120px;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--ui-outlined-border);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  background: var(--ui-outlined-bg);
+  color: var(--md-sys-color-on-surface);
+}
+.collection-export-card [aria-invalid="true"] { border-color: var(--md-sys-color-error); }
+.collection-export-card [data-price-field]:has([aria-invalid="true"]) small { color: var(--md-sys-color-error); }
+#collection-export-picker:not(.prices-only) .collection-export-list { max-height: 380px; }
+#collection-export-picker .collection-export-list { scrollbar-gutter: stable; gap: 12px; }
+#collection-export-picker .collection-export-card { padding: 7px; }
+#collection-export-picker .collection-export-card-main { padding: 2px; }
+#collection-export-picker .collection-export-stepper button { padding: 0; }
+#collection-export-picker .collection-export-stepper { align-self: center; }
+#collection-export-hint, #collection-export-results, #collection-export-custom-count { font-size: .78rem; }
+#collection-export-results { margin: 8px 0; }
+#collection-export-count { margin: 9px 0; }
+#collection-export-status:empty { margin: 0; }
+
+.collection-pdf-sale {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  white-space: nowrap;
+  font-weight: 800;
+  letter-spacing: -.02em;
+}
+.collection-pdf-sale strong { letter-spacing: normal; }
+.collection-pdf-sale b { color: #123754; font-variant-numeric: tabular-nums; }
+#collection-export-preview .collection-pdf-sale { font-size: clamp(9px, .82vw, 12px); }
+#collection-export-preview .collection-pdf-sale strong { font-size: 13px; padding: 1px 3px; }
+#collection-export-preview .collection-pdf-page:has(.collection-pdf-sale) .collection-pdf-meta { font-size: 10px; gap: 1px; }
+#collection-export-preview .collection-pdf-page:has(.collection-pdf-sale) [data-missing-rarity] { font-size: 8px; padding-inline: 1px; }
+#collection-export-preview .collection-pdf-sale:is(.is-wide,.is-long) { font-size: 9px; }
+#collection-export-preview .collection-pdf-page:has(.collection-pdf-sale) figure { padding-inline: 2px; }
+
 @media (max-width: 690px) {
-  .collection-export-body { grid-template-columns: 1fr; padding: 8px; }
+  .collection-export-body { grid-template-columns: minmax(0,1fr); padding: 8px; }
+  .collection-export-header { padding: 10px; }
+  .collection-export-header h2 { font-size: 17px; }
+  #collection-export-custom-count { font-size: .72rem; }
+  #collection-export-settings .collection-export-filters label { flex-basis: 110px; }
+  #collection-export-picker .collection-export-filters { gap: 8px; }
+  #collection-export-picker .collection-export-filters label:not(:first-child) { flex: 1 1 95px; }
+  #collection-export-picker .collection-export-filters label:first-child { flex-basis: 100%; }
+  #collection-export-picker .collection-export-filters input { font-size: .9rem; }
+  #collection-export-picker .collection-export-quantity-help { font-size: .76rem; }
+  #collection-export-picker .collection-export-selection-actions { gap: 6px; }
+  #collection-export-picker .collection-export-selection-actions button {
+    flex: 1 1 125px;
+    padding: 4px 6px;
+    font-size: .76rem;
+    line-height: 1.2;
+  }
+  #collection-export-picker .collection-export-selection-actions button:first-child { flex-grow: 1.2; }
   .collection-export-config, .collection-export-preview { padding: 10px; }
   .collection-export-filters label { flex-basis: 100%; }
   .collection-export-card { grid-template-columns: minmax(0,1fr); }
@@ -14566,6 +14670,19 @@ body:has(#wishlist-pdf-modal[open]) { overflow: hidden; }
   body.printing-collection .collection-pdf-grid img { display: block; width: 100%; height: 32.8mm; object-fit: contain; }
   body.printing-collection .collection-pdf-grid figcaption { height: 8.7mm; gap: .25mm; font: 700 7.6pt/3.2mm var(--font-sans); color: #0f172a; }
   body.printing-collection .collection-pdf-grid figcaption strong { color: #fff; background: #0f172a; border-radius: .7mm; padding: 0 .8mm; font-size: 10.5pt; line-height: 3.9mm; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  body.printing-collection .collection-pdf-meta[data-long-code] {
+    flex-wrap: nowrap;
+    font-size: 6pt;
+    line-height: 2.1mm;
+  }
+  body.printing-collection .collection-pdf-meta[data-long-code] .collection-pdf-code {
+    min-width: 0;
+    word-break: break-all;
+  }
+  body.printing-collection .collection-pdf-sale { font: 800 9pt/4mm var(--font-sans); }
+  body.printing-collection .collection-pdf-sale.is-wide { font-size: 8pt; }
+  body.printing-collection .collection-pdf-sale.is-long { font-size: 7.6pt; letter-spacing: -.05em; }
+  body.printing-collection .collection-pdf-sale b { color: #0f172a; }
   body.printing-collection .collection-pdf-meta { gap: 0 .4mm; }
   body.printing-collection .collection-pdf-rarity[data-missing-rarity] { font-size: 6pt; padding-inline: .25mm; }
   body.printing-collection .collection-pdf-rarity { border: .2mm solid #334e78; color: #111; background: #e7effc; padding: 0 .5mm; white-space: nowrap; }

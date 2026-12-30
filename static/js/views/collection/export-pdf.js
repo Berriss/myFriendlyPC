@@ -1,13 +1,22 @@
 import { escapeHtml } from "../../core/formatters.js";
 import { groupCollectionImpressions, paginateCollectionGroups, rarityLabel, countLabel } from "./export-rules.js";
+import { priceWidth } from "./export-prices.js";
 
-export function renderCollectionPdf(items, order, { preview = false } = {}) {
+function captionAmount(card, prices) {
+  const quantity = `<strong>×${card.copies}</strong>`;
+  if (!prices) return quantity;
+  const label = prices.labels.get(Number(card.productId)) ?? "Sin precio";
+  const size = priceWidth(label, card.copies);
+  return `<div class="collection-pdf-sale ${size}">${quantity}<b data-sale-id="${Number(card.productId)}">${escapeHtml(label)}</b></div>`;
+}
+
+export function renderCollectionPdf(items, order, { preview = false, prices = null } = {}) {
   const pages = paginateCollectionGroups(groupCollectionImpressions(items, order));
   const copies = items.reduce((sum, item) => sum + item.copies, 0);
   return pages.map((sections, index) => `<article class="collection-pdf-page">
-    <header><strong>Colección</strong><span>${countLabel(items.length, "impresión", "impresiones")} · ${countLabel(copies, "copia", "copias")} · ${index + 1}/${pages.length}</span></header>
+    <header><strong>Colección${prices ? ` · ${escapeHtml(prices.currency)} por copia` : ""}</strong><span>${countLabel(items.length, "impresión", "impresiones")} · ${countLabel(copies, "copia", "copias")} · ${index + 1}/${pages.length}</span></header>
     ${sections.map((section, sectionIndex) => `<section>${sections[sectionIndex - 1]?.title !== section.title ? `<h2>${escapeHtml(section.title)}${section.continued ? " · continúa" : ""}</h2>` : ""}${section.subtitle ? `<h3>${escapeHtml(section.subtitle)}</h3>` : ""}<div class="collection-pdf-grid">${section.cards.map(card =>
-      `<figure><img src="${escapeHtml(/^https?:\/\//i.test(card.imageUrl || "") ? card.imageUrl : "")}" alt="" ${preview ? 'loading="lazy"' : ""}><figcaption><div class="collection-pdf-meta"><span class="collection-pdf-code">${escapeHtml(card.cardNumber || "Sin código")}</span><span class="collection-pdf-rarity"${card.rarity?.trim() ? "" : " data-missing-rarity"}>(${escapeHtml(rarityLabel(card))})</span></div><strong>×${card.copies}</strong></figcaption></figure>`
+      `<figure><img src="${escapeHtml(/^https?:\/\//i.test(card.imageUrl || "") ? card.imageUrl : "")}" alt="" ${preview ? 'loading="lazy"' : ""}><figcaption><div class="collection-pdf-meta"${prices && String(card.cardNumber || "").length > 12 ? ' data-long-code' : ""}><span class="collection-pdf-code">${escapeHtml(card.cardNumber || "Sin código")}</span><span class="collection-pdf-rarity"${card.rarity?.trim() ? "" : " data-missing-rarity"}>(${escapeHtml(rarityLabel(card))})</span></div>${captionAmount(card, prices)}</figcaption></figure>`
     ).join("")}</div></section>`).join("")}
   </article>`).join("");
 }
@@ -35,11 +44,11 @@ async function awaitPrintImages(root) {
 
 let printInProgress = false;
 
-export async function printCollectionPdf(items, order, verify) {
+export async function printCollectionPdf(items, order, verify, prices = null) {
   if (printInProgress) throw new Error("Ya hay un PDF en preparación o impresión.");
   printInProgress = true;
   const root = document.getElementById("collection-pdf-print-root");
-  root.innerHTML = renderCollectionPdf(items, order);
+  root.innerHTML = renderCollectionPdf(items, order, { prices });
   const cleanup = () => {
     printInProgress = false;
     window.removeEventListener("afterprint", cleanup);
