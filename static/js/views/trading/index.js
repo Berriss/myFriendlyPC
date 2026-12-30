@@ -47,6 +47,54 @@ function displayAdjustments(trade) {
   return tradeDisplayAdjustments(trade, state.currency === "CLP" ? state.exchangeRate.rateClpPerUsd : 0);
 }
 
+function summaryHelp(id, label, description) {
+  return `<span class="trade-help">
+    <button type="button" class="trade-help-button" aria-label="Información sobre ${label}"
+      aria-describedby="trade-tip-${id}" aria-expanded="false">i</button>
+    <span id="trade-tip-${id}" role="tooltip" hidden>${description}</span>
+  </span>`;
+}
+
+function closeSummaryHelp() {
+  const active = document.querySelector(".trade-help-button[aria-expanded='true']");
+  if (!active) return;
+  active.setAttribute("aria-expanded", "false");
+  active.nextElementSibling.hidden = true;
+}
+
+function bindSummaryHelp(strip) {
+  for (const help of strip.querySelectorAll(".trade-help")) {
+    const button = help.querySelector("button");
+    const open = () => {
+      closeSummaryHelp();
+      button.setAttribute("aria-expanded", "true");
+      const tip = button.nextElementSibling;
+      tip.hidden = false;
+      const bottomNav = document.querySelector(".bottom-nav");
+      const limit = bottomNav?.offsetHeight ? bottomNav.getBoundingClientRect().top : window.innerHeight;
+      tip.classList.remove("is-above");
+      const bounds = tip.getBoundingClientRect();
+      if (bounds.bottom > limit && button.getBoundingClientRect().top > bounds.height) {
+        tip.classList.add("is-above");
+      }
+    };
+    help.addEventListener("pointerenter", event => {
+      if (event.pointerType === "mouse") open();
+    });
+    help.addEventListener("pointerleave", event => {
+      if (event.pointerType === "mouse" && !button.matches(":focus-visible")) closeSummaryHelp();
+    });
+    button.addEventListener("focus", () => {
+      if (button.matches(":focus-visible")) open();
+    });
+    button.addEventListener("blur", closeSummaryHelp);
+    button.addEventListener("click", event => {
+      if (event.pointerType === "touch" && !button.nextElementSibling.hidden) closeSummaryHelp();
+      else open();
+    });
+  }
+}
+
 export function renderTradesSummary(summary) {
   const strip = document.getElementById("trading-summary-strip");
   if (!strip) return;
@@ -99,10 +147,11 @@ export function renderTradesSummary(summary) {
   const netCash = Number(s.netCashflowUsd || 0) + netAdjustment;
   const cashSignClass = netWorth > 0.004 ? "is-gain" : netWorth < -0.004 ? "is-loss" : "";
 
+  const basisLabel = isNow ? "los precios de hoy" : "los precios al cerrar cada trato";
   strip.innerHTML = `
     <article class="collection-balance-card is-primary">
       <div class="kpi-head">
-        <span class="kpi-label">${isNow ? "Balance Neto Hoy" : "Balance Neto al Cierre"}</span>
+        <span class="trade-help-label"><span class="kpi-label">${isNow ? "Balance Neto Hoy" : "Balance Neto al Cierre"}</span> ${summaryHelp("balance", "Balance Neto", `Valor de lo recibido menos lo entregado, con efectivo y cartas a ${basisLabel}.`)}</span>
         <span class="kpi-badge">${isNow ? "Precios Live" : "Al cierre"}</span>
       </div>
       <div class="kpi-value ${cashSignClass}">${fmtSignedMoney(netWorth + netAdjustment)}</div>
@@ -112,7 +161,7 @@ export function renderTradesSummary(summary) {
 
     <article class="collection-balance-card">
       <div class="kpi-head">
-        <span class="kpi-label">Índice Worth</span>
+        <span class="trade-help-label"><span class="kpi-label">Índice Worth</span> ${summaryHelp("worth", "Índice Worth", `Porcentaje de operaciones favorables (Worth) según ${basisLabel}. La barra también muestra resultados parejos y desfavorables (No Worth).`)}</span>
         <span class="kpi-badge">${wRate.toFixed(0)}% WORTH</span>
       </div>
       <div class="kpi-value">${wCount} / ${total}</div>
@@ -130,7 +179,7 @@ export function renderTradesSummary(summary) {
 
     <article class="collection-balance-card">
       <div class="kpi-head">
-        <span class="kpi-label">Flujo de Dinero</span>
+        <span class="trade-help-label"><span class="kpi-label">Flujo de Dinero</span> ${summaryHelp("cash", "Flujo de Dinero", `Efectivo recibido menos efectivo pagado. Excluye el valor de las cartas.`)}</span>
         <span class="kpi-badge">Efectivo</span>
       </div>
       <div class="kpi-value">${fmtSignedMoney(netCash)}</div>
@@ -140,8 +189,9 @@ export function renderTradesSummary(summary) {
 
     <article class="collection-balance-card">
       <div class="kpi-head">
-        <span class="kpi-label">Actividad &amp; Wishlist</span>
-        <span class="kpi-badge">${s.wishlistFulfilledTotal} cumplidas</span>
+        <span class="trade-help-label"><span class="kpi-label">Actividad &amp; Wishlist</span> ${summaryHelp("activity", "Actividad", `Total de operaciones registradas, desglosado en compras, ventas e intercambios.`)}</span>
+        <span class="trade-help-label"><span class="kpi-badge">${s.wishlistFulfilledTotal} cumplidas</span>
+          ${summaryHelp("wishlist", "Wishlist", "Suma las metas de Wishlist cumplidas en cada operación. Una operación puede cumplir varias metas.")}</span>
       </div>
       <div class="kpi-value">${total} movs</div>
       <div class="kpi-sub">${s.buyCount} compras · ${s.sellCount} ventas · ${s.tradeCount} swaps</div>
@@ -149,6 +199,7 @@ export function renderTradesSummary(summary) {
         ${s.bestTradeLabel ? `Top: ${escapeHtml(s.bestTradeLabel)} (${fmtSignedMoney(s.bestTradeGainUsd)})` : "Registra tu primer movimiento"}
       </div>
     </article>`;
+  bindSummaryHelp(strip);
 }
 
 function getFilteredTrades() {
@@ -436,9 +487,15 @@ export async function exportTradesJson() {
 }
 
 export function bindTradingEvents() {
-  bindTradeEditorEvents({ onTradesMutated: loadTrades });
   if (tradingEventsBound) return;
   tradingEventsBound = true;
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") closeSummaryHelp();
+  });
+  document.addEventListener("pointerdown", event => {
+    if (!event.target.closest(".trade-help")) closeSummaryHelp();
+  });
+  bindTradeEditorEvents({ onTradesMutated: loadTrades });
 
   document.getElementById("trades-signin-btn")?.addEventListener("click", triggerGoogleSignIn);
 

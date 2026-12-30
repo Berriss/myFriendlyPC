@@ -4972,6 +4972,66 @@ body.is-deck-dragging-remove .deck-browser-pane.is-drop-hover .deck-remove-dropz
   margin-bottom: 16px;
 }
 
+.trade-help-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.trade-help-button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font: bold 12px/1 Georgia, serif;
+  cursor: help;
+}
+
+.trade-help-button::before {
+  content: "";
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+
+.trade-help-button:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface);
+}
+
+.trade-help-button:focus-visible {
+  outline: 2px solid currentColor;
+}
+
+.trading-summary-strip .kpi-head {
+  position: relative;
+}
+
+.trade-help [role="tooltip"] {
+  position: absolute;
+  z-index: 2;
+  inset: 100% 0 auto;
+  padding: 8px 10px;
+  background: var(--md-sys-color-on-surface);
+  color: var(--md-sys-color-surface);
+  border-radius: 8px;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.trade-help [role="tooltip"].is-above {
+  inset: auto 0 100%;
+}
+
 .trading-worth-bar {
   display: flex;
   width: 100%;
