@@ -15704,3 +15704,54 @@ body:has(#trade-editor-modal:not(.hidden)) #snackbar { pointer-events: none; }
   margin: 0;
   font-size: 0.86rem;
 }
+
+/* HOCG-024 · Registro */
+#trade-editor-modal :is(#trade-type-switch, #trade-in-scope-chips) {
+  display: flex; flex-wrap: wrap; width: fit-content; max-width: 100%;
+  gap: 2px; padding: 3px; border-radius: 14px;
+  background: var(--md-sys-color-surface-container-high);
+}
+#trade-editor-modal :is(#trade-type-switch, #trade-in-scope-chips) button {
+  flex: 0 1 auto; position: relative; border-radius: 10px; min-height: 44px; padding: 6px 11px;
+  background: transparent; color: var(--md-sys-color-on-surface);
+}
+#trade-editor-modal :is(#trade-type-switch, #trade-in-scope-chips) button.active {
+  background: var(--ui-control-active-bg); color: var(--ui-control-active-fg); font-weight: 750;
+}
+#trade-editor-modal :is(#trade-type-switch, #trade-in-scope-chips) button.active::after {
+  content: ""; position: absolute; inset: auto 20% 3px; height: 4px; background: currentColor; border-radius: 4px;
+}
+#trade-editor-modal .trade-picker-toolbar { display: flex; flex-flow: row wrap; align-items: center; gap: 8px; }
+#trade-editor-modal .trade-picker-toolbar .search-field { flex: 1 0 100%; min-width: 0; }
+#trade-editor-modal .trade-selected-controls { display: grid; grid-template-columns: minmax(0,1fr); gap: 4px; }
+#trade-editor-modal .trade-controls-top { flex-wrap: wrap; gap: 6px; }
+#trade-editor-modal :is(.step-btn, [data-trade-remove]) { min-width: 44px; min-height: 44px; width: auto; height: auto; }
+#trade-editor-modal .trade-ref-price { font-size: .84rem; color: var(--md-sys-color-on-surface-variant); }
+.trade-feedback { display: flex; align-items: center; gap: 6px; font-size: .85rem; overflow-wrap: anywhere; }
+.trade-feedback span { min-width: 0; }
+.trade-feedback button { min-height: 44px; flex: none; }
+#trade-editor-modal .trade-picker-option.is-picked { box-shadow: inset 4px 0 var(--md-sys-color-primary); }
+#trade-editor-modal .trade-picker-option { width: 100%; min-width: 0; }
+#trade-editor-modal .trade-picker-option-info { min-width: 0; overflow-wrap: anywhere; }
+#trade-editor-modal .trade-picker-option-right { flex-shrink: 0; }
+#trade-editor-modal .trade-picker-price { font-weight: 700; }
+#trade-editor-modal .trade-picker-option:focus-visible { outline-offset: -4px; }
+.trade-order { display: flex; align-items: center; gap: 6px; margin-inline-start: auto; font-size: .8rem; }
+.trade-order select { min-height: 44px; color: var(--md-sys-color-on-surface); background: var(--md-sys-color-surface); padding: 6px; border: 1px solid var(--md-sys-color-outline); border-radius: 10px; }
+.trade-picker-row { display: flex; align-items: center; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+#trade-editor-modal .trade-picker-row .trade-picker-option { flex: 1; width: auto; flex-wrap: wrap; gap: 6px; padding: 8px; text-align: left; }
+.trade-picker-step { display: flex; align-items: center; gap: 2px; }
+.trade-picker-step button { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--md-sys-color-outline); font-size: 1.2rem; color: var(--md-sys-color-on-surface); background: var(--md-sys-color-surface-container); }
+.trade-picker-step .trade-picker-in-badge { min-width: 30px; text-align: center; font-variant-numeric: tabular-nums; }
+#trade-editor-modal .trade-picker-step button:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: -4px; }
+#trade-editor-modal .trade-picker-toolbar > :first-child { flex: 1 0 100%; }
+#trade-editor-modal [data-trade-remove] { font-size: .85rem; padding-inline: 8px; }
+@media(max-width: 520px) {
+  .trade-picker-row { flex-wrap: wrap; }
+  #trade-editor-modal .trade-picker-row .trade-picker-option { flex-basis: 100%; }
+  .trade-picker-step { margin: 0 8px 6px auto; }
+}
+@media (max-width: 430px) {
+  #trade-editor-modal #trade-in-scope-chips { display: grid; grid-template-columns: auto auto auto auto; width: 100%; }
+  #trade-editor-modal #trade-in-scope-chips button { padding-inline: 2px; min-width: 0; font-size: .78rem; min-height: 44px; }
+}

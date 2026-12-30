@@ -1,3 +1,4 @@
+import { compareTradeOptions, tradeQuote } from "./rules.js";
 import { apiFetch } from "../../core/api.js";
 import { escapeHtml, fmtMoney } from "../../core/formatters.js";
 import { state } from "../../core/state.js";
@@ -82,15 +83,16 @@ function buildPickerQuery(side, page) {
 
   return {
     params,
-    queryKey: `${side}|${scope}|${q.toLowerCase()}`,
+    queryKey: `${document.getElementById("trade-" + side + "-order").value}|${side}|${scope}|${q.toLowerCase()}`,
   };
 }
 
 function renderPickerOptionHtml(side, card, qtyMap) {
-  const p = card.marketPrice ?? card.foilMarketPrice ?? 0;
+  const p = tradeQuote(card);
   const pid = Number(card.productId);
   const pickedQty = qtyMap.get(pid) || 0;
   return `
+    <div class="trade-picker-row">
     <button class="trade-picker-option ${pickedQty > 0 ? "is-picked" : ""}" type="button" data-pick-side="${side}" data-pick-pid="${pid}">
       ${
         card.imageUrl
@@ -106,10 +108,16 @@ function renderPickerOptionHtml(side, card, qtyMap) {
         </span>
       </span>
       <span class="trade-picker-option-right">
-        <span class="trade-picker-price">${fmtMoney(p)}</span>
-        <span class="trade-picker-in-badge ${pickedQty > 0 ? "" : "hidden"}">${pickedQty > 0 ? `×${pickedQty}` : ""}</span>
+        <span class="trade-picker-price">${p === null ? "Sin cotización" : fmtMoney(p)}</span>
+        ${side === "out" ? '<span class="trade-stock-warn" '+(pickedQty <= Number(card.totalOwned || 0) ? 'hidden' : '')+'>Stock insuficiente</span>' : ""}
       </span>
-    </button>`;
+    </button>
+    <div class="trade-picker-step" role="group" aria-label="${escapeHtml(card.name)}">
+      <button type="button" data-adjust="-1" aria-label="Restar copia" aria-disabled="${pickedQty === 0}">−</button>
+      <span class="trade-picker-in-badge">${pickedQty}</span>
+      <button type="button" data-adjust="1" aria-label="Sumar copia" aria-disabled="${pickedQty >= 999}">+</button>
+    </div>
+    </div>`;
 }
 
 function ensurePickerShell(resultsEl, side) {
@@ -167,6 +175,7 @@ function updatePickerMetaAndFooter(side, { errorMsg = null } = {}) {
 export function resetTradePicker(side) {
   const targets = side ? [side] : ["out", "in"];
   for (const s of targets) {
+    document.getElementById(`trade-${s}-order`).value = "desc";
     const prevSeq = pickerState[s]?.requestSeq || 0;
     pickerState[s] = {
       ...createInitialSideState(),
@@ -183,7 +192,14 @@ export function resetTradePicker(side) {
 
 export function closeTradePicker(side) {
   const st = pickerState[side];
-  if (st) st.isOpen = false;
+  if (st) {
+    st.isOpen = false;
+    if (st.isLoading) {
+      st.requestSeq++;
+      st.isLoading = false;
+      st.lastQueryKey = null;
+    }
+  }
   getPickerEls(side).resultsEl?.classList.add("hidden");
 }
 
@@ -208,11 +224,15 @@ export function syncTradePickerSelectionBadges(side) {
     const pid = Number(btn.getAttribute("data-pick-pid"));
     const qty = qtyMap.get(pid) || 0;
     btn.classList.toggle("is-picked", qty > 0);
-    const badge = btn.querySelector(".trade-picker-in-badge");
-    if (badge) {
-      badge.textContent = qty > 0 ? `×${qty}` : "";
-      badge.classList.toggle("hidden", qty <= 0);
-    }
+    const price = btn.querySelector(".trade-picker-price");
+    const card = pickerState[side].cardMap.get(pid);
+    if (price && card && tradeQuote(card) !== null) price.textContent = fmtMoney(tradeQuote(card));
+    const row = btn.closest(".trade-picker-row");
+    row.querySelector(".trade-picker-in-badge").textContent = qty;
+    row.querySelector('[data-adjust="-1"]').setAttribute("aria-disabled", String(qty === 0));
+    row.querySelector('[data-adjust="1"]').setAttribute("aria-disabled", String(qty >= 999));
+    const warning = btn.querySelector(".trade-stock-warn");
+    if (warning) warning.hidden = qty <= Number(card.totalOwned || 0);
   });
 }
 
@@ -242,13 +262,26 @@ async function fetchPickerPage(side, page, { reset }) {
   updatePickerMetaAndFooter(side);
 
   try {
-    const data = await apiFetch(`/api/cards?${params.toString()}`);
-    if (pickerState[side].requestSeq !== seq) return;
-
-    const batch = Array.isArray(data.items) ? data.items : [];
-    st.page = Number(data.page || page);
-    st.totalPages = Math.max(1, Number(data.totalPages || 1));
-    st.total = Number(data.total || batch.length);
+    // The API sorts individual pages without a stable tie-break. Gather the
+    // filtered result once per query and paginate the ordered snapshot locally.
+    if (reset) {
+      const order = document.getElementById(`trade-${side}-order`).value;
+      const matches = new Map();
+      params.set("per_page", "250");
+      let pages = 1;
+      for (let current = 1; current <= pages; current++) {
+        params.set("page", String(current));
+        const data = await apiFetch(`/api/cards?${params.toString()}`);
+        if (pickerState[side] !== st || st.requestSeq !== seq || !st.isOpen) return;
+        pages = Math.max(1, Number(data.totalPages || 1));
+        for (const card of data.items || []) matches.set(Number(card.productId), card);
+      }
+      st.ordered = [...matches.values()].sort((a,b) => compareTradeOptions(a,b,order));
+      st.total = st.ordered.length;
+      st.totalPages = Math.max(1, Math.ceil(st.total / PICKER_PER_PAGE));
+    }
+    st.page = page;
+    const batch = st.ordered.slice((page - 1) * PICKER_PER_PAGE, page * PICKER_PER_PAGE);
 
     const qtyMap = getSelectedQtyMap(side);
     const newHtmlParts = [];
@@ -270,7 +303,7 @@ async function fetchPickerPage(side, page, { reset }) {
     st.isLoading = false;
     updatePickerMetaAndFooter(side);
   } catch (err) {
-    if (pickerState[side].requestSeq !== seq) return;
+    if (pickerState[side] !== st || st.requestSeq !== seq) return;
     st.isLoading = false;
     updatePickerMetaAndFooter(side, { errorMsg: `Error buscando: ${err.message}` });
   }
@@ -304,6 +337,13 @@ function wireSidePickerDomEvents(side) {
   resultsEl?.addEventListener("click", (e) => {
     e.stopPropagation();
 
+    const adjust = e.target.closest("[data-adjust]");
+    if (adjust) {
+      const option = adjust.closest(".trade-picker-row").querySelector("[data-pick-pid]");
+      const card = pickerState[side].cardMap.get(Number(option.dataset.pickPid));
+      if (card) pickCardHandler?.(side, card, Number(adjust.dataset.adjust));
+      return;
+    }
     const doneBtn = e.target.closest("[data-picker-done]");
     if (doneBtn) {
       closeTradePicker(side);
@@ -327,6 +367,15 @@ function wireSidePickerDomEvents(side) {
     }
   });
 
+  resultsEl?.addEventListener("contextmenu", e => {
+    const option = e.target.closest(".trade-picker-option[data-pick-pid]");
+    if (e.button !== 2 || !option || e.pointerType === "touch") return;
+    const card = pickerState[side].cardMap.get(Number(option.dataset.pickPid));
+    if (!card) return;
+    e.preventDefault();
+    pickCardHandler?.(side, card, -1);
+  });
+
   resultsEl?.addEventListener("scroll", () => {
     const st = pickerState[side];
     if (!st || !st.isOpen || st.isLoading || st.page >= st.totalPages) return;
@@ -336,7 +385,11 @@ function wireSidePickerDomEvents(side) {
     }
   });
 
+  document.getElementById(`trade-${side}-order`).addEventListener("change", () => searchTradePicker(side));
+
   qInput?.addEventListener("input", () => {
+    pickerState[side].requestSeq++;
+    pickerState[side].isLoading = false;
     syncSearchClearButtons();
     if (side === "out") {
       clearTimeout(outSearchTimer);
@@ -378,6 +431,7 @@ export function bindTradePickerEvents({ onPickCard } = {}) {
       if (!state.trading.editor) return;
       document.querySelectorAll("#trade-in-scope-chips .filter-chip").forEach((c) => c.classList.remove("active"));
       btn.classList.add("active");
+      document.querySelectorAll("[data-trade-in-scope]").forEach(c => c.setAttribute("aria-pressed", String(c === btn)));
       state.trading.editor.inSearchScope = btn.getAttribute("data-trade-in-scope") || "all";
       searchTradePicker("in", { reset: true });
     });

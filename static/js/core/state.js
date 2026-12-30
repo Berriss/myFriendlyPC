@@ -13,7 +13,7 @@ export const state = {
   activeView: "catalog",
   viewMode: "grid",
   scrollMode: savedScrollMode === "paged" || savedScrollMode === "infinite" ? savedScrollMode : "infinite",
-  currency: localStorage.getItem("hocg-currency") || "USD",
+  currency: localStorage.getItem("hocg-currency") || "CLP",
   hideCollectionValue: localStorage.getItem("hocg-hide-collection-value") === "true",
   valuation: {
     mode: savedValMode === "sellable" ? "sellable" : "total",

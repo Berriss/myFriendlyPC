@@ -1,3 +1,4 @@
+import { setCurrency } from "../../core/currency.js";
 import { actions } from "../../core/actions.js";
 import { apiFetch, showSnackbar } from "../../core/api.js";
 import { escapeHtml, fmtMoney } from "../../core/formatters.js";
@@ -98,7 +99,9 @@ export function syncTradeEditorLayout() {
   const ed = state.trading.editor;
   if (!ed) return;
   document.querySelectorAll("#trade-type-switch [data-editor-type]").forEach((btn) => {
-    btn.classList.toggle("active", btn.getAttribute("data-editor-type") === ed.type);
+    const active = btn.dataset.editorType === ed.type;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", String(active));
   });
 
   const outSec = document.getElementById("trade-out-section");
@@ -188,6 +191,7 @@ export function openTradeEditor(existingTrade = null, initialType = "buy", prefi
 
   const editor = {
     id: existingTrade ? existingTrade.id : null,
+    undoBySide: {},
     type: editorType,
     mobileSide: editorType === "buy" ? "in" : "out",
     date: existingTrade?.date || new Date().toISOString().slice(0, 10),
@@ -245,6 +249,11 @@ export function openTradeEditor(existingTrade = null, initialType = "buy", prefi
   document.querySelectorAll("#trade-in-scope-chips [data-trade-in-scope]").forEach((b) =>
     b.classList.toggle("active", b.getAttribute("data-trade-in-scope") === "all")
   );
+  for (const side of ["in", "out"]) {
+    document.getElementById(`trade-${side}-notice`).textContent = "";
+    document.getElementById(`trade-${side}-undo`).classList.add("hidden");
+  }
+  document.querySelectorAll("[data-trade-in-scope]").forEach(btn => btn.setAttribute("aria-pressed", String(btn.classList.contains("active"))));
   resetTradePicker();
 
   const rateHint = document.getElementById("trade-rate-hint");
@@ -269,8 +278,9 @@ export function renderTradeEditorSideItems(side) {
   const subtotalEl = document.getElementById(isOut ? "trade-out-subtotal" : "trade-in-subtotal");
   if (!container) return;
 
+  document.getElementById("trade-display-currency").textContent = state.currency;
   const totalUsd = list.reduce((s, i) => s + Number(i.quantity || 0) * Number(i.unitMarketUsd || 0), 0);
-  if (subtotalEl) subtotalEl.textContent = fmtMoney(totalUsd);
+  if (subtotalEl) subtotalEl.textContent = fmtMoney(totalUsd) + (list.some(item => item.noQuote) ? " · Parcial" : "");
   syncTradeMobileSideTabs();
   syncTradePickerSelectionBadges(side);
 
@@ -296,13 +306,13 @@ export function renderTradeEditorSideItems(side) {
             <div style="min-width:0;flex:1;">
               <div class="truncate" style="font-weight:700;font-size:0.86rem;">${escapeHtml(item.name)}</div>
               <div class="muted-text" style="font-size:0.74rem;">
-                ${escapeHtml(item.cardNumber || "S/N")} · ${escapeHtml(item.rarity || "—")}
+                ${escapeHtml(item.cardNumber || "S/N")} · ${escapeHtml(item.editionAbbr || "—")} · ${escapeHtml(item.rarity || "—")}
                 ${isOut ? ` · Tienes: ${item.ownedQuantity}` : ""}
                 ${!isOut && item.isWishlist ? ` · ♥ En Wishlist` : ""}
               </div>
               ${stockWarn ? `<div class="trade-stock-warn">Tienes ${item.ownedQuantity} en colección (quedarías en 0)</div>` : ""}
             </div>
-            <button class="icon-btn" style="width:32px;height:32px;" data-trade-remove="${side}:${item.productId}" type="button" aria-label="Quitar carta">✕</button>
+            <button class="icon-btn" data-trade-remove="${side}:${item.productId}" type="button" aria-label="Quitar ${escapeHtml(item.name)}">Quitar</button>
           </div>
           <div class="trade-selected-controls">
             <div class="trade-controls-top">
@@ -311,74 +321,55 @@ export function renderTradeEditorSideItems(side) {
                 <span class="step-qty">${item.quantity}</span>
                 <button class="step-btn plus" data-trade-qty="${side}:${item.productId}:1" type="button" aria-label="Sumar copia">+</button>
               </div>
-              <strong class="trade-selected-subtotal">${fmtMoney(lineUsd)}</strong>
+              <strong class="trade-selected-subtotal">${item.noQuote ? "Sin cotización" : fmtMoney(lineUsd)}</strong>
             </div>
-            <div class="trade-controls-inputs">
-              <select class="trade-mini-select" data-trade-cond="${side}:${item.productId}" aria-label="Condición">
-                ${["NM", "LP", "MP", "HP", "DMG"]
-                  .map((cond) => `<option value="${cond}" ${item.condition === cond ? "selected" : ""}>${cond}</option>`)
-                  .join("")}
-              </select>
-              <label class="trade-unit-price-wrap" title="Valor de mercado unitario al momento del trato (USD)">
-                <span>USD c/u</span>
-                <input class="trade-unit-price-input" type="number" inputmode="decimal" min="0" step="0.01" data-trade-price="${side}:${item.productId}" value="${Number(item.unitMarketUsd || 0).toFixed(2)}" />
-              </label>
-            </div>
+            <span class="trade-ref-price">Referencia · ${item.noQuote ? "Sin cotización" : fmtMoney(item.unitMarketUsd) + " c/u"}</span>
           </div>
         </div>`;
     })
     .join("");
 
-  container.querySelectorAll("[data-trade-remove]").forEach((btn) => {
+  container.querySelectorAll("[data-trade-remove], [data-trade-qty]").forEach(btn => {
     btn.addEventListener("click", () => {
-      const [, pidStr] = btn.getAttribute("data-trade-remove").split(":");
-      const pid = Number(pidStr);
-      if (isOut) ed.itemsOut = ed.itemsOut.filter((i) => i.productId !== pid);
-      else ed.itemsIn = ed.itemsIn.filter((i) => i.productId !== pid);
-      renderTradeEditorSideItems(side);
-      renderTradeEditorLiveVerdict();
+      const [, id, step] = (btn.dataset.tradeQty || btn.dataset.tradeRemove).split(":");
+      changeCopies(side, Number(id), Number(step || 0));
     });
   });
+}
 
-  container.querySelectorAll("[data-trade-qty]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const [, pidStr, dStr] = btn.getAttribute("data-trade-qty").split(":");
-      const pid = Number(pidStr);
-      const delta = Number(dStr);
-      const target = list.find((i) => i.productId === pid);
-      if (!target) return;
-      target.quantity = Math.max(1, Math.min(999, target.quantity + delta));
-      renderTradeEditorSideItems(side);
-      renderTradeEditorLiveVerdict();
-    });
-  });
-
-  container.querySelectorAll("[data-trade-cond]").forEach((sel) => {
-    sel.addEventListener("change", () => {
-      const [, pidStr] = sel.getAttribute("data-trade-cond").split(":");
-      const target = list.find((i) => i.productId === Number(pidStr));
-      if (target) target.condition = sel.value;
-    });
-  });
-
-  container.querySelectorAll("[data-trade-price]").forEach((inp) => {
-    inp.addEventListener("input", () => {
-      const [, pidStr] = inp.getAttribute("data-trade-price").split(":");
-      const target = list.find((i) => i.productId === Number(pidStr));
-      if (!target) return;
-      const val = Number(inp.value);
-      target.unitMarketUsd = Number.isFinite(val) && val >= 0 ? round2Local(val) : 0;
-      const rowEl = inp.closest(".trade-selected-row");
-      const subEl = rowEl?.querySelector(".trade-selected-subtotal");
-      if (subEl) subEl.textContent = fmtMoney(target.quantity * target.unitMarketUsd);
-      const totEl = document.getElementById(isOut ? "trade-out-subtotal" : "trade-in-subtotal");
-      if (totEl) {
-        totEl.textContent = fmtMoney(list.reduce((s, i) => s + i.quantity * i.unitMarketUsd, 0));
-      }
-      syncTradeMobileSideTabs();
-      renderTradeEditorLiveVerdict();
-    });
-  });
+function changeCopies(side, pid, delta, card = null) {
+  const ed = state.trading.editor;
+  const list = side === "out" ? ed.itemsOut : ed.itemsIn;
+  const index = list.findIndex(item => item.productId === pid);
+  const item = list[index];
+  const notice = document.getElementById(`trade-${side}-notice`);
+  const undo = document.getElementById(`trade-${side}-undo`);
+  if (!item && (delta <= 0 || !card)) return;
+  if (item?.quantity >= 999 && delta > 0) {
+    notice.textContent = "Máximo de 999 copias.";
+    return;
+  }
+  const previous = item?.quantity || 0;
+  const next = delta ? previous + delta : 0;
+  if (!next) {
+    ed.undoBySide[side] = { item, index };
+    list.splice(index, 1);
+    undo.classList.remove("hidden");
+  } else if (item) item.quantity = next;
+  else {
+    list.push(makeEditorItemFromCard(card));
+    if (ed.undoBySide[side]?.item.productId === pid) {
+      delete ed.undoBySide[side];
+      undo.classList.add("hidden");
+    }
+  }
+  notice.textContent = next ? `${item?.name || card.name} ×${next}` : `${item.name} retirada`;
+  renderTradeEditorSideItems(side);
+  renderTradeEditorLiveVerdict();
+  if (!card) {
+    const selector = `[data-trade-qty="${side}:${pid}:${delta}"]`;
+    (next ? document.querySelector(selector) : undo)?.focus({ preventScroll: true });
+  }
 }
 
 export function renderTradeEditorLiveVerdict() {
@@ -565,19 +556,8 @@ async function confirmDeleteTrade() {
   }
 }
 
-function handlePickedCardForSide(side, card) {
-  const ed = state.trading.editor;
-  if (!ed || !card) return;
-  const pid = Number(card.productId);
-  const targetArr = side === "out" ? ed.itemsOut : ed.itemsIn;
-  const existing = targetArr.find((i) => i.productId === pid);
-  if (existing) {
-    existing.quantity = Math.min(999, existing.quantity + 1);
-  } else {
-    targetArr.push(makeEditorItemFromCard(card));
-  }
-  renderTradeEditorSideItems(side);
-  renderTradeEditorLiveVerdict();
+function handlePickedCardForSide(side, card, delta = 1) {
+  if (state.trading.editor && card) changeCopies(side, Number(card.productId), delta, card);
 }
 
 export function bindTradeEditorEvents({ onTradesMutated } = {}) {
@@ -586,6 +566,24 @@ export function bindTradeEditorEvents({ onTradesMutated } = {}) {
 
   if (editorEventsBound) return;
   editorEventsBound = true;
+  document.getElementById("trade-display-currency").addEventListener("click", () => {
+    setCurrency(state.currency === "CLP" ? "USD" : "CLP");
+  });
+  for (const side of ["in", "out"]) {
+    document.getElementById(`trade-${side}-undo`).addEventListener("click", event => {
+      const ed = state.trading.editor;
+      const saved = ed?.undoBySide[side];
+      if (!saved) return;
+      const list = side === "out" ? ed.itemsOut : ed.itemsIn;
+      list.splice(saved.index, 0, saved.item);
+      delete ed.undoBySide[side];
+      event.currentTarget.classList.add("hidden");
+      document.getElementById(`trade-${side}-notice`).textContent = "Se restauró " + saved.item.name;
+      renderTradeEditorSideItems(side);
+      renderTradeEditorLiveVerdict();
+      document.querySelector(`[data-trade-qty="${side}:${saved.item.productId}:1"]`)?.focus();
+    });
+  }
 
   document.getElementById("trade-editor-modal").addEventListener("keydown", handleEditorKeys);
   document.getElementById("trade-editor-close")?.addEventListener("click", closeTradeEditorModal);
@@ -595,7 +593,7 @@ export function bindTradeEditorEvents({ onTradesMutated } = {}) {
       closeTradeEditorModal();
       return;
     }
-    if (!e.target.closest(".trade-picker-results") && !e.target.closest(".trade-picker-toolbar")) {
+    if (!e.target.closest(".trade-picker-results, .trade-picker-toolbar, .trade-feedback, #trade-display-currency")) {
       closeAllTradePickers();
     }
   });

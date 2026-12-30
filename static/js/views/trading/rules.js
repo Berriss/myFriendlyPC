@@ -53,11 +53,12 @@ export function toTradeEditorUsd(amountRaw, currencyInput, rate) {
 }
 
 export function makeEditorItemFromCard(c) {
-  const mkt = round2Local(c.marketPrice ?? c.foilMarketPrice ?? 0);
+  const mkt = round2Local(tradeQuote(c) ?? 0);
   return {
     productId: Number(c.productId),
     quantity: 1,
     unitMarketUsd: mkt,
+    noQuote: tradeQuote(c) === null,
     unitCostUsd: null,
     condition: c.condition || "NM",
     name: c.name || `#${c.productId}`,
@@ -117,4 +118,20 @@ export function computeTradeEditorVerdict(ed) {
     qtyOutCount,
     wishHits,
   };
+}
+
+// A zero quote is a price. Missing quotations always follow priced products.
+export function tradeQuote(card) {
+  const price = card.marketPrice ?? card.foilMarketPrice;
+  return Number.isFinite(price) && price >= 0 ? price : null;
+}
+
+export function compareTradeOptions(a, b, order) {
+  const stock = order === "stock" ? Number(b.totalOwned || 0) - Number(a.totalOwned || 0) : 0;
+  const left = tradeQuote(a), right = tradeQuote(b);
+  return stock || Number(left === null) - Number(right === null)
+    || (order === "asc" ? left - right : right - left)
+    || String(a.cardNumber || "").localeCompare(String(b.cardNumber || ""), "es")
+    || String(a.name || "").localeCompare(String(b.name || ""), "es")
+    || Number(a.productId) - Number(b.productId);
 }

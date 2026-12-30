@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Hololive OCG Tracker — Colección &amp; Catálogo</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <link rel="stylesheet" href="/css/styles.css?v=20261229-8" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261230-1" />
 </head>
 <body>
   <div class="app-shell">
@@ -1981,6 +1981,7 @@
             <button class="seg-btn" data-editor-type="sell" type="button">Venta</button>
             <button class="seg-btn" data-editor-type="trade" type="button">Intercambio</button>
           </div>
+          <button id="trade-display-currency" class="outlined-btn" type="button" title="Cambiar moneda global de referencia">CLP</button>
           <span id="trade-rate-hint" class="muted-text" style="font-size:0.8rem;">1 USD = $1.000 CLP</span>
         </div>
 
@@ -2034,8 +2035,14 @@
                 <input id="trade-out-owned-only" type="checkbox" checked />
                 <span>Solo mi colección</span>
               </label>
+              <label class="trade-order">Ordenar por
+                <select id="trade-out-order" aria-label="Orden de salidas">
+                  <option value="desc">Precio ↓</option><option value="asc">Precio ↑</option><option value="stock">Mayor stock</option>
+                </select>
+              </label>
             </div>
             <div id="trade-out-results" class="trade-picker-results hidden"></div>
+            <div class="trade-feedback"><span id="trade-out-notice" role="status"></span><button type="button" class="text-btn hidden" id="trade-out-undo">Deshacer</button></div>
             <div id="trade-out-items" class="trade-selected-list"></div>
           </section>
 
@@ -2058,11 +2065,17 @@
               <div class="chip-row" id="trade-in-scope-chips">
                 <button class="filter-chip active" data-trade-in-scope="all" type="button">Todo</button>
                 <button class="filter-chip" data-trade-in-scope="cards" type="button">Cartas</button>
-                <button class="filter-chip" data-trade-in-scope="wishlist" type="button">♥ Wishlist</button>
+                <button class="filter-chip" data-trade-in-scope="wishlist" type="button">Wishlist</button>
                 <button class="filter-chip" data-trade-in-scope="sealed" type="button">Sellados</button>
               </div>
+              <label class="trade-order">Ordenar por
+                <select id="trade-in-order" aria-label="Orden de entradas">
+                  <option value="desc">Precio ↓</option><option value="asc">Precio ↑</option>
+                </select>
+              </label>
             </div>
             <div id="trade-in-results" class="trade-picker-results hidden"></div>
+            <div class="trade-feedback"><span id="trade-in-notice" role="status"></span><button type="button" class="text-btn hidden" id="trade-in-undo">Deshacer</button></div>
             <div id="trade-in-items" class="trade-selected-list"></div>
           </section>
         </div>
@@ -2561,8 +2574,8 @@
   <div id="wishlist-pdf-print-root" class="wpdf-print-root" aria-hidden="true"></div>
 
   <script src="/js/firebase-config.js?v=20261219-1"></script>
-  <script src="/js/firebase-cloud.js?v=20261229-8"></script>
-  <script type="module" src="/js/main.js?v=20261229-8"></script>
+  <script src="/js/firebase-cloud.js?v=20261230-1"></script>
+  <script type="module" src="/js/main.js?v=20261230-1"></script>
   <dialog id="studio-register-dialog" aria-labelledby="register-title">
     <h2 id="register-title">Registrar mazo en mi colección</h2>
     <p>Revisa las impresiones exactas y las cantidades. El mazo queda abierto.</p>
