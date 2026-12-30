@@ -28,6 +28,7 @@ let eventsBound = false;
 let lastWishlistOwner = null;
 let wishlistLoadSequence = 0;
 let clearSnapshot = null;
+let clearTrigger = null;
 let clearLoading = false;
 let clearExecuting = false;
 let clearRequest = 0;
@@ -143,7 +144,7 @@ function hasActiveWishlistFilters() {
   );
 }
 
-function syncWishlistControls() {
+function syncWishlistControls(fulfilledCount) {
   const w = state.wishlist;
   const qEl = document.getElementById("wishlist-filter-q");
   if (qEl && qEl.value !== w.q) qEl.value = w.q || "";
@@ -179,8 +180,16 @@ function syncWishlistControls() {
   listBtn?.classList.toggle("active", isList);
   listBtn?.setAttribute("aria-pressed", String(isList));
 
+  const busy = clearLoading || w.isLoading || pendingActionIds.size > 0;
   const destructive = document.getElementById("wishlist-empty-all-btn");
-  if (destructive) destructive.disabled = clearLoading || w.isLoading || !w.items.length;
+  if (destructive) destructive.disabled = busy || !w.items.length;
+  const completed = document.getElementById("wishlist-remove-fulfilled-btn");
+  if (completed) {
+    const count = fulfilledCount ?? w.items.filter(card => getWishlistProgress(card).isFulfilled).length;
+    completed.hidden = w.status !== "fulfilled" || !w.items.length;
+    completed.textContent = `Quitar completadas (${count})`;
+    completed.disabled = busy || count === 0;
+  }
   const clearBtn = document.getElementById("wishlist-clear-filters-btn");
   if (clearBtn) {
     const active = hasActiveWishlistFilters();
@@ -420,7 +429,7 @@ export function renderWishlistView() {
   const filterCounts = computeWishlistFilterCounts(items, state.wishlist);
   renderWishlistSummary(summary);
   updateChipBadges(filterCounts, summary);
-  syncWishlistControls();
+  syncWishlistControls(summary.fulfilledCards);
 
   const fulfilledBanner = document.getElementById("wishlist-fulfilled-banner");
   const fulfilledText = document.getElementById("wishlist-fulfilled-text");
@@ -670,10 +679,20 @@ function closeClearWishlistDialog() {
   clearSnapshot = null;
   document.getElementById("wishlist-clear-dialog")?.close();
   syncWishlistControls();
+  if (clearTrigger && !clearTrigger.hidden && !clearTrigger.disabled) clearTrigger.focus();
+  else document.getElementById("wishlist-clear-status")?.focus();
+  clearTrigger = null;
 }
 
-async function openClearWishlistDialog() {
-  if (clearLoading || !state.wishlist.items.length) return;
+async function openClearWishlistDialog(fulfilledOnly) {
+  if (clearLoading || pendingActionIds.size || runtime.pendingAdjustments.size || state.wishlist.isLoading || !state.wishlist.items.length) return;
+  clearTrigger = document.getElementById(fulfilledOnly ? "wishlist-remove-fulfilled-btn" : "wishlist-empty-all-btn");
+  const title = document.getElementById("wishlist-clear-confirm-title");
+  const scope = document.getElementById("wishlist-clear-confirm-scope");
+  title.textContent = fulfilledOnly ? "¿Quitar las metas completadas?" : "¿Vaciar toda tu Wishlist?";
+  scope.textContent = fulfilledOnly
+    ? "Se quitarán de tu Wishlist todas las metas completadas, incluso las que ocultan la búsqueda o los filtros. Conservarás tus metas pendientes y todas las cartas de tu colección."
+    : "Solo se desactivarán las metas confirmadas. Tus copias, favoritos, notas, condiciones y precios de compra se conservan.";
   const modal = document.getElementById("wishlist-clear-dialog");
   const owner = wishlistOwner();
   const count = document.getElementById("wishlist-clear-confirm-count");
@@ -681,20 +700,38 @@ async function openClearWishlistDialog() {
   const request = ++clearRequest;
   clearSnapshot = null;
   clearLoading = true;
+  confirm.textContent = fulfilledOnly ? "Quitar completadas" : "Vaciar Wishlist";
   count.textContent = "Verificando todas tus metas…";
   confirm.disabled = true;
   modal.showModal();
   document.getElementById("wishlist-clear-cancel-btn").focus();
   syncWishlistControls();
   try {
-    const goals = await apiFetch("/api/wishlist/clear", { cache: "no-store" });
+    const snapshot = await apiFetch("/api/wishlist/clear", { cache: "no-store" });
     if (request !== clearRequest) return;
     if (owner !== wishlistOwner()) throw new Error("La sesión cambió.");
-    if (!Array.isArray(goals)) throw new Error("No se pudieron verificar las metas.");
-    clearSnapshot = { owner, goals };
-    count.textContent = goals.length
-      ? `Se desactivarán ${goals.length} ${goals.length === 1 ? "meta" : "metas"} activas, incluidas las completadas y las que no ves por los filtros.`
-      : "Tu Wishlist ya está vacía.";
+    if (!Array.isArray(snapshot)) throw new Error("Datos de Wishlist no válidos.");
+    if (fulfilledOnly && snapshot.some(goal => typeof goal.revision !== "string")) {
+      count.textContent = "Actualiza el servicio de Wishlist antes de continuar.";
+      return;
+    }
+    const goals = fulfilledOnly ? snapshot.filter(goal => getWishlistProgress({
+      totalOwned: goal.quantityNormal + goal.quantityFoil,
+      wishlistTargetQty: goal.wishlistTargetQty,
+    }).isFulfilled) : snapshot;
+    clearSnapshot = { owner, goals, fulfilledOnly };
+    const amount = `${goals.length} ${goals.length === 1 ? "meta" : "metas"}`;
+    if (fulfilledOnly) {
+      if (goals.length) {
+        title.textContent = goals.length === 1 ? "¿Quitar 1 meta completada?" : `¿Quitar las ${amount} completadas?`;
+        confirm.textContent = `Quitar ${amount}`;
+      }
+      count.textContent = goals.length ? "" : "Ya no hay metas completadas.";
+    } else {
+      count.textContent = goals.length
+        ? `Se desactivarán ${amount} activas, incluidas las completadas y las que no ves por los filtros.`
+        : "Tu Wishlist ya está vacía.";
+    }
     confirm.disabled = goals.length === 0;
   } catch (err) {
     if (request !== clearRequest) return;
@@ -709,10 +746,10 @@ async function openClearWishlistDialog() {
 
 async function confirmClearWishlist() {
   if (clearLoading || !clearSnapshot?.goals.length) return;
-  const { owner, goals } = clearSnapshot;
+  const { owner, goals, fulfilledOnly } = clearSnapshot;
   if (owner !== wishlistOwner()) {
     closeClearWishlistDialog();
-    showSnackbar("La sesión cambió. Vuelve a confirmar el vaciado.");
+    showSnackbar("La sesión cambió. Vuelve a confirmar la operación.");
     return;
   }
   clearLoading = true;
@@ -728,14 +765,16 @@ async function confirmClearWishlist() {
   try {
     const result = await apiFetch("/api/wishlist/clear", {
       method: "POST",
-      body: JSON.stringify({ goals, owner: owner === "guest" || owner === "local" ? null : owner }),
+      body: JSON.stringify({ goals, fulfilledOnly, owner: owner === "guest" || owner === "local" ? null : owner }),
     });
+    if (owner !== wishlistOwner()) return;
     if (!Array.isArray(result.cleared) || !Array.isArray(result.skipped) || !Array.isArray(result.failed)) throw new Error("Resultado incompleto.");
     const { cleared, skipped, failed } = result;
     if (cleared.length + skipped.length + failed.length !== goals.length) throw new Error("Resultado incompleto.");
     feedback.textContent = `${cleared.length} ${cleared.length === 1 ? "meta desactivada" : "metas desactivadas"}.${skipped.length ? ` ${skipped.length} ${skipped.length === 1 ? "cambió y se conservó" : "cambiaron y se conservaron"}.` : ""}${failed.length ? ` ${failed.length} ${failed.length === 1 ? "no se pudo actualizar" : "no se pudieron actualizar"}.` : ""}${skipped.length || failed.length ? " Revisa la lista y vuelve a confirmar si quieres quitar las restantes." : ""}`;
   } catch (err) {
-    feedback.textContent = "No se pudo confirmar el vaciado completo. Actualiza la lista y revisa las metas restantes antes de reintentar.";
+    if (owner !== wishlistOwner()) return;
+    feedback.textContent = "No se pudo confirmar la operación. Actualiza la lista y revisa las metas restantes antes de reintentar.";
   } finally {
     clearSnapshot = null;
     clearLoading = false;
@@ -750,7 +789,11 @@ async function confirmClearWishlist() {
 export function bindWishlistEvents() {
   if (eventsBound) return;
   eventsBound = true;
-  document.getElementById("wishlist-empty-all-btn")?.addEventListener("click", openClearWishlistDialog);
+  window.addEventListener("hocg-decklog-session", () => {
+    if (document.getElementById("wishlist-clear-dialog")?.open) closeClearWishlistDialog();
+  });
+  document.getElementById("wishlist-empty-all-btn")?.addEventListener("click", () => openClearWishlistDialog(false));
+  document.getElementById("wishlist-remove-fulfilled-btn")?.addEventListener("click", () => openClearWishlistDialog(true));
   document.getElementById("wishlist-clear-confirm-btn")?.addEventListener("click", confirmClearWishlist);
   document.getElementById("wishlist-clear-cancel-btn")?.addEventListener("click", closeClearWishlistDialog);
   document.getElementById("wishlist-clear-dialog")?.addEventListener("keydown", event => {

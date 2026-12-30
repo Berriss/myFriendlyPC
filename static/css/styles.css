@@ -14249,6 +14249,33 @@ body:has(#wishlist-pdf-modal[open]) { overflow: hidden; }
 .wishlist-clear-panel p { margin: 0; line-height: 1.45; }
 .wishlist-clear-panel #wishlist-clear-status { grid-column: 1/-1; font-weight: 700; }
 #wishlist-clear-status:empty { display: none; }
+.wishlist-remove-fulfilled-btn {
+  --ui-wishlist-danger: var(--md-sys-color-error);
+  --ui-wishlist-danger-bg: var(--md-sys-color-error-container);
+  --ui-wishlist-on-danger: var(--md-sys-color-on-error-container);
+  margin-inline-start: auto;
+  padding: 8px 14px;
+  min-height: 44px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--ui-wishlist-danger);
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.wishlist-remove-fulfilled-btn:disabled { opacity: .55; cursor: not-allowed; }
+.wishlist-remove-fulfilled-btn:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 3px; }
+.wishlist-remove-fulfilled-btn:enabled:hover {
+  background: var(--ui-wishlist-danger-bg);
+  color: var(--ui-wishlist-on-danger);
+}
+
+@media (max-width: 700px) {
+  .wishlist-remove-fulfilled-btn { flex-basis: 100%; width: 100%; }
+}
+
 .wishlist-empty-all-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 10px;
   min-height: 60px; width: 100%; border: 2px solid var(--md-sys-color-error); border-radius: 12px;

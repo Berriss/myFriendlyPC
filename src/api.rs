@@ -930,10 +930,15 @@ struct WishlistClearGoal {
     quantity_foil: i64,
     wishlist_target_qty: i64,
     updated_at: String,
+    #[serde(default)]
+    revision: String,
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct WishlistClearRequest {
+    #[serde(default)]
+    fulfilled_only: bool,
     goals: Vec<WishlistClearGoal>,
 }
 
@@ -946,8 +951,10 @@ struct WishlistClearResult {
 
 fn wishlist_clear_snapshot(db: &Database) -> Result<Vec<WishlistClearGoal>> {
     db.query_map(
-        "SELECT product_id, quantity_normal, quantity_foil, wishlist_target_qty, updated_at
-         FROM collection WHERE is_wishlist = 1 ORDER BY product_id",
+        "SELECT c.product_id, c.quantity_normal, c.quantity_foil, c.wishlist_target_qty, c.updated_at,
+                COALESCE(r.revision, '')
+         FROM collection c LEFT JOIN collection_revisions r ON r.product_id = c.product_id
+         WHERE c.is_wishlist = 1 ORDER BY c.product_id",
         &[],
         |row| Ok(WishlistClearGoal {
             product_id: row.get_i64(0),
@@ -955,6 +962,7 @@ fn wishlist_clear_snapshot(db: &Database) -> Result<Vec<WishlistClearGoal>> {
             quantity_foil: row.get_i64(2),
             wishlist_target_qty: row.get_i64(3),
             updated_at: row.get_string(4),
+            revision: row.get_string(5),
         }),
     )
 }
@@ -963,14 +971,16 @@ async fn get_wishlist_clear_snapshot(State(state): State<AppState>) -> Result<Js
     Ok(Json(wishlist_clear_snapshot(&state.db)?))
 }
 
-fn apply_wishlist_clear(db: &Database, goals: &[WishlistClearGoal]) -> Result<WishlistClearResult> {
+fn apply_wishlist_clear(db: &Database, goals: &[WishlistClearGoal], fulfilled_only: bool) -> Result<WishlistClearResult> {
     db.with_transaction(|tx| {
         let mut result = WishlistClearResult::default();
         for goal in goals {
             let count = tx.execute(
                 "UPDATE collection SET is_wishlist = 0, updated_at = ?1
                  WHERE product_id = ?2 AND is_wishlist = 1 AND quantity_normal = ?3
-                 AND quantity_foil = ?4 AND wishlist_target_qty = ?5 AND updated_at = ?6",
+                 AND quantity_foil = ?4 AND wishlist_target_qty = ?5 AND updated_at = ?6
+                 AND COALESCE((SELECT revision FROM collection_revisions WHERE product_id = ?2), '') = ?7
+                 AND (?8 = 0 OR quantity_normal + quantity_foil >= wishlist_target_qty)",
                 &[
                     SqlValue::from(Utc::now().to_rfc3339()),
                     SqlValue::from(goal.product_id),
@@ -978,6 +988,8 @@ fn apply_wishlist_clear(db: &Database, goals: &[WishlistClearGoal]) -> Result<Wi
                     SqlValue::from(goal.quantity_foil),
                     SqlValue::from(goal.wishlist_target_qty),
                     SqlValue::from(goal.updated_at.as_str()),
+                    SqlValue::from(goal.revision.as_str()),
+                    SqlValue::from(fulfilled_only),
                 ],
             )?;
             if count == 1 { result.cleared.push(goal.product_id); }
@@ -994,7 +1006,7 @@ async fn clear_wishlist_goals(
     if ids.len() != body.goals.len() || ids.iter().any(|id| *id <= 0) {
         return Err(ApiError::bad_request("Invalid or duplicate Wishlist goals"));
     }
-    Ok(Json(apply_wishlist_clear(&state.db, &body.goals)?))
+    Ok(Json(apply_wishlist_clear(&state.db, &body.goals, body.fulfilled_only)?))
 }
 
 async fn export_collection(

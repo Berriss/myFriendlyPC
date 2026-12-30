@@ -216,14 +216,38 @@ fn clear_wishlist_is_scoped_and_version_guarded() {
     db.execute("UPDATE collection SET quantity_normal=5,updated_at='changed' WHERE product_id=1",&[]).unwrap();
     db.execute("UPDATE collection SET wishlist_target_qty=5,updated_at='changed' WHERE product_id=2",&[]).unwrap();
     db.execute("UPDATE collection SET is_wishlist=1,updated_at='new' WHERE product_id=260",&[]).unwrap();
-    let result=apply_wishlist_clear(&db,&snapshot).unwrap();
+    let result=apply_wishlist_clear(&db,&snapshot,false).unwrap();
     assert_eq!(result.cleared.len(),257);
     assert_eq!(result.skipped,vec![1,2]);
     assert!(result.failed.is_empty());
     let remaining=wishlist_clear_snapshot(&db).unwrap();
     assert_eq!(remaining.iter().map(|entry|entry.product_id).collect::<Vec<_>>(),vec![1,2,260]);
-    assert_eq!(apply_wishlist_clear(&db,&snapshot).unwrap().cleared.len(),0);
+    assert_eq!(apply_wishlist_clear(&db,&snapshot,false).unwrap().cleared.len(),0);
     assert_eq!(db.query_map("SELECT product_id FROM collection WHERE notes='keep' AND condition='LP' AND language='JP' AND purchase_price=7.5 AND is_favorite=1",&[],|r|Ok(r.get_i64(0))).unwrap().len(),260);
-    assert_eq!(apply_wishlist_clear(&db,&remaining).unwrap().cleared.len(),3);
+    assert_eq!(apply_wishlist_clear(&db,&remaining,false).unwrap().cleared.len(),3);
     assert!(wishlist_clear_snapshot(&db).unwrap().is_empty());
+}
+
+#[test]
+fn clear_completed_rechecks_stock_and_rejects_restored_versions() {
+    let tmp = tempfile::tempdir().unwrap();
+    let db = Database::open(tmp.path().join("completed.db")).unwrap();
+    crate::db::init_schema(&db).unwrap();
+    db.execute_batch("INSERT INTO editions (group_id,name) VALUES (1,'Test');").unwrap();
+    for id in 1..=8 {
+        db.execute("INSERT INTO cards (product_id,group_id,edition_name,name,clean_name) VALUES (?1,1,'Test','Card','Card')", &[SqlValue::from(id as i64)]).unwrap();
+        persist_collection_state(&db, id, if id <= 3 { 2 } else { 0 }, 1, "LP", "JP", Some(7.5), true, id != 8, 3, "keep").unwrap();
+    }
+    let snapshot = wishlist_clear_snapshot(&db).unwrap();
+    db.execute_batch("UPDATE collection SET quantity_normal=0 WHERE product_id=1;
+        UPDATE collection SET wishlist_target_qty=4 WHERE product_id=2;
+        UPDATE collection SET is_wishlist=1, quantity_normal=2 WHERE product_id=8;").unwrap();
+    let result = apply_wishlist_clear(&db, &snapshot, true).unwrap();
+    assert_eq!(result.cleared, vec![3]);
+    assert_eq!(result.skipped, vec![1, 2, 4, 5, 6, 7]);
+    let later = wishlist_clear_snapshot(&db).unwrap();
+    db.execute_batch("UPDATE collection SET is_wishlist=0 WHERE product_id=8;
+        UPDATE collection SET is_wishlist=1 WHERE product_id=8;").unwrap();
+    assert!(apply_wishlist_clear(&db, &later, true).unwrap().cleared.is_empty());
+    assert_eq!(wishlist_clear_snapshot(&db).unwrap().len(), 7);
 }

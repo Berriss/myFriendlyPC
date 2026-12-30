@@ -218,7 +218,8 @@ service cloud.firestore {
         'isWishlist',
         'wishlistTargetQty',
         'notes',
-        'updatedAt'
+        'updatedAt',
+        'collectionRevision'
       ];
       let requiredFields = [
         'productId',
@@ -245,6 +246,8 @@ service cloud.firestore {
           data.purchasePrice == null ||
           isNumberInRange(data.purchasePrice, 0, 1000000)) &&
         data.isFavorite is bool &&
+        // Forbid replaying an imported or client-supplied version after reopening a goal.
+        data.collectionRevision == request.time &&
         data.isWishlist is bool &&
         isIntInRange(data.wishlistTargetQty, 1, 9999) &&
         isBoundedString(data.notes, 0, 1000) &&

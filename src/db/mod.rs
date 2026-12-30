@@ -171,6 +171,24 @@ pub fn init_schema(db: &Database) -> Result<()> {
         CREATE INDEX IF NOT EXISTS idx_deck_preset_cards_preset_id ON deck_preset_cards(preset_id);",
     )?;
 
+    // Imports can restore updated_at. Keep a separate revision outside exported data.
+    db.execute_batch(
+        "CREATE TABLE IF NOT EXISTS collection_revisions (
+            product_id INTEGER PRIMARY KEY REFERENCES collection(product_id) ON DELETE CASCADE,
+            revision TEXT NOT NULL
+        );
+        CREATE TRIGGER IF NOT EXISTS collection_revision_insert AFTER INSERT ON collection
+        BEGIN
+            INSERT INTO collection_revisions (product_id, revision) VALUES (NEW.product_id, hex(randomblob(16)))
+            ON CONFLICT(product_id) DO UPDATE SET revision = excluded.revision;
+        END;
+        CREATE TRIGGER IF NOT EXISTS collection_revision_update AFTER UPDATE ON collection
+        BEGIN
+            INSERT INTO collection_revisions (product_id, revision) VALUES (NEW.product_id, hex(randomblob(16)))
+            ON CONFLICT(product_id) DO UPDATE SET revision = excluded.revision;
+        END;"
+    )?;
+
     let existing_cols: HashSet<String> = db
         .query_map("PRAGMA table_info(deck_presets)", &[], |r| Ok(r.get_string(1)))?
         .into_iter()

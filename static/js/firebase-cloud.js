@@ -230,7 +230,7 @@
 
   function saveGuestStateToStorage() {
     if (currentUser) return;
-    localStorage.setItem(LS_COLLECTION, JSON.stringify(Array.from(collectionMap.values())));
+    // Collection writes use their own lock. Saving a deck must not replay a stale collection.
     localStorage.setItem(LS_DECKS, JSON.stringify(decksList));
     localStorage.setItem(LS_TRADES, JSON.stringify(tradesList));
     if (personalRate) {
@@ -1116,8 +1116,14 @@
     return auditReport;
   }
 
+  // Never import the source revision: a restored goal is a new write.
+  function versionedCollectionDoc(data) {
+    return { ...data, collectionRevision: fbFsMod.serverTimestamp() };
+  }
+
   function toFirestoreCollectionDoc(entry) {
-    const qty = Math.max(0, Math.min(9999, Math.trunc(Number(entry.quantity ?? entry.quantityNormal ?? 0))));
+    const owned = entry.quantity ?? (Number(entry.quantityNormal || 0) + Number(entry.quantityFoil || 0));
+    const qty = Math.max(0, Math.min(9999, Math.trunc(Number(owned))));
     const cond = ["NM", "LP", "MP", "HP", "DMG"].includes(entry.condition) ? entry.condition : "NM";
     const price =
       entry.purchasePrice !== null && entry.purchasePrice !== undefined && entry.purchasePrice !== ""
@@ -1732,11 +1738,15 @@
           if (existingSnap.empty) {
             for (const item of guestItems) {
               const docPayload = toFirestoreCollectionDoc(item);
-              await setDoc(doc(db, "users", uid, "collection", String(docPayload.productId)), docPayload);
+              await setDoc(doc(db, "users", uid, "collection", String(docPayload.productId)), versionedCollectionDoc(docPayload));
             }
           }
         }
-        localStorage.removeItem(LS_COLLECTION);
+        await withGuestCollectionLock(() => {
+          if (currentUser?.uid === uid && localStorage.getItem(LS_COLLECTION) === rawCol) {
+            localStorage.removeItem(LS_COLLECTION);
+          }
+        });
       }
     } catch (err) {
       console.warn("Guest collection migration warning:", err);
@@ -2166,6 +2176,28 @@
     };
   }
 
+  function withGuestCollectionLock(write) {
+    if (!globalThis.navigator?.locks?.request) throw new Error("Este navegador no permite actualizar la colección de forma segura entre pestañas.");
+    return navigator.locks.request(LS_COLLECTION, write);
+  }
+
+  function guestCollectionEntries() {
+    const stored = JSON.parse(localStorage.getItem(LS_COLLECTION) || "[]");
+    return new Map(stored.map(entry => [Number(entry.productId), entry]));
+  }
+
+  function saveGuestCollection(entries) {
+    localStorage.setItem(LS_COLLECTION, JSON.stringify([...entries.values()]));
+    collectionMap = entries;
+  }
+
+  function collectionRevision(entry) {
+    const revision = entry?.collectionRevision;
+    if (revision == null) return "";
+    if (typeof revision === "string") return revision;
+    return `${revision.seconds}:${revision.nanoseconds}`;
+  }
+
   async function persistCollectionEntry(productId, entry) {
     const qty = Math.max(0, Number(entry.quantity ?? ((entry.quantityNormal || 0) + (entry.quantityFoil || 0))));
     const shouldDelete =
@@ -2174,29 +2206,32 @@
       !entry.isWishlist &&
       !String(entry.notes || "").trim();
 
+    const docData = toFirestoreCollectionDoc({ ...entry, productId, quantity: qty });
+    if (!currentUser) {
+      const expected = collectionMap.get(productId);
+      const session = coverageSession;
+      return withGuestCollectionLock(() => {
+        if (currentUser || session !== coverageSession) throw new Error("La sesión cambió.");
+        const entries = guestCollectionEntries();
+        const stored = entries.get(productId);
+        if (collectionRevision(stored) !== collectionRevision(expected) || stored?.updatedAt !== expected?.updatedAt) {
+          collectionMap = entries;
+          throw new Error("La carta cambió en otra pestaña. Revisa la colección y vuelve a intentarlo.");
+        }
+        if (shouldDelete) entries.delete(productId);
+        else entries.set(productId, { ...docData, collectionRevision: crypto.randomUUID() });
+        saveGuestCollection(entries);
+      });
+    }
+    if (!db || !fbFsMod) throw new Error("No se pudo verificar la sesión.");
+    const { doc, setDoc, deleteDoc } = fbFsMod;
+    const ref = doc(db, "users", currentUser.uid, "collection", String(productId));
     if (shouldDelete) {
       collectionMap.delete(productId);
-      if (currentUser && db && fbFsMod) {
-        const { doc, deleteDoc } = fbFsMod;
-        await deleteDoc(doc(db, "users", currentUser.uid, "collection", String(productId)));
-      } else {
-        saveGuestStateToStorage();
-      }
-      return;
-    }
-
-    const docData = toFirestoreCollectionDoc({ ...entry, productId, quantity: qty });
-    collectionMap.set(productId, {
-      ...docData,
-      quantityNormal: qty,
-      quantityFoil: 0,
-    });
-
-    if (currentUser && db && fbFsMod) {
-      const { doc, setDoc } = fbFsMod;
-      await setDoc(doc(db, "users", currentUser.uid, "collection", String(productId)), docData);
+      await deleteDoc(ref);
     } else {
-      saveGuestStateToStorage();
+      collectionMap.set(productId, docData);
+      await setDoc(ref, versionedCollectionDoc(docData));
     }
   }
 
@@ -2305,8 +2340,7 @@
         entries.set(Number(data.productId || doc.id), data);
       });
     } else {
-      const stored = JSON.parse(localStorage.getItem(LS_COLLECTION) || "[]");
-      entries = new Map(stored.map(item => [Number(item.productId), item]));
+      entries = guestCollectionEntries();
     }
     if (currentUser !== user || (user && auth?.currentUser !== user)) {
       throw new Error("La sesión cambió durante la consulta de colección.");
@@ -2323,25 +2357,33 @@
     return {
       productId,
       quantityNormal: Number(entry.quantity ?? entry.quantityNormal ?? 0),
-      quantityFoil: entry.quantity === undefined ? Number(entry.quantityFoil || 0) : 0,
+      quantityFoil: entry.quantity == null ? Number(entry.quantityFoil || 0) : 0,
       wishlistTargetQty: Number(entry.wishlistTargetQty || 1),
       updatedAt: String(entry.updatedAt || ""),
+      revision: collectionRevision(entry),
     };
   }
 
-  function matchesWishlistClearGoal(entry, expected) {
-    if (!entry?.isWishlist) return false;
+  function matchesWishlistClearGoal(entry, expected, fulfilledOnly) {
+    if (!entry?.isWishlist || Number(entry.productId) !== expected.productId) return false;
     const actual = wishlistClearGoal(expected.productId, entry);
+    const owned = actual.quantityNormal + actual.quantityFoil;
+    if (fulfilledOnly && (!Number.isSafeInteger(owned) || !Number.isSafeInteger(actual.wishlistTargetQty) ||
+        actual.wishlistTargetQty < 1 || owned < actual.wishlistTargetQty)) return false;
     return Object.keys(actual).every(key => actual[key] === expected[key]);
   }
 
   async function wishlistClearSnapshot() {
+    const session = coverageSession;
     const entries = await readFreshCollectionEntries();
+    if (session !== coverageSession) throw new Error("La sesión cambió.");
     return [...entries].filter(([, entry]) => entry.isWishlist)
       .map(([id, entry]) => wishlistClearGoal(id, entry));
   }
 
-  async function clearWishlistGoals(goals, expectedOwner) {
+  async function clearWishlistGoals(goals, expectedOwner, fulfilledOnly = false) {
+    if (typeof fulfilledOnly !== "boolean") throw new Error("Alcance no válido.");
+    const session = coverageSession;
     const result = { cleared: [], skipped: [], failed: [] };
     if (!Array.isArray(goals) || goals.some(g => !Number.isSafeInteger(g.productId) || g.productId <= 0) ||
         new Set(goals.map(g => g.productId)).size !== goals.length) throw new Error("Metas no válidas.");
@@ -2349,40 +2391,48 @@
     const owner = user?.uid ?? null;
     if (owner !== expectedOwner) throw new Error("La sesión cambió.");
     if (!user) {
-      // Read and update synchronously so a same-tab operation cannot interleave.
-      const stored = JSON.parse(localStorage.getItem(LS_COLLECTION) || "[]");
-      const entries = new Map(stored.map(entry => [Number(entry.productId), entry]));
-      for (const goal of goals) {
-        const entry = entries.get(goal.productId);
-        if (!matchesWishlistClearGoal(entry, goal)) result.skipped.push(goal.productId);
-        else {
-          entries.set(goal.productId, { ...entry, isWishlist: false, updatedAt: new Date().toISOString() });
+      return withGuestCollectionLock(() => {
+        if (currentUser || session !== coverageSession) throw new Error("La sesión cambió.");
+        const entries = guestCollectionEntries();
+        for (const goal of goals) {
+          const entry = entries.get(goal.productId);
+          if (!matchesWishlistClearGoal(entry, goal, fulfilledOnly)) {
+            result.skipped.push(goal.productId);
+            continue;
+          }
+          entries.set(goal.productId, {
+            ...entry,
+            isWishlist: false,
+            updatedAt: new Date().toISOString(),
+            collectionRevision: crypto.randomUUID(),
+          });
           result.cleared.push(goal.productId);
         }
-      }
-      localStorage.setItem(LS_COLLECTION, JSON.stringify([...entries.values()]));
-      collectionMap = entries;
-      return result;
+        saveGuestCollection(entries);
+        return result;
+      });
     }
     const mods = await ensureFirebaseModules();
     if (!mods?.fbFsMod?.runTransaction) throw new Error("No se pudo verificar la sesión.");
     const { doc, runTransaction } = mods.fbFsMod;
+    const sameSession = () => session === coverageSession && currentUser === user && auth?.currentUser === user;
     for (const goal of goals) {
-      if (currentUser !== user || auth?.currentUser !== user) {
+      if (!sameSession()) {
         result.failed.push(goal.productId);
         continue;
       }
       try {
         const ref = doc(mods.db, "users", user.uid, "collection", String(goal.productId));
         const cleared = await runTransaction(mods.db, async tx => {
-          if (currentUser !== user || auth?.currentUser !== user) throw new Error("La sesión cambió.");
+          if (!sameSession()) throw new Error("La sesión cambió.");
           const snap = await tx.get(ref);
-          if (!snap.exists() || !matchesWishlistClearGoal(snap.data(), goal)) return false;
+          if (!sameSession()) throw new Error("La sesión cambió.");
+          if (!snap.exists() || !matchesWishlistClearGoal(snap.data(), goal, fulfilledOnly)) return false;
           const updatedAt = new Date().toISOString();
-          tx.update(ref, { isWishlist: false, updatedAt });
+          tx.update(ref, versionedCollectionDoc({ isWishlist: false, updatedAt }));
           return updatedAt;
         });
-        if (cleared && currentUser === user) {
+        if (cleared && sameSession()) {
           const cached = collectionMap.get(goal.productId);
           if (matchesWishlistClearGoal(cached, goal)) {
             collectionMap.set(goal.productId, { ...cached, isWishlist: false, updatedAt: cleared });
@@ -2434,9 +2484,9 @@
         if (!delta) return;
         const quantity = have + delta;
         if (stock[i].exists()) {
-          tx.update(refs[i], { quantity, quantityNormal: quantity - foil, updatedAt: new Date().toISOString() });
+          tx.update(refs[i], versionedCollectionDoc({ quantity, quantityNormal: quantity - foil, updatedAt: new Date().toISOString() }));
         } else {
-          tx.set(refs[i], toFirestoreCollectionDoc({ productId, quantity }));
+          tx.set(refs[i], versionedCollectionDoc(toFirestoreCollectionDoc({ productId, quantity })));
         }
         added += delta;
       });
@@ -2454,7 +2504,7 @@
 
     if (path === "/api/collection/register-deck" && method === "POST") return registerDeckBatch(body);
     if (path === "/api/wishlist/clear" && method === "GET") return wishlistClearSnapshot();
-    if (path === "/api/wishlist/clear" && method === "POST") return clearWishlistGoals(body.goals, body.owner);
+    if (path === "/api/wishlist/clear" && method === "POST") return clearWishlistGoals(body.goals, body.owner, body.fulfilledOnly);
 
     if (path === "/api/kpis") {
       const minUnit = Math.max(0, Number(parsedUrl.searchParams.get("min_unit_price_usd") || 0) || 0);
@@ -3423,7 +3473,7 @@
     let pushed = 0;
     for (const entry of entries || []) {
       const docData = toFirestoreCollectionDoc(entry);
-      await setDoc(doc(db, "users", currentUser.uid, "collection", String(docData.productId)), docData);
+      await setDoc(doc(db, "users", currentUser.uid, "collection", String(docData.productId)), versionedCollectionDoc(docData));
       pushed += 1;
     }
     return pushed;
