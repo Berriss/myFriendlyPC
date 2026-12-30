@@ -2,7 +2,7 @@
 
 - **Fecha:** 2026-12-29 (America/Santiago)
 - **Base:** `main` / `origin/main` en `3633f45`
-- **Estado:** `EN DESARROLLO`
+- **Estado:** `COMPLETADA` (`0ca732f`, Hosting `?v=20261229-8`, [DEC-028](../DECISIONES.md#dec-028))
 - **Ejecutor:** `Desarrollador Hololive` (`79b9842a-4aa6-4464-aee8-94fbc3b8d782`)
 - **Autorización del propietario:** Sebastián aprobó iniciar desarrollo y **hacer `git commit`, `git push` y desplegar inmediatamente a Firebase Hosting** (`https://hololive-ocg-tracker-sb.web.app`) con prueba de humo en producción.
 

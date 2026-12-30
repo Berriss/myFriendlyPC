@@ -7,7 +7,7 @@ Este archivo sirve para pasar contexto entre sesiones de Codex y agentes de Gemi
 | OpenAI Codex | GPT-6 | Reconocimiento inicial del 16 de diciembre de 2026 |
 | OpenAI Codex · Planificador | GPT-6 | HOCG-006B · Piloto de Workers verificado · 18 de diciembre de 2026 |
 | OpenAI Codex · Desarrollador Hololive | GPT-6 | HOCG-006B · Piloto publicado en Git y Worker temporal probado y retirado · 18 de diciembre de 2026 |
-| Gemini en Antigravity | Gemini (planificación y ejecución en Antigravity) | HOCG-022 · Rediseño «Órbita» v1 (`2d7b582`, `?v=20261229-7`) publicado, verificado y cerrado · 29 de diciembre de 2026 |
+| Gemini en Antigravity | Gemini (planificación y ejecución en Antigravity) | HOCG-023 · Saneamiento Oshi Stage Skill y seguridad UI pública (`0ca732f`, `?v=20261229-8`) publicado, verificado, cerrado (`DEC-028`) y relevo a Codex · 30 de diciembre de 2026 |
 
 ## Planificación compartida
 
@@ -408,3 +408,17 @@ El [relevo del importador por captura](docs/briefs/RELEVO_PILOTO_CAPTURAS_GEMINI
 - **Publicación verificada:** `origin/main` en `2d7b582`, Firebase Hosting (`https://hololive-ocg-tracker-sb.web.app`, `88` archivos en `static`, `?v=20261229-7`), sin cambios en Rust, SQLite, Firestore ni reglas.
 - **Prueba de humo en producción (Desarrollador Hololive + inspección visual Planificador):** modo invitado aislado (`0` escrituras Firestore), `0` errores consola/HTTP, `dx: 0` en Desktop (`1280×900`) y Mobile (`393×852`) claro/oscuro, Catálogo 1ª carta `y = 359 / 398 px`, resumen KPI desplegable + privacidad (`Valor oculto`), `116` presets en Mazos (`HOCG-021`), Wishlist al pie sin `"..."`, y retornos de foco `1A`/`1B.2`/`1C`.
 - **Estado:** Sebastián validó en vivo y confirmó el cierre formal ([DEC-027](docs/DECISIONES.md#dec-027)). `HOCG-022` marcada como `COMPLETADA` en [docs/BACKLOG.md](docs/BACKLOG.md) y [docs/ux/HOCG-022/README.md](docs/ux/HOCG-022/README.md). Sin tareas ni despliegues pendientes.
+
+### 2026-12-30 · 03:22 (America/Santiago) · Gemini Planificador · Cierre formal de HOCG-023 y relevo a Codex
+
+- **Publicación y cierre verificados:** `main` / `origin/main` en `0ca732f` (más este commit documental de cierre), Firebase Hosting en `https://hololive-ocg-tracker-sb.web.app` (`?v=20261229-8`, `88` archivos en `static`), sin cambios en Firestore, `firestore.rules` ni esquema SQLite.
+- **Pruebas y humo en producción:** `94/94` pruebas JS (`node --test --test-isolation=none tests/*.test.mjs`) y `20/20` pruebas Rust (`cargo test --offline`). Prueba de humo invitada en producción (`0` errores consola/HTTP, `0` escrituras Firestore, `dx: 0`): Watame `hBP07-001` y Sora `hEB01-001` renderizando `Oshi Stage Skill` sobre `Oshi Skill`, `#header-subtitle` eliminado y `0` menciones tecnológicas en UI pública (conservando `#view-audit` restringido a admin). Cierre formal registrado en [DEC-028](docs/DECISIONES.md#dec-028), [docs/BACKLOG.md](docs/BACKLOG.md) y [docs/briefs/HOCG-023-oshi-stage-skill-y-seguridad-ui.md](docs/briefs/HOCG-023-oshi-stage-skill-y-seguridad-ui.md).
+- **Iniciativas cerradas desde el último turno de Codex:**
+  - `HOCG-021` (`8462690`, `?v=20261228-1`): rediseño de navegación en galería de Mazos (pestañas híbridas A + B).
+  - `HOCG-022` (`2d7b582` / cierre `3633f45`, `?v=20261229-7`, [DEC-027](docs/DECISIONES.md#dec-027)): rediseño integral «Órbita» v1 (Fases 1–5), limpiando la fila duplicada obsoleta en `docs/BACKLOG.md`.
+  - `HOCG-023` (`0ca732f`, `?v=20261229-8`, [DEC-028](docs/DECISIONES.md#dec-028)): soporte `Oshi Stage Skill`, normalización de saltos en 6 Oshis antiguas y ocultamiento de stack tecnológico en UI pública.
+- **Notas operativas y límites para Codex:**
+  - Los artefactos locales de QA bajo `docs/ux/HOCG-022/` permanecen sin seguimiento en Git intencionalmente; no ejecutar `git add .` ni eliminarlos sin consultar al propietario.
+  - En una base SQLite local ya poblada (`resources/hololive_ocg.db`), ejecutar `/api/resync` (o Auditoría → Re-sincronizar) para refrescar `effect_text` con `Oshi Stage Skill`. No se ejecutó `/api/resync` en este cierre documental.
+  - Próximo ID libre en backlog: `HOCG-024`. Estado general: sin tareas abiertas ni despliegues pendientes.
+- **Siguiente paso recomendado:** Codex Planificador puede retomar desde `HEAD` actual tras leer `AGENTS.md`, `COORDINACION_AGENTES.md`, `docs/BACKLOG.md` y `docs/DECISIONES.md`.
