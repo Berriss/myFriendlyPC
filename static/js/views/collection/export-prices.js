@@ -21,7 +21,7 @@ export function rememberMarket(draft, cards) {
   }
 }
 
-export function suggestedPrice(draft, id, step = draft.step) {
+function convertedReference(draft, id, step) {
   const usd = draft.market.get(id);
   if (!usd || (draft.currency === "CLP" && !draft.rate)) return null;
   const multiple = draft.currency === "USD" ? 0.01 : step || 1;
@@ -30,8 +30,28 @@ export function suggestedPrice(draft, id, step = draft.step) {
   const units = amount / multiple;
   const rounded = Math.max(1, Math.round(units + Number.EPSILON * units));
   if (!Number.isSafeInteger(rounded)) return null;
-  const result = draft.currency === "USD" ? rounded / 100 : rounded * multiple;
-  return result <= priceLimit(draft.currency) ? result : null;
+  return draft.currency === "USD" ? rounded / 100 : rounded * multiple;
+}
+
+export function suggestedPrice(draft, id, step = draft.step) {
+  const result = convertedReference(draft, id, step);
+  return result != null && result <= priceLimit(draft.currency) ? result : null;
+}
+
+// Unit reference before sale rounding, overrides or quantity. Keep the catalog order on ties.
+export function marketReference(draft, id) {
+  return convertedReference(draft, id, 0);
+}
+
+export function orderByMarket(items, draft, order) {
+  if (order !== "desc" && order !== "asc") return items;
+  const direction = order === "desc" ? -1 : 1;
+  return items.map(card => ({ card, price: marketReference(draft, Number(card.productId)) }))
+    .sort((a, b) => {
+      if (a.price == null || b.price == null) return Number(a.price == null) - Number(b.price == null);
+      return direction * (a.price - b.price);
+    })
+    .map(entry => entry.card);
 }
 
 function priceLimit(currency) {

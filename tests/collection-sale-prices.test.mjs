@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 globalThis.localStorage ??= { getItem: () => null };
-const { createSaleDraft, priceFor, rememberMarket, saleSummary, suggestedPrice } =
+const { createSaleDraft, marketReference, orderByMarket, priceFor, rememberMarket, saleSummary, suggestedPrice } =
   await import("../static/js/views/collection/export-prices.js");
 const { renderCollectionPdf } = await import("../static/js/views/collection/export-pdf.js");
 
@@ -89,4 +89,30 @@ test("the original PDF is the default; priced pages contain only per-copy labels
   assert.match(printed, />\$0</);
   assert.doesNotMatch(printed, /TCGplayer|private|purchasePrice|Personalizado|Sugerido/);
   assert.equal((printed.match(/<figure>/g) || []).length, many.length);
+});
+
+test("market is unitary and independent of stock, rounding and sale edits; sort is stable with unpriced products last", () => {
+  const draft = createSaleDraft(950);
+  const visible = [
+    cards[2], cards[0], cards[1], cards[3],
+    { ...cards[0], productId: 9, copies: 1 }, { ...cards[1], productId: 10, marketPrice: null, foilMarketPrice: 5 },
+  ];
+  rememberMarket(draft, visible);
+  draft.step = 500;
+  draft.edits.CLP.set(1, "0");
+  draft.edits.CLP.set(3, "800000");
+  rememberMarket(draft, [{ productId: 20, marketPrice: 110000 }]);
+  assert.equal(marketReference(draft, 20), 104500000);
+  assert.equal(suggestedPrice(draft, 20), null);
+  assert.equal(marketReference(draft, 1), 548);
+  assert.equal(marketReference(draft, 2), 159);
+  assert.equal(marketReference(draft, 3), null);
+  assert.equal(marketReference(draft, 4), null);
+  const ids = rows => rows.map(card => card.productId);
+  assert.deepEqual(ids(orderByMarket(visible, draft, "desc")), [10, 1, 9, 2, 3, 4]);
+  assert.deepEqual(ids(orderByMarket(visible, draft, "asc")), [2, 1, 9, 10, 3, 4]);
+  assert.deepEqual(ids(orderByMarket(visible, draft, "default")), [3, 1, 2, 4, 9, 10]);
+  draft.currency = "USD";
+  assert.equal(marketReference(draft, 1), 0.58);
+  assert.deepEqual(ids(orderByMarket(visible.slice(2), draft, "desc")), [10, 9, 2, 4]);
 });

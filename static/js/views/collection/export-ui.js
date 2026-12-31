@@ -4,7 +4,7 @@ import { filterImpressions, matchOwnedImpressions, ownedCopies, validateCollecti
 
 import { addUnselectedVisibleCopies, adjustSelectedQuantity, retainMissingSelectedItems, selectedCollectionItems, selectedQuantity, selectionConflicts, selectedStockDecreased } from "./export-selection.js";
 import { state } from "../../core/state.js";
-import { createSaleDraft, formatSalePrice, priceFor, priceWidth, rememberMarket, saleSummary, suggestedPrice } from "./export-prices.js";
+import { createSaleDraft, formatSalePrice, marketReference, orderByMarket, priceFor, priceWidth, rememberMarket, saleSummary, suggestedPrice } from "./export-prices.js";
 import { printCollectionPdf, renderCollectionPdf } from "./export-pdf.js";
 
 const el = id => document.getElementById("collection-export-" + id);
@@ -76,10 +76,20 @@ function renderPriceSummary(chosen) {
   return prices;
 }
 
-function renderPreview() {
+function renderPreview(changedId) {
   const chosen = chosenItems();
   const prices = renderPriceSummary(chosen);
   el("preview").innerHTML = chosen.length ? renderCollectionPdf(chosen, el("order").value, { preview: true, prices }) : "";
+  // Follow the edited print inside the desktop preview without moving keyboard focus.
+  const preview = el("preview");
+  if (typeof changedId === "number" && preview.scrollHeight > preview.clientHeight) {
+    const figure = preview.querySelector(`[data-preview-product="${changedId}"]`);
+    if (figure) {
+      const frame = preview.getBoundingClientRect();
+      const card = figure.getBoundingClientRect();
+      if (card.top < frame.top || card.bottom > frame.bottom) preview.scrollTop += card.top - frame.top - 5;
+    }
+  }
   const pages = el("preview").childElementCount;
   el("pages").textContent = pages ? `${pages} ${pages === 1 ? "página" : "páginas"}` : "";
   el("preview-empty").textContent = chosen.length ? "" : !session.items ? "Vista previa aún no disponible."
@@ -146,7 +156,8 @@ function editPrice(row, value, reset = false) {
 }
 
 function renderList() {
-  const visible = visibleItems();
+  const filtered = visibleItems();
+  const visible = session.mode === "partial" ? orderByMarket(filtered, session.prices, el("list-order").value) : filtered;
   el("list").innerHTML = visible.map(card => {
     const id = Number(card.productId);
     const image = /^https?:\/\//i.test(card.imageUrl || "") ? `<img src="${escapeHtml(card.imageUrl)}" alt="" loading="lazy">` : "";
@@ -166,9 +177,13 @@ function renderList() {
           <button type="button" class="outlined-btn" data-price-reset aria-label="Restablecer precio de ${name}, #${id}">Restablecer</button>
         </div>
       </div>` : "";
-    const identity = `${image}<span><strong>${name}</strong><small>${description}</small></span>`;
+    const market = marketReference(sale, id);
+    const quote = market == null ? "Sin precio" : formatSalePrice(market, sale.currency) + " " + sale.currency;
+    const reference = session.mode === "partial"
+      ? `<small class="collection-export-market" id="collection-market-${id}">TCGplayer · ${quote}</small>` : "";
+    const identity = `${image}<span><strong>${name}</strong><small>${description}</small>${reference}</span>`;
     const cardSurface = session.mode === "partial" ? `
-      <button type="button" class="collection-export-card-main" data-qty-action="add" aria-label="Añadir una copia de ${name}, ${description}" title="Clic izquierdo: añadir · clic derecho: quitar">${identity}</button>
+      <button type="button" class="collection-export-card-main" aria-describedby="collection-market-${id}" data-qty-action="add" aria-label="Añadir una copia de ${name}, ${description}" title="Clic izquierdo: añadir · clic derecho: quitar">${identity}</button>
       <div class="collection-export-stepper" role="group" aria-label="Cantidad para ${name}">
         <button type="button" data-qty-action="subtract" aria-label="Quitar una copia de ${name}">−</button>
         <output data-selected-qty></output>
@@ -215,7 +230,7 @@ function adjustRow(row, delta) {
   } else {
     syncRow(row);
   }
-  renderPreview();
+  renderPreview(card.productId);
   updateControls();
 }
 
@@ -235,14 +250,20 @@ function updateControls() {
   const partial = session.mode === "partial";
   const prices = session.prices;
   el("picker").hidden = !(partial || prices.enabled) || !session.items;
-  el("picker-title").textContent = partial ? "Elegir cartas" : "Precios por copia";
+  el("picker-title").textContent = partial ? "Mercado por copia" : "Precios por copia";
   el("selection-actions").hidden = !partial;
   el("picker").querySelector(".collection-export-quantity-help").hidden = !partial;
   el("picker").classList.toggle("prices-only", !partial);
-  el("settings").hidden = !prices.enabled;
-  el("round-label").hidden = prices.currency === "USD";
+  el("dialog").classList.toggle("is-picking", partial);
+  el("settings").hidden = !partial && !prices.enabled;
+  el("round-label").hidden = !prices.enabled || prices.currency === "USD";
   const rate = prices.rate ? "1 USD = $" + prices.rate.toLocaleString("es-CL", { maximumFractionDigits: 6 }) + " CLP." : "Sin tasa. Ingresa los precios CLP manualmente.";
   el("hint").textContent = `TCGplayer orientativo · ${prices.currency === "CLP" ? rate + " " : ""}Los personalizados se conservan por moneda. ×3 indica tres copias al precio indicado cada una.`;
+  if (!prices.enabled && partial) {
+    const conversion = prices.rate ? rate : "Sin tasa CLP. Consulta USD.";
+    el("hint").textContent = "Referencia por copia de TCGplayer. " +
+      (prices.currency === "CLP" ? conversion + " " : "") + "No se imprime en el PDF.";
+  }
   for (const field of ["prices", "currency", "rounding"]) el(field).disabled = session.busy;
   el("retry").hidden = !session.error;
   renderPriceSummary(chosenItems());
@@ -389,6 +410,7 @@ function open(focusBackup = false) {
   el("search").value = "";
   el("group").value = "";
   el("order").value = "edition";
+  el("list-order").value = "default";
   el("edition").replaceChildren(new Option("Todas", ""));
   el("json-status").textContent = "";
   el("dialog").querySelector('[value="all"]').checked = true;
@@ -396,6 +418,8 @@ function open(focusBackup = false) {
   el("currency").value = "CLP";
   el("rounding").value = "0";
   el("dialog").showModal();
+  el("dialog").scrollTop = 0;
+  el("preview").scrollTop = 0;
   load().then(() => {
     if (focusBackup && el("dialog").open && !el("json").disabled) el("json").focus();
   });
@@ -405,6 +429,12 @@ export function bindCollectionExportEvents() {
   document.getElementById("export-btn-top")?.addEventListener("click", () => open(true));
   document.getElementById("export-collection-btn")?.addEventListener("click", () => open());
   el("close").addEventListener("click", () => el("dialog").close());
+  for (const [button, target] of [["show-preview", "preview-title"], ["back-to-picker", "show-preview"]]) {
+    el(button).addEventListener("click", () => {
+      el(target).focus({ preventScroll: true });
+      el(target).scrollIntoView({ block: "start" });
+    });
+  }
   el("dialog").addEventListener("keydown", event => { if (event.key === "Escape") event.stopPropagation(); });
   el("dialog").addEventListener("close", () => { if (!el("dialog").open) session = null; });
   el("dialog").querySelectorAll('input[name="collection-export-mode"]').forEach(input => input.addEventListener("change", () => {
@@ -436,6 +466,10 @@ export function bindCollectionExportEvents() {
   el("search").addEventListener("input", renderList);
   el("edition").addEventListener("change", renderList);
   el("group").addEventListener("change", renderList);
+  el("list-order").addEventListener("change", () => {
+    renderList();
+    el("list").scrollTop = 0;
+  });
   el("order").addEventListener("change", renderPreview);
   el("list").addEventListener("click", event => {
     const reset = event.target.closest("[data-price-reset]");
