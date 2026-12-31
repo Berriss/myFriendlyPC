@@ -1,6 +1,6 @@
 import { apiFetch, showSnackbar } from "../../core/api.js";
 import { downloadJsonFile, escapeHtml } from "../../core/formatters.js";
-import { filterImpressions, matchOwnedImpressions, ownedCopies, validateCollectionPayload, countLabel } from "./export-rules.js";
+import { filterImpressions, tcgProductUrl, matchOwnedImpressions, ownedCopies, validateCollectionPayload, countLabel } from "./export-rules.js";
 
 import { addUnselectedVisibleCopies, adjustSelectedQuantity, retainMissingSelectedItems, selectedCollectionItems, selectedQuantity, selectionConflicts, selectedStockDecreased } from "./export-selection.js";
 import { state } from "../../core/state.js";
@@ -182,8 +182,20 @@ function renderList() {
     const reference = session.mode === "partial"
       ? `<small class="collection-export-market" id="collection-market-${id}">TCGplayer · ${quote}</small>` : "";
     const identity = `${image}<span><strong>${name}</strong><small>${description}</small>${reference}</span>`;
+    const productUrl = session.mode === "partial" ? tcgProductUrl(card) : null;
+    const link = productUrl ? `
+      <a class="collection-export-market-link" href="${escapeHtml(productUrl)}" target="_blank" rel="noopener noreferrer"
+        aria-label="Ver producto e historial de ventas en TCGplayer: ${name}, ${description} (pestaña nueva)"
+        title="Ver producto e historial de ventas en TCGplayer · Nueva pestaña">
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 4h6v6M20 4 10 14M10 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5"/>
+        </svg>
+      </a>` : "";
     const cardSurface = session.mode === "partial" ? `
-      <button type="button" class="collection-export-card-main" aria-describedby="collection-market-${id}" data-qty-action="add" aria-label="Añadir una copia de ${name}, ${description}" title="Clic izquierdo: añadir · clic derecho: quitar">${identity}</button>
+      <div class="collection-export-printing">
+        <button type="button" class="collection-export-card-main" aria-describedby="collection-market-${id}" data-qty-action="add" aria-label="Añadir una copia de ${name}, ${description}" title="Clic izquierdo: añadir · clic derecho: quitar">${identity}</button>
+        ${link}
+      </div>
       <div class="collection-export-stepper" role="group" aria-label="Cantidad para ${name}">
         <button type="button" data-qty-action="subtract" aria-label="Quitar una copia de ${name}">−</button>
         <output data-selected-qty></output>

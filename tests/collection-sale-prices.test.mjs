@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 globalThis.localStorage ??= { getItem: () => null };
 const { createSaleDraft, marketReference, orderByMarket, priceFor, rememberMarket, saleSummary, suggestedPrice } =
   await import("../static/js/views/collection/export-prices.js");
+const { tcgProductUrl } = await import("../static/js/views/collection/export-rules.js");
 const { renderCollectionPdf } = await import("../static/js/views/collection/export-pdf.js");
 
 const cards = [0.577, 0.167, null, 0, 0.375, 1.005].map((marketPrice, index) => ({
@@ -115,4 +116,20 @@ test("market is unitary and independent of stock, rounding and sale edits; sort 
   draft.currency = "USD";
   assert.equal(marketReference(draft, 1), 0.58);
   assert.deepEqual(ids(orderByMarket(visible.slice(2), draft, "desc")), [10, 9, 2, 4]);
+});
+
+test("TCGplayer links must point to the exact print, regardless of price, finish or matching code", () => {
+  const regular = { ...cards[0], url: "https://www.tcgplayer.com/product/1/winter-moon" };
+  const foil = { ...cards[1], marketPrice: null, foilMarketPrice: 19, url: "https://www.tcgplayer.com/product/2/winter-moon-foil" };
+  assert.equal(regular.cardNumber, foil.cardNumber);
+  for (const card of [regular, foil, { ...cards[2], url: "https://tcgplayer.com/product/3" }]) {
+    assert.equal(tcgProductUrl(card), card.url);
+  }
+  for (const url of [null, "", foil.url, "http://www.tcgplayer.com/product/1",
+    "https://www.tcgplayer.com/product/11", "https://www.tcgplayer.com.evil.invalid/product/1",
+    "https://tcgplayer.com@evil.invalid/product/1", "https://www.tcgplayer.com/search?q=1",
+    "https://www.tcgplayer.com/product/1/../2", "javascript:alert(1)"]) {
+    assert.equal(tcgProductUrl({ ...regular, url }), null);
+  }
+  assert.doesNotMatch(renderCollectionPdf([regular, foil], "edition"), /tcgplayer|market-link/i);
 });

@@ -1,6 +1,14 @@
 import { displayName } from "../../components/card-detail.js";
 import { buildCollectionIdentityResolver } from "./export-identity.js";
 
+// The same printed code may refer to several TCGplayer products. Never guess a URL.
+export function tcgProductUrl(card) {
+  const id = Number(card?.productId);
+  if (!Number.isSafeInteger(id) || id < 1 || typeof card.url !== "string") return null;
+  const match = /^https:\/\/(?:www\.)?tcgplayer\.com\/product\/([1-9]\d*)(?:\/[a-z0-9_~-]+)?\/?(?:[?#][^\s]*)?$/i.exec(card.url);
+  return match?.[1] === String(id) ? card.url : null;
+}
+
 export function ownedCopies(entry) {
   return Number(entry.quantity ?? (Number(entry.quantityNormal || 0) + Number(entry.quantityFoil || 0)));
 }

@@ -14569,6 +14569,22 @@ body:has(#wishlist-pdf-modal[open]) { overflow: hidden; }
   font-weight: 700;
   line-height: 1.35;
 }
+.collection-export-printing { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.collection-export-market-link {
+  display: inline-grid;
+  place-items: center;
+  align-self: end;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--md-sys-color-primary);
+}
+.collection-export-market-link:hover { background: var(--ui-outlined-hover-bg); }
+.collection-export-market-link:focus-visible { outline: 3px solid currentColor; outline-offset: 1px; }
+@media (pointer: coarse) {
+  .collection-export-market-link { width: 44px; height: 44px; }
+}
 #collection-export-picker .collection-export-filters select { font-size: .88rem; }
 .collection-export-dialog { scroll-padding-block: 88px 12px; }
 .collection-export-picker-summary { display: flex; gap: 6px; align-items: center; justify-content: space-between; }
